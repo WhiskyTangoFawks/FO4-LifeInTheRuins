@@ -1,0 +1,120 @@
+{
+  "FormKey": "249E50:Fallout4.esm",
+  "EditorID": "MinutemenRecruitmentPostMin02",
+  "Parent": "098138:Fallout4.esm",
+  "PreviousSibling": "23BF78:Fallout4.esm",
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetEventData",
+        "ParameterOneRecord": "4B0000:WhiskysMinutemenTweaks.esp",
+        "ParameterOneNumber": 826998784,
+        "ParameterTwoRecord": "09813A:Fallout4.esm",
+        "ParameterTwoNumber": 622906
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStageDone",
+        "ParameterOneRecord": "067FF9:Fallout4.esm",
+        "ParameterOneNumber": 425977,
+        "ParameterTwoRecord": "000190:Fallout4.esm",
+        "ParameterTwoNumber": 400
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x000000",
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetQuestRunning",
+        "ParameterOneRecord": "0DDFDB:Fallout4.esm",
+        "ParameterOneNumber": 909275
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionGlobal",
+      "CompareOperator": "LessThanOrEqualTo",
+      "Unknown1": "0x000000",
+      "ComparisonValue": "249E54:Fallout4.esm",
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetRandomPercent"
+      }
+    }
+  ],
+  "Flags": [
+    "Random"
+  ],
+  "MaxConcurrentQuests": 2,
+  "HoursUntilReset": 72.0,
+  "Quests": [
+    {
+      "Quest": "157577:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "164167:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "0A1412:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "03DF95:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "03E0C1:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "0E477F:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "160409:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "161D1D:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "162F44:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "186A08:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "05E51F:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "109D73:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "1533A9:Fallout4.esm",
+      "HoursUntilReset": 96.0
+    },
+    {
+      "Quest": "176328:Fallout4.esm",
+      "HoursUntilReset": 180.0
+    },
+    {
+      "Quest": "15F03F:Fallout4.esm"
+    }
+  ]
+}
