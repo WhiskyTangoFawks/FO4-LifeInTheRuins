@@ -1,0 +1,125 @@
+{
+  "FormKey": "000001:RecruitJule.esl",
+  "EditorID": "RecruitJule",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "RecruitJule:RecruitJule_Quest_Script",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Aggression",
+            "Object": "0002BC:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeNeutral",
+            "Object": "0D755D:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Assistance",
+            "Object": "0002C1:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Confidence",
+            "Object": "0002BD:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC03AcadiaFaction",
+            "Object": "00463D:DLCCoast.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC03AcadiaM04",
+            "Object": "04B95A:DLCCoast.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC03JuleRef",
+            "Object": "00542B:DLCCoast.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitJule",
+            "Object": "000001:RecruitJule.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitJule_RecruitState",
+            "Object": "000002:RecruitJule.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitJule_Register",
+            "Object": "000003:RecruitJule.esl"
+          }
+        ]
+      }
+    ],
+    "Script": {
+      "Name": ""
+    },
+    "Aliases": [
+      {
+        "Property": {
+          "Name": "",
+          "Object": "000001:RecruitJule.esl",
+          "Alias": 1
+        },
+        "Scripts": [
+          {
+            "Name": "RecruitJule:RefAlias_JuleScript",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptObjectProperty",
+                "Name": "RecruitJule",
+                "Object": "000001:RecruitJule.esl"
+              },
+              {
+                "MutagenObjectType": "ScriptObjectProperty",
+                "Name": "RecruitJule_Register",
+                "Object": "000003:RecruitJule.esl"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "RunOnce"
+    ],
+    "Priority": 98,
+    "Type": "Misc"
+  },
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 10,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Settlement Intro Scene Done"
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 1,
+      "Name": "Jule",
+      "Flags": [
+        "AllowDisabled",
+        "AllowDestroyed"
+      ],
+      "UniqueActor": "004642:DLCCoast.esm",
+      "VoiceTypes": "Null"
+    }
+  ]
+}

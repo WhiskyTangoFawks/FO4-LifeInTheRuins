@@ -1,0 +1,419 @@
+{
+  "FormKey": "000F99:ChCl.esl",
+  "EditorID": "CHCL_Recruit",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "CHCL:HandlerScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "MQ102",
+            "Object": "01CC2A:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "SelfQuest",
+            "Object": "000F99:ChCl.esl"
+          }
+        ]
+      }
+    ],
+    "Script": {
+      "Name": "CHCL:QuestFragment",
+      "Properties": [
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_Charlie",
+          "Object": "000F99:ChCl.esl",
+          "Alias": 1
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_Clinton",
+          "Object": "000F99:ChCl.esl",
+          "Alias": 0
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "AnimArchetypeFriendly",
+          "Object": "03D290:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "AnimFaceArchetypeFriendly",
+          "Object": "0C866F:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Caps001",
+          "Object": "00000F:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "CHCL_BargainIndex",
+          "Object": "000FC9:ChCl.esl"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "CHCL_Conversations",
+          "Object": "000018:ChCl.esl"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "FarmerGenericDialogue",
+          "Object": "155251:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "LocTypeSettlement",
+          "Object": "022611:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "LocTypeWorkshop",
+          "Object": "0234F1:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "LocTypeWorkshopSettlement",
+          "Object": "083C9A:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "WorkshopItemKeyword",
+          "Object": "054BA6:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "WorkshopParent",
+          "Object": "02058E:Fallout4.esm"
+        }
+      ]
+    },
+    "Fragments": [
+      {
+        "Stage": 5,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0005_Item_00"
+      },
+      {
+        "Stage": 9,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0009_Item_00"
+      },
+      {
+        "Stage": 11,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0011_Item_00"
+      },
+      {
+        "Stage": 15,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0015_Item_00"
+      },
+      {
+        "Stage": 16,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0016_Item_00"
+      },
+      {
+        "Stage": 17,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0017_Item_00"
+      },
+      {
+        "Stage": 18,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0018_Item_00"
+      },
+      {
+        "Stage": 20,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0020_Item_00"
+      },
+      {
+        "Stage": 21,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0021_Item_00"
+      },
+      {
+        "Stage": 22,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0022_Item_00"
+      },
+      {
+        "Stage": 24,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0024_Item_00"
+      },
+      {
+        "Stage": 30,
+        "Unknown2": 1,
+        "ScriptName": "CHCL:QuestFragment",
+        "FragmentName": "Fragment_Stage_0030_Item_00"
+      }
+    ],
+    "Aliases": [
+      {
+        "Property": {
+          "Name": "",
+          "Object": "000F99:ChCl.esl",
+          "Alias": 0
+        },
+        "Scripts": [
+          {
+            "Name": "DefaultAliasOnDeath",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptIntProperty",
+                "Name": "StageToSet",
+                "Data": 30
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "AllowRepeatedStages",
+      "StartsEnabled"
+    ],
+    "Unused": 42,
+    "Type": "Misc"
+  },
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 5,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Initialize - by quest script"
+        }
+      ]
+    },
+    {
+      "Index": 9,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - Failsafe: remove caps"
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Dialogue - Intro said"
+        }
+      ]
+    },
+    {
+      "Index": 11,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Take back money"
+        }
+      ]
+    },
+    {
+      "Index": 12,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - It was a joke"
+        }
+      ]
+    },
+    {
+      "Index": 13,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - How much do you pay?"
+        }
+      ]
+    },
+    {
+      "Index": 14,
+      "Unknown": 65,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - Trust Me"
+        }
+      ]
+    },
+    {
+      "Index": 15,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - offered 100"
+        }
+      ]
+    },
+    {
+      "Index": 16,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - offered 200"
+        }
+      ]
+    },
+    {
+      "Index": 17,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - offered 300"
+        }
+      ]
+    },
+    {
+      "Index": 18,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - offered 400"
+        }
+      ]
+    },
+    {
+      "Index": 19,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - fail"
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Clinton pays"
+        }
+      ]
+    },
+    {
+      "Index": 21,
+      "Unknown": 65,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Workshop Assignment"
+        }
+      ]
+    },
+    {
+      "Index": 22,
+      "Unknown": 65,
+      "LogEntries": [
+        {
+          "Flags": [
+            "CompleteQuest"
+          ],
+          "Note": "Complete, recruited"
+        }
+      ]
+    },
+    {
+      "Index": 23,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Bargain - We're done talking"
+        }
+      ]
+    },
+    {
+      "Index": 24,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Scene end, stop if completed"
+        }
+      ]
+    },
+    {
+      "Index": 30,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [
+            "FailQuest"
+          ],
+          "Note": "Fail"
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "Name": "Clinton",
+      "Flags": [
+        "AllowReuseInQuest",
+        "AllowDisabled",
+        "Protected",
+        "AllowDestroyed"
+      ],
+      "UniqueActor": "000FC5:ChCl.esl",
+      "PackageData": [
+        "000001:ChCl.esl"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 1,
+      "Name": "Charlie",
+      "Flags": [
+        "AllowReuseInQuest",
+        "Essential",
+        "AllowDisabled",
+        "AllowDestroyed"
+      ],
+      "UniqueActor": "000FC7:ChCl.esl",
+      "PackageData": [
+        "000001:ChCl.esl"
+      ],
+      "VoiceTypes": "Null"
+    }
+  ]
+}
