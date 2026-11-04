@@ -79,6 +79,7 @@ See the [How To Install LitR video tutorial](https://discord.com/channels/885225
 
 1. Improved textures for Cross Break Action Laser: Download from [here](https://niero.gumroad.com/l/fhdhdh), and use the supplied discount code if you don't want to donate to the author
 2. Ultra Wide Support: The list does not have official utlrawide support (because I don't have an official ultrawide monitor), but there is a user maintained [thread on the topic](https://discord.com/channels/885225427839369216/1030877815559684137) in the discord.
+3. Lucky 7 - Hardcore Start (includes PerkPointsPerLevel): Download from [Nexus](https://www.nexusmods.com/fallout4/mods/69381) and install it with Mod Organizer.
 
 ### Game INI Settings with BethINI
 
