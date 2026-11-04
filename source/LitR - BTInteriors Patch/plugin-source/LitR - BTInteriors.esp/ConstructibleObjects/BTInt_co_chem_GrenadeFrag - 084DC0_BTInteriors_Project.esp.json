@@ -1,0 +1,55 @@
+{
+  "FormKey": "084DC0:BTInteriors_Project.esp",
+  "EditorID": "BTInt_co_chem_GrenadeFrag",
+  "Components": [
+    {
+      "Component": "01FA91:Fallout4.esm",
+      "Count": 2
+    },
+    {
+      "Component": "01FAA5:Fallout4.esm",
+      "Count": 3
+    },
+    {
+      "Component": "01FAB4:Fallout4.esm",
+      "Count": 3
+    },
+    {
+      "Component": "01FABC:Fallout4.esm",
+      "Count": 1
+    },
+    {
+      "Component": "05A0C7:Fallout4.esm",
+      "Count": 2
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThanOrEqualTo",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "HasPerk",
+        "ParameterOneRecord": "04C924:Fallout4.esm",
+        "ParameterOneNumber": 313636
+      }
+    }
+  ],
+  "WorkbenchKeyword": "058F16:BTInteriors_Project.esp",
+  "Categories": [
+    "245F1A:Fallout4.esm"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "FormKey": "198E6C:BTInteriors_Project.esp",
+  "EditorID": "BTInt_LS_DRGN_02",
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Drunken Gnomes can be found almost anywhere in the Commonwealth. It is said that they are sneaky little guys that will attack your settlements, break into your homes just to drink all your booze. It's also rumored that they will kill any flamingoes in your lawn and do unspeakable things to your teddy bears if given the chance! "
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "LessThanOrEqualTo",
+      "Unknown1": "0x6F2441",
+      "ComparisonValue": 0.25,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetRandomPercent"
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThanOrEqualTo",
+      "Unknown1": "0x6F2441",
+      "ComparisonValue": 10.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStage",
+        "ParameterOneRecord": "6531DE:BTInteriors_Project.esp",
+        "ParameterOneNumber": 56963550
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "LessThanOrEqualTo",
+      "Unknown1": "0x6F2441",
+      "ComparisonValue": 45.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStage",
+        "ParameterOneRecord": "6531DE:BTInteriors_Project.esp",
+        "ParameterOneNumber": 56963550
+      }
+    }
+  ],
+  "LoadingScreenNif": "198E67:BTInteriors_Project.esp",
+  "Transform": "198E6B:BTInteriors_Project.esp",
+  "Rotation": {
+    "Min": -180,
+    "Max": 180
+  },
+  "Zoom": {
+    "Min": -0.5,
+    "Max": 2.0
+  }
+}

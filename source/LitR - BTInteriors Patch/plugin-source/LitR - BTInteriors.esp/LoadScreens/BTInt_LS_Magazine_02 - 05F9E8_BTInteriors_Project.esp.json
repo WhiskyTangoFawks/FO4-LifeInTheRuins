@@ -1,0 +1,29 @@
+{
+  "FormKey": "05F9E8:BTInteriors_Project.esp",
+  "EditorID": "BTInt_LS_Magazine_02",
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Every issue of the Suicide Bomber's Guide to Survival you collect allows you to craft new explosives in The Mad Bomber's Workshop."
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x6F2441",
+      "ComparisonValue": -1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetRandomPercent"
+      }
+    }
+  ],
+  "LoadingScreenNif": "05F9D8:BTInteriors_Project.esp",
+  "Transform": "249731:Fallout4.esm",
+  "Rotation": {
+    "Min": -180,
+    "Max": 180
+  },
+  "Zoom": {
+    "Min": -0.5,
+    "Max": 2.0
+  }
+}

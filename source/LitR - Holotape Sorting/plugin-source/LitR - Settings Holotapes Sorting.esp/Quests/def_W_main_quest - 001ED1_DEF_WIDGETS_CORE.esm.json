@@ -1,0 +1,504 @@
+{
+  "FormKey": "001ED1:DEF_WIDGETS_CORE.esm",
+  "EditorID": "def_W_main_quest",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "DEF_WIDGETS_MAIN",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "HC_ManagerScript",
+            "Object": "00080E:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PBaseballGrenade",
+            "Object": "107BD6:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PBottlecapMine",
+            "Object": "10771F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PCryoGrenade",
+            "Object": "0FF21D:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PCryoMine",
+            "Object": "10C669:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_amm1_bHorizontalAlign",
+            "Object": "00AF4B:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_amm1_bTimer",
+            "Object": "00AF4A:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_amm1_iTimer",
+            "Object": "00AF49:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_amm1_loaded",
+            "Object": "00AF4C:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_amm1_set_time_to_fade_out",
+            "Object": "00BE84:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_config_holotape"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_bhide",
+            "Object": "00C61E:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_hidetimer",
+            "Object": "0090DC:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_loaded",
+            "Object": "0090DA:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_BaseballGrenade",
+            "Object": "00C622:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_BottlecapMine",
+            "Object": "00C634:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_CryoGrenade",
+            "Object": "00C62C:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_CryoMine",
+            "Object": "00C636:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_DLC04_FragGrenadeMIRV",
+            "Object": "00E4AA:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_DLC04_FragGrenadeSmart",
+            "Object": "00E4AC:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_DLC04_NukaCherryGrenade",
+            "Object": "00E4A8:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_DLC04_NukaQuantumGrenade",
+            "Object": "00E4A6:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_fragGrenade",
+            "Object": "00C624:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_fragMine",
+            "Object": "00C630:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_MolotovCocktail",
+            "Object": "00C620:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_nukaGrenade",
+            "Object": "00C62E:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_NukeMine",
+            "Object": "00C63A:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_PlasmaGrenade",
+            "Object": "00C626:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_PlasmaMine",
+            "Object": "00C632:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_PulseGrenade",
+            "Object": "00C628:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_PulseGrenadeInstitute",
+            "Object": "00C62A:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_rot_PulseMine",
+            "Object": "00C638:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_scale",
+            "Object": "0090D9:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_scale_y",
+            "Object": "00A7AF:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_showtotalcountwidget",
+            "Object": "0090DD:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_BaseballGrenade",
+            "Object": "00C621:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_BottlecapMine",
+            "Object": "00C633:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_CryoGrenade",
+            "Object": "00C62B:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_CryoMine",
+            "Object": "00C635:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_DLC04_FragGrenadeMIRV",
+            "Object": "00E4A9:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_DLC04_FragGrenadeSmart",
+            "Object": "00E4AB:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_DLC04_NukaCherryGrenade",
+            "Object": "00E4A7:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_DLC04_NukaQuantumGrenade",
+            "Object": "00E4A5:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_fragGrenade",
+            "Object": "00C623:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_fragMine",
+            "Object": "00C62F:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_MolotovCocktail",
+            "Object": "00C61F:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_nukaGrenade",
+            "Object": "00C62D:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_NukeMine",
+            "Object": "00C639:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_PlasmaGrenade",
+            "Object": "00C625:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_PlasmaMine",
+            "Object": "00C631:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_PulseGrenade",
+            "Object": "00C627:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_PulseGrenadeInstitute",
+            "Object": "00C629:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_vis_PulseMine",
+            "Object": "00C637:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_x",
+            "Object": "0090D7:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_exp1_y",
+            "Object": "0090D8:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_exp2_loaded",
+            "Object": "012920:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_exp2_supress_equip_notifications",
+            "Object": "012922:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_fo4hotkeys_installed",
+            "Object": "00A014:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_lang",
+            "Object": "00FB85:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_nukaworld_installed",
+            "Object": "00D571:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_PA1_loaded",
+            "Object": "00E4AD:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_PA1_mode_doll",
+            "Object": "00E4B3:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_PA1_mode_num",
+            "Object": "00E4B2:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_PA1_scale_x",
+            "Object": "00E4B0:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_PA1_scale_y",
+            "Object": "00E4B1:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_PA1_x",
+            "Object": "00E4AE:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_PA1_y",
+            "Object": "00E4AF:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_caf",
+            "Object": "0081A2:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_colored",
+            "Object": "0081A4:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_sur1_coord_message",
+            "Object": "0044D4:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_sur1_coord_message_scale",
+            "Object": "00726E:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_sur1_coord_message_scale_y",
+            "Object": "00A015:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_sur1_coord_message_y",
+            "Object": "00726D:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_hor_align",
+            "Object": "0081A3:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_w_sur1_iShowingMode",
+            "Object": "00F3E9:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pdef_W_SUR1_loaded",
+            "Object": "001ED0:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_scale",
+            "Object": "00266E:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_scale_y",
+            "Object": "00F3EB:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_statusmessages",
+            "Object": "00266F:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_x",
+            "Object": "00266C:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Pdef_W_SUR1_y",
+            "Object": "00266D:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PfragGrenade",
+            "Object": "0EEBED:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PfragMine",
+            "Object": "0E56C2:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PMolotovCocktail",
+            "Object": "10C3C6:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PnukaGrenade",
+            "Object": "0E5750:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PNukeMine",
+            "Object": "10A340:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pPlasmaGrenade",
+            "Object": "10A33D:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PPlasmaMine",
+            "Object": "10A342:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pPulseGrenade",
+            "Object": "0FF21F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PPulseGrenadeInstitute",
+            "Object": "18325E:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PPulseMine",
+            "Object": "10A344:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Protate2FormList",
+            "Object": "00CDD6:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "ProtateFormList",
+            "Object": "00CDD5:DEF_WIDGETS_CORE.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PvisibleFormList",
+            "Object": "00CDD7:DEF_WIDGETS_CORE.esm"
+          }
+        ]
+      }
+    ],
+    "Versioning": [
+      "Break0"
+    ],
+    "Script": {
+      "Name": ""
+    }
+  },
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "def_W_main_quest"
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "AllowRepeatedStages",
+      "StartsEnabled"
+    ],
+    "Priority": 96,
+    "Unused": 120
+  },
+  "Filter": "DEF\\",
+  "UnusedConditions": [],
+  "Aliases": []
+}

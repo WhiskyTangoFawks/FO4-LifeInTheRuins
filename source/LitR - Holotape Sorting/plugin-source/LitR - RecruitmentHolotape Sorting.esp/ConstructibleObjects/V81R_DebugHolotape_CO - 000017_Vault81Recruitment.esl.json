@@ -1,0 +1,40 @@
+{
+  "FormKey": "000017:Vault81Recruitment.esl",
+  "EditorID": "V81R_DebugHolotape_CO",
+  "PickUpSound": "0BBFA8:Fallout4.esm",
+  "PutDownSound": "0BBFA9:Fallout4.esm",
+  "Components": [
+    {
+      "Component": "01FAB7:Fallout4.esm",
+      "Count": 1
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Recruit Tina - Bobby - Holt Debug Holotape"
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x000000",
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "GetItemCount",
+        "ParameterOneRecord": "0000A5:Vault81Recruitment.esl",
+        "ParameterOneNumber": 50331813
+      }
+    }
+  ],
+  "CreatedObject": "0000A5:Vault81Recruitment.esl",
+  "WorkbenchKeyword": "102158:Fallout4.esm",
+  "Categories": [
+    "000001:LitR - Settings Holotapes Sorting.esp"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1
+    }
+  ]
+}

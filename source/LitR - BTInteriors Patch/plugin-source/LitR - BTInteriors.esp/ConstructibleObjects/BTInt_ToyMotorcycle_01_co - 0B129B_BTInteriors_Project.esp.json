@@ -1,0 +1,53 @@
+{
+  "FormKey": "0B129B:BTInteriors_Project.esp",
+  "EditorID": "BTInt_ToyMotorcycle_01_co",
+  "PickUpSound": "034921:Fallout4.esm",
+  "PutDownSound": "03C7B9:Fallout4.esm",
+  "Components": [
+    {
+      "Component": "04FDD2:BTInteriors_Project.esp",
+      "Count": 1
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "LessThan",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "0A7A62:BTInteriors_Project.esp",
+        "Function": "GetDisabled"
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThanOrEqualTo",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetItemCount",
+        "ParameterOneRecord": "04FDD2:BTInteriors_Project.esp",
+        "ParameterOneNumber": 50658770
+      }
+    }
+  ],
+  "WorkbenchKeyword": "08280B:Fallout4.esm",
+  "MenuArtObject": "2520FD:BTInteriors_Project.esp",
+  "Categories": [
+    "1B4ACC:Fallout4.esm"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1,
+      "Priority": 300
+    }
+  ]
+}
