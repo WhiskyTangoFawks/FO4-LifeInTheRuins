@@ -125,7 +125,6 @@ Run modorganizer.exe located in the Life in the Ruins installation folder you cr
  
  Additional configuration options (see the section in MO2)
  
- - `Lucky 7 - Hardcore Start`: You get 7 points to spend at start instead of the regular 24, and get an extra perk point every 7 levels. For players who want a real challenge.
  - `Whisky's Tunes`: Copyright free music for streamers
  - `Nvidia Reflex support` and `Nvidia Weapon Debris Crash Fix`: Enable these if you have an Nvidia card. If you crash after enabling them, try disabling them.
 
