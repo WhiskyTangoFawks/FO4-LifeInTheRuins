@@ -1,0 +1,60 @@
+{
+  "FormKey": "00096F:RaiderPAChopShop.esp",
+  "EditorID": "co_PAMisc_Raider_Torso_Jetpack",
+  "Components": [
+    {
+      "Component": "01FA97:Fallout4.esm",
+      "Count": 5
+    },
+    {
+      "Component": "059B33:Fallout4.esm",
+      "Count": 2
+    },
+    {
+      "Component": "01FABD:Fallout4.esm",
+      "Count": 10
+    },
+    {
+      "Component": "01FAB9:Fallout4.esm",
+      "Count": 8
+    },
+    {
+      "Component": "04D1F2:Fallout4.esm",
+      "Count": 1
+    }
+  ],
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "HasPerk",
+        "ParameterOneRecord": "04B256:Fallout4.esm",
+        "ParameterOneNumber": 307798
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "HasPerk",
+        "ParameterOneRecord": "0264DA:Fallout4.esm",
+        "ParameterOneNumber": 156890
+      }
+    }
+  ],
+  "CreatedObject": "000970:RaiderPAChopShop.esp",
+  "CreatedObjectCounts": [
+    {
+      "Count": 1
+    }
+  ]
+}

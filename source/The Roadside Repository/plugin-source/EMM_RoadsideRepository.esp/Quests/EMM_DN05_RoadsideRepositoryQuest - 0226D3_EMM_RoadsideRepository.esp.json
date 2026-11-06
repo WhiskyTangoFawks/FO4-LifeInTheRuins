@@ -1,0 +1,238 @@
+{
+  "FormKey": "0226D3:EMM_RoadsideRepository.esp",
+  "VersionControl": 12415,
+  "EditorID": "EMM_DN05_RoadsideRepositoryQuest",
+  "VirtualMachineAdapter": {
+    "Script": {
+      "Name": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3"
+    },
+    "Fragments": [
+      {
+        "Stage": 20,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3",
+        "FragmentName": "Fragment_Stage_0020_Item_00"
+      },
+      {
+        "Stage": 5,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3",
+        "FragmentName": "Fragment_Stage_0005_Item_00"
+      },
+      {
+        "Stage": 10,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3",
+        "FragmentName": "Fragment_Stage_0010_Item_00"
+      },
+      {
+        "Stage": 30,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3",
+        "FragmentName": "Fragment_Stage_0030_Item_00"
+      },
+      {
+        "Stage": 25,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3",
+        "FragmentName": "Fragment_Stage_0025_Item_00"
+      },
+      {
+        "Stage": 15,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3",
+        "FragmentName": "Fragment_Stage_0015_Item_00"
+      },
+      {
+        "Stage": 21,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_EMM_DN05_RoadsideReposito_010226D3",
+        "FragmentName": "Fragment_Stage_0021_Item_00"
+      }
+    ]
+  },
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Roadside Repository"
+  },
+  "Data": {
+    "Flags": [
+      "RunOnce"
+    ],
+    "Priority": 50,
+    "Unused": 53,
+    "Type": "SideQuests"
+  },
+  "QuestCompletionXp": "178D59:Fallout4.esm",
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 5,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Start of the quest (Quest begins once player interacts with the roadside bunker hatch door)",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "I found a hatch behind a house in Malden. It's still locked, so I should try to find a key to get inside."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Occurs when player opens up the mailbox and takes out the note",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "I found a check from Medford Memorial Hospital in a mailbox near the hatch. I should head there and look around to see if I can find the key. "
+          }
+        }
+      ]
+    },
+    {
+      "Index": 15,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "When player walks into cleaning storage"
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Optional Objective: Finding the chem stash"
+        }
+      ]
+    },
+    {
+      "Index": 21,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "When player finds the stash of chems"
+        }
+      ]
+    },
+    {
+      "Index": 25,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "What sends the player back to the bunker",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "I found a set of keys at Medford Memorial Hospital. I should head back to the house and see if I can unlock the hatch. "
+          }
+        }
+      ]
+    },
+    {
+      "Index": 30,
+      "LogEntries": [
+        {
+          "Flags": [
+            "CompleteQuest"
+          ],
+          "Note": "Final objective, occurs once player enters bunker"
+        }
+      ]
+    }
+  ],
+  "Objectives": [
+    {
+      "Index": 5,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Look for a key to unlock the Roadside Bunker"
+      }
+    },
+    {
+      "Index": 10,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Look for a key at Medford Memorial Hospital"
+      }
+    },
+    {
+      "Index": 15,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Pick up the key"
+      },
+      "Targets": [
+        {
+          "AliasID": 1,
+          "Flags": [
+            "CompassMarkerIgnoresLocks"
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "(Optional) Find Dexter's stash of chems meant for the bunker"
+      }
+    },
+    {
+      "Index": 25,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Unlock and get inside the Roadside Bunker"
+      },
+      "Targets": [
+        {
+          "AliasID": 2
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 1,
+      "Name": "DexterKeyMarker",
+      "Flags": [
+        "QuestObject"
+      ],
+      "ForcedReference": "02179E:EMM_RoadsideRepository.esp",
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 2,
+      "Name": "BunkerHatch",
+      "Flags": [],
+      "ForcedReference": "001733:EMM_RoadsideRepository.esp",
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 3,
+      "Name": "BunkerMapMarker",
+      "Flags": [],
+      "ForcedReference": "033159:EMM_RoadsideRepository.esp",
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 4,
+      "Name": "KeyNoteXMarker",
+      "Flags": [],
+      "ForcedReference": "03943A:EMM_RoadsideRepository.esp",
+      "VoiceTypes": "Null"
+    }
+  ]
+}

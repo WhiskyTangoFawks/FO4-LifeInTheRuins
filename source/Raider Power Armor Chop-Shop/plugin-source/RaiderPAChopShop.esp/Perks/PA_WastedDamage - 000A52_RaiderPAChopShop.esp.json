@@ -1,0 +1,166 @@
+{
+  "FormKey": "000A52:RaiderPAChopShop.esp",
+  "EditorID": "PA_WastedDamage",
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Wasted Explosive Damage"
+  },
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Increases explosive damage by 5% with each piece painted."
+  },
+  "NumRanks": 1,
+  "Playable": true,
+  "Effects": [
+    {
+      "MutagenObjectType": "PerkEntryPointModifyValue",
+      "Conditions": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetValue",
+                "ParameterOneRecord": "000A53:RaiderPAChopShop.esp",
+                "ParameterOneNumber": 33557075
+              }
+            }
+          ]
+        }
+      ],
+      "PerkEntryID": 0,
+      "EntryPoint": "ModPlayerExplosionDamage",
+      "PerkConditionTabCount": 2,
+      "Modification": "Multiply",
+      "Value": 1.05
+    },
+    {
+      "MutagenObjectType": "PerkEntryPointModifyValue",
+      "Conditions": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 2.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetValue",
+                "ParameterOneRecord": "000A53:RaiderPAChopShop.esp",
+                "ParameterOneNumber": 33557075
+              }
+            }
+          ]
+        }
+      ],
+      "PerkEntryID": 0,
+      "EntryPoint": "ModPlayerExplosionDamage",
+      "PerkConditionTabCount": 2,
+      "Modification": "Multiply",
+      "Value": 1.1
+    },
+    {
+      "MutagenObjectType": "PerkEntryPointModifyValue",
+      "Conditions": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 3.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetValue",
+                "ParameterOneRecord": "000A53:RaiderPAChopShop.esp",
+                "ParameterOneNumber": 33557075
+              }
+            }
+          ]
+        }
+      ],
+      "PerkEntryID": 0,
+      "EntryPoint": "ModPlayerExplosionDamage",
+      "PerkConditionTabCount": 2,
+      "Modification": "Multiply",
+      "Value": 1.15
+    },
+    {
+      "MutagenObjectType": "PerkEntryPointModifyValue",
+      "Conditions": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 4.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetValue",
+                "ParameterOneRecord": "000A53:RaiderPAChopShop.esp",
+                "ParameterOneNumber": 33557075
+              }
+            }
+          ]
+        }
+      ],
+      "PerkEntryID": 0,
+      "EntryPoint": "ModPlayerExplosionDamage",
+      "PerkConditionTabCount": 2,
+      "Modification": "Multiply",
+      "Value": 1.2
+    },
+    {
+      "MutagenObjectType": "PerkEntryPointModifyValue",
+      "Conditions": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 5.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetValue",
+                "ParameterOneRecord": "000A53:RaiderPAChopShop.esp",
+                "ParameterOneNumber": 33557075
+              }
+            }
+          ]
+        }
+      ],
+      "PerkEntryID": 0,
+      "EntryPoint": "ModPlayerExplosionDamage",
+      "PerkConditionTabCount": 2,
+      "Modification": "Multiply",
+      "Value": 1.25
+    },
+    {
+      "MutagenObjectType": "PerkEntryPointModifyValue",
+      "Conditions": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 6.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetValue",
+                "ParameterOneRecord": "000A53:RaiderPAChopShop.esp",
+                "ParameterOneNumber": 33557075
+              }
+            }
+          ]
+        }
+      ],
+      "PerkEntryID": 0,
+      "EntryPoint": "ModPlayerExplosionDamage",
+      "PerkConditionTabCount": 2,
+      "Modification": "Multiply",
+      "Value": 1.3
+    }
+  ]
+}

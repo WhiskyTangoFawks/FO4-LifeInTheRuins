@@ -1,0 +1,72 @@
+{
+  "MutagenObjectType": "WeaponModification",
+  "FormKey": "002E07:EMM_RoadsideRepository.esp",
+  "MajorRecordFlagsRaw": 16,
+  "VersionControl": 12400,
+  "EditorID": "EMM_DN05_mod_Legendary_Weapon_ScorchingFlaregun",
+  "Fallout4MajorRecordFlags": [
+    "0x10"
+  ],
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Incendiary"
+  },
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Scorches the target for fire damage. Can't call in reinforcements."
+  },
+  "AttachPoint": "1E32C8:Fallout4.esm",
+  "Priority": 100,
+  "MajorFlags": [
+    "0x10"
+  ],
+  "Properties": [
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Weapon+Property>",
+      "Property": "ImpactDataSet",
+      "Record": "1B5EE6:Fallout4.esm",
+      "Value": 427
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Weapon+Property>",
+      "Property": "Value",
+      "Value": 4.0,
+      "FunctionType": "MultAndAdd"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Weapon+Property>",
+      "Property": "Enchantments",
+      "Record": "03F488:Fallout4.esm",
+      "Value": 426,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Weapon+Property>",
+      "Property": "Keywords",
+      "Record": "1B3FAC:Fallout4.esm",
+      "Value": 426,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Weapon+Property>",
+      "Property": "Keywords",
+      "Record": "1CC46A:Fallout4.esm",
+      "Value": 426,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Weapon+Property>",
+      "Property": "Keywords",
+      "Record": "1E7175:Fallout4.esm",
+      "Value": 426,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Weapon+Property>",
+      "Property": "CritEffect",
+      "Record": "1478EC:Fallout4.esm",
+      "Value": 426,
+      "FunctionType": "Add"
+    }
+  ]
+}

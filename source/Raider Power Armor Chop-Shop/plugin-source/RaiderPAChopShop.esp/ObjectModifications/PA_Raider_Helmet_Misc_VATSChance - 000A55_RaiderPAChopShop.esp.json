@@ -1,0 +1,45 @@
+{
+  "MutagenObjectType": "ArmorModification",
+  "FormKey": "000A55:RaiderPAChopShop.esp",
+  "EditorID": "PA_Raider_Helmet_Misc_VATSChance",
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "VATS Matrix Overlay"
+  },
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Increases VATS hit chance."
+  },
+  "AttachPoint": "17DAA7:Fallout4.esm",
+  "TargetOmodKeywords": [
+    "18417D:Fallout4.esm"
+  ],
+  "LooseMod": "000A5C:RaiderPAChopShop.esp",
+  "Properties": [
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Record": "1D6CCE:Fallout4.esm",
+      "Value": 1,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Property": "Keywords",
+      "Record": "23842E:Fallout4.esm",
+      "Value": 1,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Weight",
+      "Value": 0.1,
+      "FunctionType": "MultAndAdd"
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Value",
+      "Value": 0.25,
+      "FunctionType": "MultAndAdd"
+    }
+  ]
+}

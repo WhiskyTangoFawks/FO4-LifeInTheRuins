@@ -1,0 +1,79 @@
+{
+  "FormKey": "001ED2:EMM_RoadsideRepository.esp",
+  "VersionControl": 12400,
+  "EditorID": "EMM_DN05_LegendaryFlareQuest",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "CustomItemQuestScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptStructListProperty",
+            "Name": "ItemData",
+            "Structs": [
+              {
+                "Members": [
+                  {
+                    "MutagenObjectType": "ScriptObjectProperty",
+                    "Name": "ReferenceToSpawnIn",
+                    "Object": "00CDA3:EMM_RoadsideRepository.esp"
+                  },
+                  {
+                    "MutagenObjectType": "ScriptObjectProperty",
+                    "Name": "LeveledListToSpawnFrom",
+                    "Object": "001ED3:EMM_RoadsideRepository.esp"
+                  },
+                  {
+                    "MutagenObjectType": "ScriptStringProperty",
+                    "Name": "ID",
+                    "Data": "ScorchflareGun"
+                  },
+                  {
+                    "MutagenObjectType": "ScriptObjectProperty",
+                    "Name": "ModsFormlist",
+                    "Object": "001ED1:EMM_RoadsideRepository.esp"
+                  },
+                  {
+                    "MutagenObjectType": "ScriptBoolProperty",
+                    "Name": "PlaceAtMeInstead",
+                    "Data": true
+                  },
+                  {
+                    "MutagenObjectType": "ScriptIntProperty",
+                    "Name": "QuestStage",
+                    "Data": 10
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Versioning": [
+      "Break0"
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "StartsEnabled",
+      "RunOnce"
+    ]
+  },
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 10,
+      "Flags": [
+        "RunOnStart"
+      ],
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    }
+  ],
+  "Aliases": []
+}
