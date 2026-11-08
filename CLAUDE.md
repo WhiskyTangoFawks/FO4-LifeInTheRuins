@@ -31,7 +31,7 @@ How each mod comes to match its manifest.
 
 - A mod is installed as its author ships it: the same paths, bytes and archives as its package. A change LitR makes lives in a LitR mod.
 - A settings file LitR changes is an override in a `LitR Config - <mod>` mod, on the winning side of the mod it configures.
-- A LitR patch holds LitR's edits to other mods' records, one mod per responsibility. A patch between two mods names both. A patch that edits cells loads in the LitR Patches - Cell Edits separator, before the previs mods; the rest load in LitR Patches, after them. A patch switches a recipe off by clearing `WorkbenchKeyword`, and a reference off by the Initially Disabled flag.
+- A LitR patch holds LitR's edits to other mods' records, one mod per responsibility. A patch between two mods names both. A patch that edits cells loads in the Previs - LitR Cell Edits separator, before the previs mods; the rest load in LitR - Patches, after them. A patch switches a recipe off by clearing `WorkbenchKeyword`, and a reference off by the Initially Disabled flag.
 - A mod whose plugin holds only overrides, ships no other file and is no plugin's master becomes a LitR patch.
 - When LitR removes an author's edits, the mod becomes a source mod in a repository of its own, one commit per step: Init the author's plugin, `clean`, then LitR's removals. A patch cannot remove an override.
 - The user's own mods are one mod and one repository per Nexus page. An edit LitR makes to one of them is published as a new file version.
@@ -40,5 +40,6 @@ How each mod comes to match its manifest.
 - The manifest says what a file is and where it comes from; the build says how it is made. An ESL flag and a texture pack are build steps.
 - The game's files are mods. The stock game folder holds only `Fallout4.exe`.
 - Runtime output is in no mod: manifests and Wabbajack exclude it. A runtime file the user edits by hand and ships is in a LitR config mod.
+- A separator's name is its group, then ` - ` and a subgroup where the group has subgroups, such as `Textures - Objects`. A group's separators sit together in the mod order.
 - A mod that no download provides is the user's decision.
 - A download whose author forbids automation stays in its manifest, and the player fetches it by hand.
