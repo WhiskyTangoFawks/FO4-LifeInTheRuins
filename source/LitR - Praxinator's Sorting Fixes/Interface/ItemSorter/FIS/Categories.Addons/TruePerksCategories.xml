@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<TagCategories>
+	<uses>
+		<tagCategories path="Interface/ItemSorter/FIS/FIS Categories.xml" />
+	</uses>
+
+    <!-- Changes categories of non-unarmed melee weapons to better align with what is
+    considered Blunt (Big Leagues, Strength) and Blade (Ninja, Agility) in True Perks
+    Generic melee is very likely to be considered Blunt -->
+    <taggroups>
+        <taggroup id="blunt"    add-tags="Axe,BuzzAxe,BuzzBlade,MrHandy,Ripper,PoleHook" />
+		<taggroup id="blade"    remove-tags="Axe,BuzzAxe,BuzzBlade,MrHandy,Ripper,PoleHook" />
+    </taggroups>
+
+</TagCategories>

@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+
+<TagConfiguration>
+
+<tags iconLibraryFile="FallUI_IconLib.swf">
+    <!--  resorting or recolors of already tagged items (must come first so additions get sorted correctly)  -->
+    <tag keyword="Shotgun"                                          tagSortBefore="Rifle" />
+	<tag keyword="DoubleShotgun"                                    tagSortBefore="Rifle" />
+    <tag keyword="AsBlade"                                          tagSortBefore="Machete" />
+    <tag keyword="Blade"                                            tagSortBefore="CombatKnife" />
+    <!-- <tag keyword="BuzzBlade"            colorname="WeaponMelee"     tagSortBefore="Ripper" /> -->
+    <!-- <tag keyword="Hammer"                                           tagSortBefore="SuperSledge" /> -->
+    <!-- <tag keyword="MeatHook"             colorname="WeaponMetal"     tagSortBefore="Gauntlet" /> -->
+    <tag keyword="Whacker"                                          tagSortBefore="PaddleBall" />
+    <!-- <tag keyword="AsHead"                                           tagSortBefore="ThirstZapper" /> -->
+    <tag keyword="PipeBolt"             colorname="WeaponRust"      tagSortBefore="PipeRifle" />
+    <!-- <tag keyword="Tesla"                                            tagSortBefore="RadiumRifle" /> -->
+    <tag keyword="Western"                                          tagSortBefore="InstitutePistol" />
+    <tag keyword="AlienBaton"           colorname="WeaponMelee" />
+    <tag keyword="SlasherKnife"                                     tagSortBefore="CombatKnife" />
+    <tag keyword="SteelSword"                                       tagSortBefore="RevDword" />
+    <tag keyword="AlienAtomizer"        colorname="WeaponEnergy" />
+    <tag keyword="AlienDisintegrator"   colorname="WeaponEnergy" />
+    <tag keyword="Antimateriel"                                     tagSortBefore="HuntingRifle" />
+    <tag keyword="BFG"                  colorname="WeaponEnergy" />
+    <tag keyword="Classic10mm"                                      tagSortBefore="10mm" />
+    <tag keyword="Cosmic"               colorname="WeaponEnergy" />
+    <tag keyword="CR74L"                colorname="WeaponRifles" />
+    <tag keyword="Early"                colorname="WeaponPistols" />
+    <tag keyword="GEN4"                 colorname="WeaponPistols" />
+    <tag keyword="HandShotgun"          colorname="WeaponRust"      tagSortBefore="Shotgun" />
+    <tag keyword="Incinerator"          colorname="WeaponHeavy" />
+    <tag keyword="Manwell"              colorname="WeaponRifles" />
+    <tag keyword="ProtoGauss"           colorname="WeaponEnergy" />
+    <tag keyword="SideArm"              colorname="WeaponPistols" />
+    <tag keyword="SolarCannon"          colorname="WeaponHeavy" />
+    <tag keyword="TeslaCannon"                                      tagSortBefore="Rocketlauncher" />
+    <tag keyword="ThunderCannon"        colorname="WeaponHeavy" />
+    <tag keyword="Cryo"                 colorname="WeaponHeavy"     tagSortBefore="Minigun" />
+    <tag keyword="HarpoonGun"           colorname="WeaponHeavy"     tagSortBefore="Minigun" />
+    <tag keyword="GrenadeNuka"                                      tagSortBefore="Mine" />
+    <tag keyword="GrenadeGauss"                                     tagSortBefore="Mine" />
+    <tag keyword="MineNuke"                                         tagSortBefore="Trap" />
+    <tag keyword="AmmoAtom"			                                tagSortBefore="Ammo" />
+    <tag keyword="AmmoCryo"			    colorname="Ice"             tagSortBefore="Ammo" />
+    <tag keyword="AmmoPlasma"      	                                tagSortBefore="Ammo" />
+    <tag keyword="Underarmor"                                       tagSortBefore="VaultSuit" />
+    
+    <!--  Melee  -->
+    <tag keyword="InstituteBaton"   icon="M8r.WpnBlunt.SecurityBaton"       colorname="WeaponBlack"     tagSortBefore="Baton" />
+    <tag keyword="InstituteKnife"   icon="M8r.WpnBlade.CombatKnife"         colorname="WeaponMetal"     tagSortBefore="CombatKnife" />
+    <tag keyword="InstituteSword"   icon="M8r.WpnBlade.OfficerSword"        colorname="WeaponMetal"     tagSortBefore="Sword" />
+
+    <!--  Pistols  -->
+    <!--  sort to end of pistols  -->
+    <tag keyword="RadiumPistol"     icon="M8r.WpnPistols.TheDeliverer"      colorname="FoodRads"        tagSortBefore="HandShotgun" />
+    <!--  sort to end of pistols  -->
+    <tag keyword="FlamerPistol"     icon="M8r.Made.Fire"                    colorname="red,fire"        tagSortBefore="HandShotgun" />
+
+    <!--  Shotguns  -->
+    <tag keyword="LeveractionSG"    icon="M8r.WpnRifles.Leveraction"        colorname="lightyellow"     tagSortBefore="DoubleShotgun" />
+
+    <!--  Rifles  -->
+    <tag keyword="Cryolance"        icon="M8r.WpnRifles.GaussRifle"         colorname="WeaponEnergy"    tagSortBefore="GaussRifle" />
+    <tag keyword="InstitutePlasma"  icon="M8r.WpnLaser.InstituteRifle"      colorname="lightgreen"      tagSortBefore="PlasmaRifle" />
+
+    <!--  Heavy guns  -->
+    <tag keyword="GammaRepeater"    icon="M8r.WpnLaser.GatlingLaser"        colorname="FoodRads"        tagSortBefore="Gatling" />
+
+    <!--  Explosives  -->
+    <!--  Throwables  -->
+    <tag keyword="GrenadeSig"       icon="M8r.Fo4Wpn.GrenadePulse"  subicon="M8r.Fo4Misc.Wifi"  colorname="gray50,gold" tagSortBefore="Mine" />
+
+    <!--  Food and drinks  -->
+    <!-- revert 4estGimp to FIS default; subicons now part of MCM -->
+    <tag keyword="RadFood"          icon="M8r.Fo4Misc.Food"                 colorname="Food" />
+    
+</tags>
+
+<tags iconLibraryFile="ItemSorter/FIS/TagConfiguration.Addons/RedwormIconLib.swf">
+    <!--  Melee: Unarmed  -->
+    <tag keyword="MeatHook"         icon="Redworm.WpnFist_MeatHook"         colorname="WeaponMetal"     tagSortBefore="Gauntlet" />
+
+    <!--  Melee: Blunt  -->
+    <tag keyword="Sledge"           icon="Redworm.WpnBlunt_Sledge"          colorname="WeaponMelee"     tagSortBefore="SuperSledge" />
+
+    <!--  Melee: Blade  -->
+    <tag keyword="MrHandy"          icon="Redworm.WpnBlade_MrHandy"         colorname="WeaponMelee"     tagSortBefore="Ripper" />
+    <tag keyword="BuzzAxe"          icon="Redworm.WpnBlunt_PipeWrench2"     colorname="WeaponMetal"     tagSortBefore="MrHandy" />
+
+    <!--  Pistols  -->
+    <tag keyword="AstHead"          icon="Redworm.WpnOther_AssaultronHead"  colorname="WeaponEnergy"    tagSortBefore="ThirstZapper" />
+
+    <!--  Rifles  -->
+    <tag keyword="Tesla"            icon="Redworm.WpnOther_Tesla"           colorname="WeaponEnergy"    tagSortBefore="RadiumRifle" />
+</tags>
+
+</TagConfiguration>
