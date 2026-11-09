@@ -31,6 +31,7 @@ How each mod comes to match its manifest.
 
 - A mod is installed as its author ships it: the same paths, bytes and archives as its package. A change LitR makes lives in a LitR mod.
 - A settings file LitR changes is an override in a `LitR Config - <mod>` mod, on the winning side of the mod it configures.
+- A `_DISTR.ini` (Spell Perk Item Distributor) or `_SWAP.ini` (Base Object Swapper) is a mod's own file, not a setting: it changes records at runtime, as a plugin does at load.
 - A LitR patch holds LitR's edits to other mods' records, one mod per responsibility. A patch between two mods names both. A patch that edits cells loads in the Previs - LitR Cell Edits separator, before the previs mods; the rest load in LitR - Patches, after them. A patch switches a recipe off by clearing `WorkbenchKeyword`, and a reference off by the Initially Disabled flag.
 - A mod whose plugin holds only overrides, ships no other file and is no plugin's master becomes a LitR patch.
 - When LitR removes an author's edits, the mod becomes a source mod in a repository of its own, one commit per step: Init the author's plugin, `clean`, then LitR's removals. A patch cannot remove an override.
