@@ -21,6 +21,7 @@ This folder is a Mod Organizer 2 portable instance for Fallout 4, and the modlis
 - Dogfooding progress is the checklist in `docs/dogfooding.md`. Resume at its first unchecked item that isn't blocked, and tick items and add blockers and new items as the work happens.
 - Commit a manifest that shows a Modbench bug once the bug is filed: what matters is that manifests and build files are correct.
 - Delete a source folder only when its HEAD is in the history that replaces it and nothing in it is uncommitted.
+- Keep each source mod's plugin source and built plugin in step, so either can be pulled from: build after every source change, and when a Modbench update changes the plugin source it writes, decompile and build.
 - Compare two copies of a plugin by normalised body, not `content_hash`: the hash covers `VersionControl`, `FormVersion` and the cell group timestamps, so a re-save differs everywhere.
 - Add each lesson about moving an MO2 modlist into Modbench and git to `docs/migration.md`.
 - Settle a question about the data with the files and Modbench's reads, and a question about the running game by asking the user to test it in game. Treat modding folklore, your own included, as a hypothesis: much of it is Skyrim's, and a claim often fails across games and game versions. Check it against this instance's game and game version, which list_profiles gives.
