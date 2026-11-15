@@ -113,13 +113,8 @@ Settings here are going to be very system and driver specific, but some general 
 Run modorganizer.exe located in the Life in the Ruins installation folder you created.
 
 1. **Video Memory And ENBoost**
- 
- - In the ENB section, are three presets to enable ENBoost 8k, 12k, and 16k, with the required files edited and ready to use, all you have to do is enable one of them. See these videos for help choosing what value works best for you.
-  - [Introduction to ENBoost](https://www.youtube.com/watch?v=Y4cz-lFXDo8)
-  - [How to find your optimal value with ENBoost](https://www.youtube.com/watch?v=xSz84F1kgkM)
-  - Higher values might work for users with a lot of VRAM, but are unnecessary. For most users this will actually reduce performance and stability. Even with high res textures, FO4 doesn't require that much memory.
-  - ENBoost is a feature of ENB that allows your FO4 to extend your system's VRAM with your regular RAM. It's not as fast, but it's better than nothing. AMD users with resizable BAR enabled should see even better performance improvements with this setting, and it's recommended to try it out. However this is a HIGHLY system specific setting. What works great for a user with a 3090, will crash for a user with less, which is why it's not turned on for you by default.
-  - If you have issues with textures not loading, stuttering, or the brown face bug, it is recommended to try this.
+
+ LitR enables ENBoost with 12 GB of video memory. To change it, see [Recommended Tweaks](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/Recommended%20Tweaks.md).
 
 3. **Configuration** 
  

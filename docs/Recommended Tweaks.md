@@ -2,6 +2,14 @@
 
 LitR ships one configuration, for mid-range PCs. These tweaks fit it to other hardware. Each is a setting you change yourself, in MO2, in the mod that holds the file. An update of the list resets these files, so make each change again after an update.
 
+## Video memory
+
+ENBoost lets the game use system RAM when it runs out of video memory. LitR ships it set to 12 GB, in `LitR Config - ENB Series`, file `root/enblocal.ini`, setting `VideoMemorySizeMb=12288`. The best value depends on your system. [This video](https://www.youtube.com/watch?v=xSz84F1kgkM) shows how to find it.
+
+- If the game crashes, or your card has less video memory, lower the value, for example to `8192`.
+- A higher value rarely helps, and can cost performance and stability.
+- If textures load late, the game stutters, or faces turn brown, try a different value.
+
 ## Lower-end PCs
 
 - Run the game at 1080p or lower. 1440p costs a lot of performance in Fallout 4.
