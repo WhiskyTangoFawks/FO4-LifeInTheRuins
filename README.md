@@ -48,12 +48,12 @@ Still active since 2022.
 - This modlist should be installed on an SSD for optimal performance (the Wabbajack download folder can be on an HDD though).
 - Recommmended at least 6gb of VRAM
 
-The modlist is designed for relatively modern, middle range hardware. A high end graphics card is not required, but it does help. There are performance options available, including a [steam deck installation guide](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/SteamDeck.md).
+The modlist is designed for relatively modern, middle range hardware. A high end graphics card is not required, but it does help. For lower-end PCs and the Steam Deck, see [Recommended Tweaks](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/Recommended%20Tweaks.md).
 
 #### If you have less than 6gb of VRAM or the list otherwise performs badly for you
 
 - Do not try to run the list above 1080p, 1440 in fallout is a performance killer
-- See the steam deck installation guide tweaks (ignore the hard install information), even if you're not running on a steam deck, these performance tweaks can help user with lower end rigs.
+- See [Recommended Tweaks](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/Recommended%20Tweaks.md).
 
 ## Wabbajack Installation
 
