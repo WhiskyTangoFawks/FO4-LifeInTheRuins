@@ -120,7 +120,7 @@ Run modorganizer.exe located in the Life in the Ruins installation folder you cr
  
  Additional configuration options (see the section in MO2)
  
- - `Whisky's Tunes`: Copyright free music for streamers
+ - Streamers: replace `Whisky's Tunes` with its Copyright Free Version, from the Files tab of [its Nexus page](https://www.nexusmods.com/fallout4/mods/62053?tab=files).
  - `Nvidia Reflex support` and `Nvidia Weapon Debris Crash Fix`: Enable these if you have an Nvidia card. If you crash after enabling them, try disabling them.
 
 ## Launching the Game and Additional in Game Setup
