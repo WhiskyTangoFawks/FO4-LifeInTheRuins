@@ -1,0 +1,225 @@
+{
+	"modName": "SKKPlayerUndead",
+	"displayName": "SKK Player Undead",
+	"minMcmVersion": 1,
+	"pluginRequirements": [
+		"SKKPlayerUndead.esp"
+	],
+	"content": [
+		{
+			"text": "<p align='center'><font size='30'>SKK Player Undead</font></p>",
+			"html": true,
+			"type": "text"
+		},
+		{
+			"type": "spacer"
+		},
+		{
+			"text": "About",
+			"type": "section"
+		},
+		{
+			"text": "The SKK GriefProof PlayerUndead™ service recovers player death, automatically restoring a player from zero health bleedout in place or to the nearest owned settlement with all their stuff and companion. Configurable service charge, health restore and inventory loss options.",
+			"type": "text"
+		},
+		{
+			"type": "spacer"
+		},
+		{
+			"text": "User Notes",
+			"type": "section"
+		},
+		{
+			"text": "When PlayerUndead™ is enabled, the player is configured to be Essential with no bleedout recovery (like a companion) so they don't actually die. If something else has already configured the player to be Essential this tells you and stops to avoid conflict.",
+			"type": "text"
+		},
+		{
+			"text": "If inventory is configured to be left behind in a death container it is map marked with a quest objective which clears when the container is opened. Whilst the container 3d is loaded NPCs can raid it for upgrade weapons so pay attention.",
+			"type": "text"
+		},
+		{
+			"text": "After bleeding out the player recovers as the Recovery setting says: asked each time, in place, at the nearest owned workshop, or at a random Commonwealth location. If there are no registered owned workshops in the worldspace or interior to calculate distance it defaults to Sanctuary. If the player does not own any workshops at all, a workshop recovery happens in place.",
+			"type": "text"
+		},
+		{
+			"text": "If the player has a companion using the standard companion slot who is also bleeding out, they are moved with the player so they don't try to bail and return to their home location.",
+			"type": "text"
+		}
+	],
+	"pages": [
+		{
+			"pageDisplayName": "Settings",
+			"content": [
+				{
+					"text": "Mod Enabled",
+					"type": "section"
+				},
+				{
+					"text": "When PlayerUndead™ is enabled, the player is configured to be Essential with no bleedout recovery (like a companion) so they don't actually die. If something else has already configured the player to be Essential this tells you and stops to avoid conflict.",
+					"type": "text"
+				},
+				{
+					"text": "Service State",
+					"type": "switcher",
+					"help": "Controls whether the mod is enabled. Makes the player Essential, or restores their previous state, as SKK's own menu does.",
+					"valueOptions": {
+						"sourceType": "GlobalValue",
+						"sourceForm": "SKKPlayerUndead.esp|801"
+					},
+					"action": {
+						"type": "CallFunction",
+						"form": "SKKPlayerUndead.esp|800",
+						"script": "SKK_PUQuestScript",
+						"function": "SwitchPlayerUndead",
+						"params": []
+					}
+				},
+				{
+					"type": "spacer"
+				},
+				{
+					"text": "Service Fee",
+					"type": "section"
+				},
+				{
+					"text": "How much by percentage the player loses in caps on death.",
+					"type": "text"
+				},
+				{
+					"text": "Fee",
+					"type": "slider",
+					"help": "By decimal 0.01 is 1% while 1 is 100% Can be set to 0 to disable.",
+					"valueOptions": {
+						"min": 0,
+						"max": 1,
+						"step": 0.01,
+						"sourceType": "GlobalValue",
+						"sourceForm": "SKKPlayerUndead.esp|1ED4"
+					}
+				},
+				{
+					"type": "spacer"
+				},
+				{
+					"text": "Restore Health & Rads",
+					"type": "section"
+				},
+				{
+					"text": "How much by percentage the player is restored health and radiation.",
+					"type": "text"
+				},
+				{
+					"text": "Percentage Restored",
+					"type": "slider",
+					"help": "By decimal 0.1 is 10% while 1 is 100% This cannot be 0.",
+					"valueOptions": {
+						"min": 0.1,
+						"max": 1,
+						"step": 0.1,
+						"sourceType": "GlobalValue",
+						"sourceForm": "SKKPlayerUndead.esp|1ED6"
+					}
+				},
+				{
+					"type": "spacer"
+				},
+				{
+					"text": "Weariness",
+					"type": "section"
+				},
+				{
+					"text": "Lowered AP refresh rate after reviving.",
+					"type": "text"
+				},
+				{
+					"text": "Enabled",
+					"type": "switcher",
+					"help": "Turning this off while effect active will not remove it.",
+					"valueOptions": {
+						"sourceType": "GlobalValue",
+						"sourceForm": "SKKPlayerUndead.esp|266F"
+					}
+				},
+				{
+					"type": "spacer"
+				},
+				{
+					"text": "Recovery",
+					"type": "section"
+				},
+				{
+					"text": "Where the player recovers after bleeding out.",
+					"type": "text"
+				},
+				{
+					"text": "Recovery",
+					"type": "dropdown",
+					"help": "Ask on death shows the recovery menu each time.",
+					"valueOptions": {
+						"options": [
+							"Ask on death",
+							"In place",
+							"Nearest owned workshop",
+							"Random Commonwealth location"
+						],
+						"sourceType": "GlobalValue",
+						"sourceForm": "SKKPlayerUndead.esp|81A8"
+					}
+				},
+				{
+					"type": "spacer"
+				},
+				{
+					"text": "Lose a SPECIAL Point",
+					"type": "section"
+				},
+				{
+					"text": "Each recovery costs the player a SPECIAL point.",
+					"type": "text"
+				},
+				{
+					"text": "Enabled",
+					"type": "switcher",
+					"help": "Lose a SPECIAL point on each recovery.",
+					"valueOptions": {
+						"sourceType": "GlobalValue",
+						"sourceForm": "SKKPlayerUndead.esp|6ADC"
+					}
+				},
+				{
+					"type": "spacer"
+				},
+				{
+					"text": "Inventory Control",
+					"type": "section"
+				},
+				{
+					"text": "Do Nothing - Keep all items when player is downed.",
+					"type": "text"
+				},
+				{
+					"text": "Leave at Scene - Places items in cache where player is downed. Can be looted by nearby NPCs.",
+					"type": "text"
+				},
+				{
+					"text": "Remove All - Deletes all items from player, if pipboy removed restores it. Does not account for modified pipboy.",
+					"type": "text"
+				},
+				{
+					"text": "Inventory",
+					"type": "dropdown",
+					"help": "Do Nothing - Keep all items when downed. Leave at Scene - Places items in cache where player was downed. Remove All - Deletes all items on player downed.",
+					"valueOptions": {
+						"options": [
+							"Do Nothing",
+							"Leave at Scene",
+							"Remove All"
+						],
+						"sourceType": "GlobalValue",
+						"sourceForm": "SKKPlayerUndead.esp|540E"
+					}
+				}
+			]
+		}
+	]
+}
