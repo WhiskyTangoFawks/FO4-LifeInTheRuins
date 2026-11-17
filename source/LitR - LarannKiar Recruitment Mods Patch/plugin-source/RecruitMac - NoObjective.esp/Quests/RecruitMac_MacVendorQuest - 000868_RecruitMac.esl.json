@@ -1,0 +1,109 @@
+{
+  "FormKey": "000868:RecruitMac.esl",
+  "EditorID": "RecruitMac_MacVendorQuest",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "RecruitMac:RecruitmentScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "FarmerGenericDialogue",
+            "Object": "155251:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Mac",
+            "Object": "000868:RecruitMac.esl",
+            "Alias": 0
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "MQ102",
+            "Object": "01CC2A:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "thisQuest",
+            "Object": "000868:RecruitMac.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopParent",
+            "Object": "02058E:Fallout4.esm"
+          }
+        ]
+      }
+    ],
+    "Versioning": [
+      "Break0"
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "AllowRepeatedStages",
+      "StartsEnabled"
+    ],
+    "Priority": 46,
+    "Type": "Misc"
+  },
+  "DialogConditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x7262AE",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetIsAliasRef"
+      }
+    }
+  ],
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 5,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Recruit Mac"
+        }
+      ]
+    },
+    {
+      "Index": 7,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Show Workshop Assignment Menu"
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Mac Recruited"
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "Name": "Mac",
+      "Flags": [
+        "Protected"
+      ],
+      "UniqueActor": "000805:RecruitMac.esl",
+      "PackageData": [
+        "000818:RecruitMac.esl"
+      ],
+      "VoiceTypes": "Null"
+    }
+  ]
+}

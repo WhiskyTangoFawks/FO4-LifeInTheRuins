@@ -1,0 +1,422 @@
+{
+  "FormKey": "000001:RecruitSierra.esl",
+  "EditorID": "RecruitSierra_Quest",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "RecruitSierra:QuestScript"
+      }
+    ],
+    "Versioning": [
+      "Break0"
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "AllowRepeatedStages",
+      "StartsEnabled"
+    ],
+    "Priority": 99,
+    "Type": "Misc"
+  },
+  "TextDisplayGlobals": [
+    "000002:RecruitSierra.esl"
+  ],
+  "DialogConditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x72EC5A",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStageDone",
+        "ParameterOneRecord": "000001:RecruitSierra.esl",
+        "ParameterOneNumber": 33554433,
+        "ParameterTwoRecord": "000005:Fallout4.esm",
+        "ParameterTwoNumber": 5
+      }
+    }
+  ],
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 5,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 15,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 16,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 21,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 22,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 23,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 24,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 25,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 26,
+      "Unknown": 116
+    },
+    {
+      "Index": 30,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 35,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 41,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 50,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    },
+    {
+      "Index": 60,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    }
+  ],
+  "Objectives": [
+    {
+      "Index": 5,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Build \"Sierra's Nuka-Cola Mixer\" at a Settlement (<GLOBAL=RecruitSierra_MixerBuiltCount>/2)"
+      },
+      "Targets": [
+        {
+          "AliasID": 1,
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "CompareOperator": "GreaterThanOrEqualTo",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetGlobalValue",
+                "Unknown2": 10275,
+                "ParameterOneRecord": "000002:RecruitSierra.esl",
+                "ParameterOneNumber": 33554434
+              }
+            }
+          ]
+        },
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "CompareOperator": "LessThan",
+              "Unknown1": "0x000000",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetGlobalValue",
+                "Unknown2": 10275,
+                "ParameterOneRecord": "000002:RecruitSierra.esl",
+                "ParameterOneNumber": 33554434
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Talk with Sierra"
+      },
+      "Targets": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "Unknown2": 10275,
+                "ParameterOneRecord": "000001:RecruitSierra.esl",
+                "ParameterOneNumber": 33554433,
+                "ParameterTwoRecord": "000032:Fallout4.esm",
+                "ParameterTwoNumber": 50
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "RunOnType": "Reference",
+                "Reference": "013A50:DLCNukaWorld.esm",
+                "Function": "GetDead",
+                "Unknown2": 10275
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 15,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Show Sierra the Nuka-Cola Mixers"
+      },
+      "Targets": [
+        {
+          "AliasID": 1,
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "Unknown2": 10275,
+                "ParameterOneRecord": "000001:RecruitSierra.esl",
+                "ParameterOneNumber": 33554433,
+                "ParameterTwoRecord": "000032:Fallout4.esm",
+                "ParameterTwoNumber": 50
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "RunOnType": "Reference",
+                "Reference": "013A50:DLCNukaWorld.esm",
+                "Function": "GetDead",
+                "Unknown2": 10275
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Let Sierra use the Mixers for two hours"
+      },
+      "Targets": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "Unknown2": 10275,
+                "ParameterOneRecord": "000001:RecruitSierra.esl",
+                "ParameterOneNumber": 33554433,
+                "ParameterTwoRecord": "000032:Fallout4.esm",
+                "ParameterTwoNumber": 50
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "RunOnType": "Reference",
+                "Reference": "013A50:DLCNukaWorld.esm",
+                "Function": "GetDead",
+                "Unknown2": 10275
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 25,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Check on Sierra"
+      },
+      "Targets": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "Unknown2": 10275,
+                "ParameterOneRecord": "000001:RecruitSierra.esl",
+                "ParameterOneNumber": 33554433,
+                "ParameterTwoRecord": "000032:Fallout4.esm",
+                "ParameterTwoNumber": 50
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Unknown1": "0x000000",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "RunOnType": "Reference",
+                "Reference": "013A50:DLCNukaWorld.esm",
+                "Function": "GetDead",
+                "Unknown2": 10275
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "Name": "Sierra",
+      "Flags": [
+        "ReservesLocationOrReference",
+        "Optional",
+        "AllowDead",
+        "Essential",
+        "AllowDisabled",
+        "AllowDestroyed"
+      ],
+      "PackageData": [
+        "000003:RecruitSierra.esl",
+        "000016:RecruitSierra.esl"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestCollectionAlias",
+      "Collection": [
+        {
+          "AliasID": 1,
+          "MaxInitialFillCount": 0
+        }
+      ]
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 1,
+      "Name": "Mixers",
+      "Flags": [
+        "Optional",
+        "AllowDead",
+        "AllowDisabled",
+        "AllowDestroyed"
+      ],
+      "VoiceTypes": "Null"
+    }
+  ]
+}
