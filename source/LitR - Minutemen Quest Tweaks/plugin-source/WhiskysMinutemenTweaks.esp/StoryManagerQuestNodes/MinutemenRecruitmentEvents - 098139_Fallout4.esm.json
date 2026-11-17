@@ -1,0 +1,69 @@
+{
+  "FormKey": "098139:Fallout4.esm",
+  "EditorID": "MinutemenRecruitmentEvents",
+  "Parent": "098138:Fallout4.esm",
+  "PreviousSibling": "249E50:Fallout4.esm",
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Unknown1": "0x000000",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetEventData",
+        "ParameterOneRecord": "4B0000:WhiskysMinutemenTweaks.esp",
+        "ParameterOneNumber": 826998784,
+        "ParameterTwoRecord": "09813A:Fallout4.esm",
+        "ParameterTwoNumber": 622906
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionGlobal",
+      "CompareOperator": "LessThanOrEqualTo",
+      "Unknown1": "0x000000",
+      "ComparisonValue": "238B46:Fallout4.esm",
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetRandomPercent"
+      }
+    }
+  ],
+  "Flags": [
+    "Random"
+  ],
+  "MaxConcurrentQuests": 0,
+  "Quests": [
+    {
+      "Quest": "026340:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    },
+    {
+      "Quest": "0482CD:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    },
+    {
+      "Quest": "098136:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    },
+    {
+      "Quest": "099848:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    },
+    {
+      "Quest": "157CA5:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    },
+    {
+      "Quest": "15F03F:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    },
+    {
+      "Quest": "15F040:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    },
+    {
+      "Quest": "186642:Fallout4.esm",
+      "HoursUntilReset": 48.0
+    }
+  ]
+}
