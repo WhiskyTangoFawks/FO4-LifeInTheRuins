@@ -1,0 +1,149 @@
+{
+  "FormKey": "15829E:SouthOfTheSea.esm",
+  "IsCompressed": true,
+  "MajorRecordFlagsRaw": 262144,
+  "VersionControl": 12033,
+  "EditorID": "00sotsNecropolisINT",
+  "Fallout4MajorRecordFlags": [
+    "Compressed"
+  ],
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Necropolis"
+  },
+  "Flags": [
+    "IsInteriorCell",
+    "CantTravelFromHere",
+    "NoLodWater",
+    "PublicArea"
+  ],
+  "Lighting": {
+    "AmbientColor": "#00282417",
+    "DirectionalColor": "#003F4749",
+    "FogNearColor": "#0033312D",
+    "FogFar": 3000.0,
+    "FogPower": 0.7,
+    "AmbientColors": {
+      "DirectionalXPlus": "#001F1B0A",
+      "DirectionalXMinus": "#001F1B0A",
+      "DirectionalYPlus": "#001F1B0A",
+      "DirectionalYMinus": "#001F1B0A",
+      "DirectionalZPlus": "#00231B0A",
+      "DirectionalZMinus": "#00231B0A",
+      "Specular": "#00000000"
+    },
+    "FogFarColor": "#0023211D",
+    "FogMax": 0.7,
+    "Inherits": [
+      "AmbientColor",
+      "DirectionalColor",
+      "FogColor",
+      "FogNear",
+      "FogFar",
+      "DirectionalRotation",
+      "DirectionalFade",
+      "ClipDistance",
+      "FogPower",
+      "FogMax",
+      "LightFadeDistances"
+    ],
+    "NearHeightRange": 10000.0,
+    "ForColorHighNear": "#0033312D",
+    "ForColorHighFar": "#0023211D",
+    "HighDensityScale": 1.0,
+    "FogNearScale": 1.0,
+    "FogFarScale": 1.0,
+    "FogHighNearScale": 1.0,
+    "FogHighFarScale": 1.0,
+    "FarHeightRange": 10000.0
+  },
+  "LightingTemplate": "003C80:SouthOfTheSea.esm",
+  "WaterHeight": 0.0,
+  "Location": "003C7C:SouthOfTheSea.esm",
+  "Ownership": {
+    "Owner": "000007:Fallout4.esm"
+  },
+  "AcousticSpace": "22D144:Fallout4.esm",
+  "EncounterZone": "003C76:SouthOfTheSea.esm",
+  "Music": "0ABDA3:Fallout4.esm",
+  "ImageSpace": "17161E:Fallout4.esm",
+  "GodRays": "218FA4:Fallout4.esm",
+  "Persistent": [
+    {
+      "MutagenObjectType": "PlacedObject",
+      "FormKey": "431EDC:SouthOfTheSea.esm",
+      "MajorRecordFlagsRaw": 1024,
+      "VersionControl": 12021,
+      "EditorID": "00sots_Necropolis_WorkshopRef",
+      "Fallout4MajorRecordFlags": [
+        "0x400"
+      ],
+      "VirtualMachineAdapter": {
+        "Scripts": [
+          {
+            "Name": "workshopscript",
+            "Flags": "Inherited",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptBoolProperty",
+                "Name": "AllowAttacksBeforeOwned"
+              },
+              {
+                "MutagenObjectType": "ScriptBoolProperty",
+                "Name": "AllowBrahminRecruitment"
+              },
+              {
+                "MutagenObjectType": "ScriptBoolProperty",
+                "Name": "AllowUnownedFromLowHappiness"
+              },
+              {
+                "MutagenObjectType": "ScriptBoolProperty",
+                "Name": "MinRecruitmentAllowRandomAfterPlayerOwned"
+              },
+              {
+                "MutagenObjectType": "ScriptBoolProperty",
+                "Name": "MinRecruitmentProhibitRandom",
+                "Data": true
+              }
+            ]
+          }
+        ]
+      },
+      "Base": "0C1AEB:Fallout4.esm",
+      "LocationReference": "003C7C:SouthOfTheSea.esm",
+      "LinkedReferences": [
+        {
+          "KeywordOrReference": "02A198:Fallout4.esm",
+          "Reference": "431EE2:SouthOfTheSea.esm"
+        },
+        {
+          "KeywordOrReference": "038C0B:Fallout4.esm",
+          "Reference": "431EDD:SouthOfTheSea.esm"
+        },
+        {
+          "KeywordOrReference": "02682F:Fallout4.esm",
+          "Reference": "431EE3:SouthOfTheSea.esm"
+        },
+        {
+          "KeywordOrReference": "22B5A7:Fallout4.esm",
+          "Reference": "431EE4:SouthOfTheSea.esm"
+        }
+      ],
+      "PowerGridConnections": [
+        {
+          "NodeOne": "431EFD:SouthOfTheSea.esm",
+          "NodeTwo": "431EDC:SouthOfTheSea.esm"
+        },
+        {
+          "NodeOne": "431FE5:SouthOfTheSea.esm",
+          "NodeTwo": "431EDC:SouthOfTheSea.esm"
+        }
+      ],
+      "Position": "-142.07814, 1000.5623, 108.00001",
+      "Rotation": "0, 0, 1.58319"
+    }
+  ],
+  "MajorFlags": [
+    "0x40000"
+  ]
+}

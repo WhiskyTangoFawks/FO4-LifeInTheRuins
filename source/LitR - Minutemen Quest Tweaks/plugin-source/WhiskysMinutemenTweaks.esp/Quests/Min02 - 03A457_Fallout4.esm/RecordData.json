@@ -1,0 +1,1850 @@
+{
+  "FormKey": "03A457:Fallout4.esm",
+  "EditorID": "Min02",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "CA_QuestStage_Bump",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptStructListProperty",
+            "Name": "QuestStageBumpData",
+            "Structs": [
+              {
+                "Members": [
+                  {
+                    "MutagenObjectType": "ScriptIntProperty",
+                    "Name": "eventID",
+                    "Data": 1
+                  },
+                  {
+                    "MutagenObjectType": "ScriptIntProperty",
+                    "Name": "QuestStage",
+                    "Data": 600
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Name": "min02script",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Alias_PrestonGarvey",
+            "Object": "03A457:Fallout4.esm",
+            "Alias": 4
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Alias_RadioTransmitter",
+            "Object": "03A457:Fallout4.esm",
+            "Alias": 5
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Alias_Workshop",
+            "Object": "03A457:Fallout4.esm",
+            "Alias": 6
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Min02BattlePlan",
+            "Object": "0B0FCD:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Min02PlanB",
+            "Object": "0B0FCE:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RadioOperator",
+            "Object": "03A457:Fallout4.esm",
+            "Alias": 9
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "TheCastleLocation",
+            "Object": "066EBA:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopParent",
+            "Object": "02058E:Fallout4.esm"
+          }
+        ]
+      }
+    ],
+    "Script": {
+      "Name": "Fragments:Quests:QF_Min02_0003A457",
+      "Properties": [
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "AO_Type_Min02Eggs",
+          "Object": "12A26F:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_EggAttackers",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 49
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_MeetingFurniture01",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 39
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_MeetingFurniture02",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 40
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_MeetingFurniture03",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 41
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_MeetingMarker",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 8
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_Minuteman01",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 10
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_Minuteman02",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 11
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_Minuteman03",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 9
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_MirelurkQueen",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 35
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_PrestonGarvey",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 4
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_RadioTransmitter",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 5
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_Workshop",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 6
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Boss",
+          "Object": "003956:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "COMQC_Min02AttackCastleAV",
+          "Object": "2488F2:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "COMQC_Min02CourtyardClearedAV",
+          "Object": "2488F3:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "COMQC_Min02MirelurkQueenDeadAV",
+          "Object": "2488F4:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "DN133",
+          "Object": "0AE9A7:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "DN133CastleSpeakerControllerRef",
+          "Object": "1642EF:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "DialogueConcordArea",
+          "Object": "0179F3:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "GameDaysPassed",
+          "Object": "000039:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "MQ102",
+          "Object": "01CC2A:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min01",
+          "Object": "05DEE4:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02AttackSupplies",
+          "Object": "184A90:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02BattlePlan",
+          "Object": "0B0FCD:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02BattleSetupAllOut",
+          "Object": "12BB13:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02BattleSetupLine",
+          "Object": "12BB11:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02BattleSetupPincer",
+          "Object": "12BB12:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02BattleVictory",
+          "Object": "0B32EC:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02MirelurkQueenPreReveal",
+          "Object": "12BB19:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02MirelurkQueenReveal",
+          "Object": "0B0FBA:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02PrestonCastlePrebattle1",
+          "Object": "0A739B:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02PrestonCastlePrebattle2",
+          "Object": "0B0FBD:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02PrestonCourtyard",
+          "Object": "12A21E:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02Repair",
+          "Object": "0B32ED:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02RepairComplete",
+          "Object": "0B32FE:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02_MinutemenFaction",
+          "Object": "22FEB3:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min02_MirelurkFaction",
+          "Object": "22FEB2:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Min03",
+          "Object": "0AA778:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "MinCentral_Preston",
+          "Object": "067FF9:Fallout4.esm",
+          "Alias": 1
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "MinutemenCentralQuest",
+          "Object": "067FF9:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "RadioDCMin02Ready",
+          "Object": "176DF0:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "TheCastleLocation",
+          "Object": "066EBA:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "WorkshopParent",
+          "Object": "02058E:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "XPFactionFinal",
+          "Object": "17AE03:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "XPFactionSmall",
+          "Object": "17ADBD:Fallout4.esm"
+        }
+      ]
+    },
+    "Fragments": [
+      {
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0000_Item_00"
+      },
+      {
+        "Stage": 10,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0010_Item_00"
+      },
+      {
+        "Stage": 40,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0040_Item_00"
+      },
+      {
+        "Stage": 45,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0045_Item_00"
+      },
+      {
+        "Stage": 50,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0050_Item_00"
+      },
+      {
+        "Stage": 51,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0051_Item_00"
+      },
+      {
+        "Stage": 70,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0070_Item_00"
+      },
+      {
+        "Stage": 70,
+        "StageIndex": 1,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0070_Item_01"
+      },
+      {
+        "Stage": 80,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0080_Item_00"
+      },
+      {
+        "Stage": 100,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0100_Item_00"
+      },
+      {
+        "Stage": 150,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0150_Item_00"
+      },
+      {
+        "Stage": 170,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0170_Item_00"
+      },
+      {
+        "Stage": 200,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0200_Item_00"
+      },
+      {
+        "Stage": 250,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0250_Item_00"
+      },
+      {
+        "Stage": 260,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0260_Item_00"
+      },
+      {
+        "Stage": 290,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0290_Item_00"
+      },
+      {
+        "Stage": 300,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0300_Item_00"
+      },
+      {
+        "Stage": 301,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0301_Item_00"
+      },
+      {
+        "Stage": 305,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0305_Item_00"
+      },
+      {
+        "Stage": 400,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0400_Item_00"
+      },
+      {
+        "Stage": 500,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0500_Item_00"
+      },
+      {
+        "Stage": 501,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0501_Item_00"
+      },
+      {
+        "Stage": 520,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0520_Item_00"
+      },
+      {
+        "Stage": 570,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0570_Item_00"
+      },
+      {
+        "Stage": 600,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0600_Item_00"
+      },
+      {
+        "Stage": 650,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_0650_Item_00"
+      },
+      {
+        "Stage": 1000,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_Min02_0003A457",
+        "FragmentName": "Fragment_Stage_1000_Item_00"
+      }
+    ],
+    "Aliases": [
+      {
+        "Property": {
+          "Name": "",
+          "Object": "03A457:Fallout4.esm",
+          "Alias": 4
+        },
+        "Scripts": [
+          {
+            "Name": "defaultaliasonunload",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptIntProperty",
+                "Name": "StageToSet",
+                "Data": 51
+              },
+              {
+                "MutagenObjectType": "ScriptIntProperty",
+                "Name": "TurnOffStage",
+                "Data": 51
+              },
+              {
+                "MutagenObjectType": "ScriptIntProperty",
+                "Name": "preReqStage",
+                "Data": 50
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Taking Independence"
+  },
+  "Data": {
+    "Priority": 75,
+    "Unused": 41,
+    "Type": "Minutemen"
+  },
+  "QuestCompletionXp": "17AE03:Fallout4.esm",
+  "Filter": "\\Minutemen\\",
+  "DialogConditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThanOrEqualTo",
+      "ComparisonValue": 20.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "GetLevel"
+      }
+    }
+  ],
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Flags": [
+        "KeepInstanceDataFromHereOn"
+      ],
+      "Unknown": 29,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "quickstart"
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Flags": [
+        "RunOnStart"
+      ],
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Startup stage"
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "Unknown": 27,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Started intro scene"
+        }
+      ]
+    },
+    {
+      "Index": 40,
+      "Unknown": 27,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Objective to Preston",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "Preston Garvey thinks it's time for the Minutemen to retake \"The Castle,\" an old fort that used to be their main base of operations."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 45,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Bypass Castle Seige",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "Preston Garvey was glad to hear that the Castle was already cleared of enemies. He's going to meet me there with a garrison of Minutemen."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 50,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Objective to the Castle"
+        },
+        {
+          "Flags": [],
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "ParameterOneRecord": "03A457:Fallout4.esm",
+                "ParameterOneNumber": 238679,
+                "ParameterTwoRecord": "00002D:Fallout4.esm",
+                "ParameterTwoNumber": 45
+              }
+            }
+          ],
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "Preston Garvey thinks it's time for the Minutemen to retake \"The Castle,\" an old fort that used to be their main base of operations. I've agreed to meet him there so we can plan our attack."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 51,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Preston unloaded, move him to the castle"
+        }
+      ]
+    },
+    {
+      "Index": 70,
+      "Unknown": 25,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Arrived at Castle to meet Preston"
+        },
+        {
+          "Flags": [],
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "ParameterOneRecord": "03A457:Fallout4.esm",
+                "ParameterOneNumber": 238679,
+                "ParameterTwoRecord": "00002D:Fallout4.esm",
+                "ParameterTwoNumber": 45
+              }
+            }
+          ],
+          "Note": "If Castle already cleared, bypass attack sequence"
+        }
+      ]
+    },
+    {
+      "Index": 80,
+      "Unknown": 29,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Dial - Plan A",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "I've met Preston Garvey and a group of Minutemen near the Castle. We need need to agree on a plan of attack."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 81,
+      "Unknown": 29,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Dial - Plan A repeat"
+        }
+      ]
+    },
+    {
+      "Index": 90,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Dial - Plan B"
+        }
+      ]
+    },
+    {
+      "Index": 100,
+      "Unknown": 29,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Dial - Got the plan",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "Preston Garvey and the Minutemen are forming up to attack the Castle on my signal."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 150,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Get in Position"
+        }
+      ]
+    },
+    {
+      "Index": 170,
+      "Unknown": 27,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) In position, ready for attack",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "Preston Garvey and the Minutemen are attacking the Castle. Our first objective is to clear the mirelurks from the fort's courtyard."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 200,
+      "Unknown": 25,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Attack Started",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "Preston Garvey and the Minutemen are attacking the Castle. Our first objective is to clear the mirelurks from the fort's courtyard."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 250,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Courtyard Cleared"
+        }
+      ]
+    },
+    {
+      "Index": 260,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Start Clear Eggs",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "We've eliminated the mirelurks from the Castle courtyard. The next step is to find and destroy their eggs before they can hatch."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 290,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Move Announcer to watch the bay"
+        }
+      ]
+    },
+    {
+      "Index": 300,
+      "Unknown": 25,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Queen Start"
+        }
+      ]
+    },
+    {
+      "Index": 301,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Release Queen"
+        }
+      ]
+    },
+    {
+      "Index": 305,
+      "Unknown": 29,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Queen Revealed",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "While we were clearing the mirelurk eggs from the Castle, we seem to have attracted the angry attention of a huge mirelurk queen."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 400,
+      "Unknown": 25,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Queen Dead",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "We managed to kill the mirelurk queen. Now to finish the job of clearing the mirelurks from the Castle."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 500,
+      "Unknown": 27,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Battle done - complete \"Take Castle\" objective(s)",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "We've finished clearing out the mirelurks. The Castle is back under the control of the Minutemen."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 501,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Finish clear out eggs objective"
+        }
+      ]
+    },
+    {
+      "Index": 520,
+      "Unknown": 27,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Objective to repair transmitter"
+        }
+      ]
+    },
+    {
+      "Index": 550,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Investigate transmitter scene over"
+        }
+      ]
+    },
+    {
+      "Index": 570,
+      "Unknown": 27,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Transmitter repaired - objective to power it up",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "The Castle is back under our control. The next step is to get the old radio transmitter powered up."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 600,
+      "Unknown": 27,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "(LOG) Complete transmitter objectives",
+          "Entry": {
+            "TargetLanguage": "English",
+            "Value": "The Castle is back under our control, and Radio Freedom can now broadcast across the whole Commonwealth."
+          }
+        }
+      ]
+    },
+    {
+      "Index": 650,
+      "LogEntries": [
+        {
+          "Flags": [
+            "CompleteQuest"
+          ],
+          "Note": "Talked to Preston - end of quest"
+        }
+      ]
+    },
+    {
+      "Index": 1000,
+      "Flags": [
+        "RunOnStop"
+      ],
+      "LogEntries": [
+        {
+          "Flags": [
+            "CompleteQuest"
+          ],
+          "Note": "completed"
+        }
+      ]
+    }
+  ],
+  "Objectives": [
+    {
+      "Index": 5,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Talk to Preston"
+      },
+      "Targets": [
+        {
+          "AliasID": 4
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Meet the Minutemen near the Castle"
+      },
+      "Targets": [
+        {
+          "AliasID": 8,
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "CompareOperator": "GreaterThan",
+              "Flags": [
+                "ParametersUseAliases"
+              ],
+              "ComparisonValue": 3000.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "RunOnType": "Reference",
+                "Reference": "000014:Fallout4.esm",
+                "Function": "GetDistance",
+                "Unknown2": 55450,
+                "ParameterOneRecord": "000008:Fallout4.esm",
+                "ParameterOneNumber": 8
+              }
+            }
+          ]
+        },
+        {
+          "AliasID": 4,
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "CompareOperator": "LessThanOrEqualTo",
+              "Flags": [
+                "ParametersUseAliases"
+              ],
+              "ComparisonValue": 3000.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "RunOnType": "Reference",
+                "Reference": "000014:Fallout4.esm",
+                "Function": "GetDistance",
+                "Unknown2": 55450,
+                "ParameterOneRecord": "000008:Fallout4.esm",
+                "ParameterOneNumber": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Decide on a plan of attack"
+      },
+      "Targets": [
+        {
+          "AliasID": 4
+        }
+      ]
+    },
+    {
+      "Index": 50,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Wait for the Minutemen to get into position"
+      },
+      "Targets": [
+        {
+          "AliasID": 4
+        },
+        {
+          "AliasID": 9
+        },
+        {
+          "AliasID": 10
+        },
+        {
+          "AliasID": 11
+        }
+      ]
+    },
+    {
+      "Index": 100,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Clear the courtyard"
+      },
+      "Targets": [
+        {
+          "AliasID": 37,
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "RunOnType": "Reference",
+                "Reference": "000014:Fallout4.esm",
+                "Function": "GetInCurrentLocationAlias",
+                "Unknown2": 55450,
+                "ParameterOneRecord": "000002:Fallout4.esm",
+                "ParameterOneNumber": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 101,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Destroy the egg clutches"
+      },
+      "Targets": [
+        {
+          "AliasID": 50,
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetDestroyed",
+                "Unknown2": 55450
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "CompareOperator": "LessThan",
+              "ComparisonValue": 1500.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetDistance",
+                "Unknown2": 55450,
+                "ParameterOneRecord": "000014:Fallout4.esm",
+                "ParameterOneNumber": 20
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Flags": [
+                "OR"
+              ],
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "Unknown2": 55450,
+                "ParameterOneRecord": "0AE9A7:Fallout4.esm",
+                "ParameterOneNumber": 715175,
+                "ParameterTwoRecord": "000191:Fallout4.esm",
+                "ParameterTwoNumber": 401
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "Flags": [
+                "OR"
+              ],
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "Unknown2": 55450,
+                "ParameterOneRecord": "0AE9A7:Fallout4.esm",
+                "ParameterOneNumber": 715175,
+                "ParameterTwoRecord": "0001F4:Fallout4.esm",
+                "ParameterTwoNumber": 500
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Index": 105,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Kill the Mirelurk Queen"
+      },
+      "Targets": [
+        {
+          "AliasID": 35
+        }
+      ]
+    },
+    {
+      "Index": 110,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Meet the Minutemen in the courtyard"
+      },
+      "Targets": [
+        {
+          "AliasID": 4
+        }
+      ]
+    },
+    {
+      "Index": 150,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Repair the radio transmitter"
+      },
+      "Targets": [
+        {
+          "AliasID": 5
+        }
+      ]
+    },
+    {
+      "Index": 160,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Power up the radio transmitter"
+      },
+      "Targets": [
+        {
+          "AliasID": 5
+        },
+        {
+          "AliasID": 6
+        }
+      ]
+    },
+    {
+      "Index": 200,
+      "Flags": [],
+      "DisplayText": {
+        "TargetLanguage": "English",
+        "Value": "Talk to Preston Garvey"
+      },
+      "Targets": [
+        {
+          "AliasID": 4
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestLocationAlias",
+      "ID": 2,
+      "Name": "CastleLocation",
+      "Flags": [
+        "ReservesLocationOrReference",
+        "AllowReserved",
+        "AllowCleared"
+      ],
+      "SpecificLocation": "066EBA:Fallout4.esm"
+    },
+    {
+      "MutagenObjectType": "QuestLocationAlias",
+      "ID": 52,
+      "Name": "IvansLocation",
+      "Flags": [
+        "ReservesLocationOrReference",
+        "AllowReserved"
+      ],
+      "SpecificLocation": "0A6B1D:Fallout4.esm"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 3,
+      "Name": "CastleMapMarker",
+      "Flags": [
+        "Optional"
+      ],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02271F:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 8,
+      "Name": "MeetingMarker",
+      "Flags": [
+        "CreateRefTemp"
+      ],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDD5:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 4,
+      "Name": "PrestonGarvey",
+      "Flags": [
+        "ReservesLocationOrReference",
+        "AllowReserved"
+      ],
+      "UniqueActor": "019FD9:Fallout4.esm",
+      "CombatOverridePackageList": "0B23BA:Fallout4.esm",
+      "LinkedAliases": [
+        {
+          "Keyword": "05D5E6:Fallout4.esm",
+          "AliasID": 17
+        },
+        {
+          "Keyword": "05D5E8:Fallout4.esm",
+          "AliasID": 21
+        },
+        {
+          "Keyword": "05D5FE:Fallout4.esm",
+          "AliasID": 25
+        },
+        {
+          "Keyword": "05D5E7:Fallout4.esm",
+          "AliasID": 26
+        },
+        {
+          "Keyword": "030972:Fallout4.esm",
+          "AliasID": 8
+        },
+        {
+          "Keyword": "03094F:Fallout4.esm",
+          "AliasID": 44
+        }
+      ],
+      "Factions": [
+        "22FEB3:Fallout4.esm"
+      ],
+      "PackageData": [
+        "1243D3:Fallout4.esm",
+        "1243D2:Fallout4.esm",
+        "0B9637:Fallout4.esm",
+        "12A275:Fallout4.esm",
+        "0B23B7:Fallout4.esm",
+        "0B23C5:Fallout4.esm",
+        "0B23C4:Fallout4.esm",
+        "0B23C3:Fallout4.esm",
+        "0B23C2:Fallout4.esm",
+        "0B0FD3:Fallout4.esm",
+        "0A7395:Fallout4.esm"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 5,
+      "Name": "RadioTransmitter",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "09FF3E:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 6,
+      "Name": "Workshop",
+      "Flags": [
+        "AllowReserved"
+      ],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "0234E9:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 10,
+      "Name": "Minuteman01",
+      "Flags": [
+        "AllowDisabled",
+        "AllowReserved"
+      ],
+      "UniqueActor": "0B0FC4:Fallout4.esm",
+      "CombatOverridePackageList": "0B23BA:Fallout4.esm",
+      "LinkedAliases": [
+        {
+          "Keyword": "05D5E7:Fallout4.esm",
+          "AliasID": 27
+        },
+        {
+          "Keyword": "05D5E6:Fallout4.esm",
+          "AliasID": 19
+        },
+        {
+          "Keyword": "05D5E8:Fallout4.esm",
+          "AliasID": 22
+        },
+        {
+          "Keyword": "05D5FE:Fallout4.esm",
+          "AliasID": 25
+        },
+        {
+          "Keyword": "030972:Fallout4.esm",
+          "AliasID": 39
+        },
+        {
+          "Keyword": "03094F:Fallout4.esm",
+          "AliasID": 45
+        },
+        {
+          "Keyword": "030950:Fallout4.esm",
+          "AliasID": 45
+        }
+      ],
+      "Factions": [
+        "22FEB3:Fallout4.esm"
+      ],
+      "PackageData": [
+        "0B32F5:Fallout4.esm",
+        "12BB10:Fallout4.esm",
+        "0B23C5:Fallout4.esm",
+        "0B23C4:Fallout4.esm",
+        "0B23C3:Fallout4.esm",
+        "0B23C2:Fallout4.esm",
+        "0B23B7:Fallout4.esm",
+        "0B32FA:Fallout4.esm",
+        "0A7395:Fallout4.esm"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 11,
+      "Name": "Minuteman02",
+      "Flags": [
+        "AllowDisabled",
+        "AllowReserved"
+      ],
+      "UniqueActor": "0B0FC9:Fallout4.esm",
+      "CombatOverridePackageList": "0B23BA:Fallout4.esm",
+      "LinkedAliases": [
+        {
+          "Keyword": "05D5E7:Fallout4.esm",
+          "AliasID": 29
+        },
+        {
+          "Keyword": "05D5E6:Fallout4.esm",
+          "AliasID": 20
+        },
+        {
+          "Keyword": "05D5E8:Fallout4.esm",
+          "AliasID": 24
+        },
+        {
+          "Keyword": "05D5FE:Fallout4.esm",
+          "AliasID": 25
+        },
+        {
+          "Keyword": "030972:Fallout4.esm",
+          "AliasID": 40
+        },
+        {
+          "Keyword": "03094F:Fallout4.esm",
+          "AliasID": 46
+        },
+        {
+          "Keyword": "030950:Fallout4.esm",
+          "AliasID": 46
+        }
+      ],
+      "Factions": [
+        "22FEB3:Fallout4.esm"
+      ],
+      "PackageData": [
+        "0B32F5:Fallout4.esm",
+        "12BB10:Fallout4.esm",
+        "0B23C5:Fallout4.esm",
+        "0B23C4:Fallout4.esm",
+        "0B23B7:Fallout4.esm",
+        "0B23C3:Fallout4.esm",
+        "0B23C2:Fallout4.esm",
+        "0B32FA:Fallout4.esm",
+        "0A7395:Fallout4.esm"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 9,
+      "Name": "MinutemanRadioAnnouncer",
+      "Flags": [
+        "Essential",
+        "AllowDisabled",
+        "AllowReserved"
+      ],
+      "UniqueActor": "0AA78E:Fallout4.esm",
+      "CombatOverridePackageList": "0B23BA:Fallout4.esm",
+      "LinkedAliases": [
+        {
+          "Keyword": "05D5E7:Fallout4.esm",
+          "AliasID": 28
+        },
+        {
+          "Keyword": "05D5E6:Fallout4.esm",
+          "AliasID": 18
+        },
+        {
+          "Keyword": "05D5E8:Fallout4.esm",
+          "AliasID": 23
+        },
+        {
+          "Keyword": "05D5FE:Fallout4.esm",
+          "AliasID": 25
+        },
+        {
+          "Keyword": "030972:Fallout4.esm",
+          "AliasID": 41
+        },
+        {
+          "Keyword": "03094F:Fallout4.esm",
+          "AliasID": 47
+        },
+        {
+          "Keyword": "030950:Fallout4.esm",
+          "AliasID": 47
+        }
+      ],
+      "Factions": [
+        "22FEB3:Fallout4.esm"
+      ],
+      "PackageData": [
+        "1243D5:Fallout4.esm",
+        "184EEF:Fallout4.esm",
+        "12BB10:Fallout4.esm",
+        "0B32F5:Fallout4.esm",
+        "0B23B7:Fallout4.esm",
+        "0B23C5:Fallout4.esm",
+        "0B23C4:Fallout4.esm",
+        "0B23C3:Fallout4.esm",
+        "0B23C2:Fallout4.esm",
+        "12A26B:Fallout4.esm",
+        "0B32FA:Fallout4.esm",
+        "0A7395:Fallout4.esm"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 17,
+      "Name": "HoldLineSetupMarker01",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDC7:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 18,
+      "Name": "HoldLineSetupMarker02",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDC7:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 19,
+      "Name": "HoldLineSetupMarker03",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDC7:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 20,
+      "Name": "HoldLineSetupMarker04",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDC7:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 26,
+      "Name": "PincerSetupMarker01",
+      "Flags": [],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDC9:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 27,
+      "Name": "PincerSetupMarker02",
+      "Flags": [],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDC9:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 28,
+      "Name": "PincerSetupMarker03",
+      "Flags": [],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDCE:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 29,
+      "Name": "PincerSetupMarker04",
+      "Flags": [],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDCE:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 21,
+      "Name": "PincerAttackMarker01",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDCF:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 22,
+      "Name": "PincerAttackMarker02",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDCF:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 23,
+      "Name": "PincerAttackMarker03",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDD0:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 24,
+      "Name": "PincerAttackMarker04",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDD0:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 25,
+      "Name": "AllOutAttackMarker",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "02CDD1:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 35,
+      "Name": "MirelurkQueen",
+      "Flags": [
+        "AllowDead",
+        "AllowDisabled",
+        "AllowReserved"
+      ],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "003956:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 37,
+      "Name": "CenterMarker",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "01F40F:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 39,
+      "Name": "MeetingFurniture01",
+      "Flags": [],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDD4:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 40,
+      "Name": "MeetingFurniture02",
+      "Flags": [],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDD4:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 41,
+      "Name": "MeetingFurniture03",
+      "Flags": [],
+      "Location": {
+        "AliasID": 52,
+        "RefType": "02CDD4:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestCollectionAlias",
+      "Collection": [
+        {
+          "AliasID": 42,
+          "MaxInitialFillCount": 1
+        }
+      ]
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 42,
+      "Name": "Eggs",
+      "Flags": [
+        "Optional",
+        "AllowReserved",
+        "AllowDestroyed",
+        "ExternalAliasLinked"
+      ],
+      "External": {
+        "Quest": "0AE9A7:Fallout4.esm",
+        "AliasID": 21
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestCollectionAlias",
+      "Collection": [
+        {
+          "AliasID": 50,
+          "MaxInitialFillCount": 0
+        }
+      ]
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 50,
+      "Name": "EggClutches",
+      "Flags": [
+        "Optional",
+        "ExternalAliasLinked"
+      ],
+      "External": {
+        "Quest": "0AE9A7:Fallout4.esm",
+        "AliasID": 36
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 43,
+      "Name": "Companion",
+      "Flags": [
+        "Optional",
+        "AllowReserved",
+        "IsCompanion",
+        "OptionalAllScenes"
+      ],
+      "External": {
+        "Quest": "0289E4:Fallout4.esm",
+        "AliasID": 0
+      },
+      "Keywords": [
+        "12A26F:Fallout4.esm"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 44,
+      "Name": "CourtyardMarkerPreston",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "078293:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 45,
+      "Name": "CourtyardMarker01",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "078294:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 46,
+      "Name": "CourtyardMarker02",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "078295:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 47,
+      "Name": "CourtyardMarker03",
+      "Flags": [],
+      "Location": {
+        "AliasID": 2,
+        "RefType": "078296:Fallout4.esm"
+      },
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestCollectionAlias",
+      "Collection": [
+        {
+          "AliasID": 49,
+          "MaxInitialFillCount": 0
+        }
+      ]
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 49,
+      "Name": "EggAttackers",
+      "Flags": [
+        "Optional",
+        "AllowDead",
+        "AllowReserved"
+      ],
+      "Keywords": [
+        "12A26F:Fallout4.esm"
+      ],
+      "VoiceTypes": "Null"
+    },
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "ID": 51,
+      "Name": "CameraMarkerCastleView",
+      "Flags": [],
+      "ForcedReference": "23FC9E:Fallout4.esm",
+      "VoiceTypes": "Null"
+    }
+  ],
+  "QuestGroup": "0E6D61:Fallout4.esm",
+  "SwfFile": "components\\faction vault boys\\minutemen\\min02_taking independence.swf"
+}

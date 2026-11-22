@@ -1,0 +1,69 @@
+{
+  "FormKey": "09DF8D:Fallout4.esm",
+  "Flags": {
+    "Flags": [
+      "0x1",
+      "ForceAllChildrenPlayerActivateOnly"
+    ],
+    "ResetHours": 21.999725
+  },
+  "PreviousDialog": "0B32DE:Fallout4.esm",
+  "Responses": [
+    {
+      "Emotion": "154F0E:Fallout4.esm",
+      "ResponseNumber": 1,
+      "Unknown": 1,
+      "CameraTargetAlias": -1,
+      "CameraLocationAlias": -1,
+      "Text": {
+        "TargetLanguage": "English",
+        "Value": "Do you think we're ready to retake the Castle?"
+      },
+      "ScriptNotes": "",
+      "Edits": "",
+      "AlternateLipText": ""
+    }
+  ],
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetIsAliasRef",
+        "Unknown2": 20097,
+        "ParameterOneRecord": "000004:Fallout4.esm",
+        "ParameterOneNumber": 4
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStageDone",
+        "Unknown2": 20097,
+        "ParameterOneRecord": "03A457:Fallout4.esm",
+        "ParameterOneNumber": 238679,
+        "ParameterTwoRecord": "000028:Fallout4.esm",
+        "ParameterTwoNumber": 40
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStageDone",
+        "Unknown2": 20097,
+        "ParameterOneRecord": "03A457:Fallout4.esm",
+        "ParameterOneNumber": 238679,
+        "ParameterTwoRecord": "000032:Fallout4.esm",
+        "ParameterTwoNumber": 50
+      }
+    }
+  ],
+  "StartScene": "09DFA1:Fallout4.esm",
+  "INTV": "0x04000000",
+  "StartScenePhase": "Player decision",
+  "SubtitlePriority": "Low"
+}

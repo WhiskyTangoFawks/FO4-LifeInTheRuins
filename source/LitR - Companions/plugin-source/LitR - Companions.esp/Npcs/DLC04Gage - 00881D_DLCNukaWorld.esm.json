@@ -4,6 +4,76 @@
   "VirtualMachineAdapter": {
     "Scripts": [
       {
+        "Name": "CompanionCrimeFactionHostilityScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectListProperty",
+            "Name": "IgnoreSharedCrimeForAnyoneInTheseFactions",
+            "Objects": [
+              {
+                "Name": "",
+                "Object": "013A44:DLCNukaWorld.esm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Name": "CompanionPowerArmorKeywordScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "isPowerArmorFrame",
+            "Object": "15503F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pAttachPassenger",
+            "Object": "1F9859:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pAttachSlot2",
+            "Object": "0FF18C:Fallout4.esm"
+          }
+        ]
+      },
+      {
+        "Name": "DLC04:DLC04GageCrimeFactionScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC04EnemyGang",
+            "Object": "00D370:DLCNukaWorld.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC04GangDisciplesFaction",
+            "Object": "00F438:DLCNukaWorld.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC04GangOperatorsFaction",
+            "Object": "00F439:DLCNukaWorld.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC04GangPackFaction",
+            "Object": "00F43A:DLCNukaWorld.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC04MQ05",
+            "Object": "000805:DLCNukaWorld.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC04_CompanionCrime_Gage",
+            "Object": "056AC3:DLCNukaWorld.esm"
+          }
+        ]
+      },
+      {
         "Name": "companionactorscript",
         "Properties": [
           {
@@ -673,78 +743,13 @@
         ]
       },
       {
-        "Name": "CompanionCrimeFactionHostilityScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectListProperty",
-            "Name": "IgnoreSharedCrimeForAnyoneInTheseFactions",
-            "Objects": [
-              {
-                "Name": "",
-                "Object": "013A44:DLCNukaWorld.esm"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "Name": "CompanionPowerArmorKeywordScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "isPowerArmorFrame",
-            "Object": "15503F:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "pAttachPassenger",
-            "Object": "1F9859:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "pAttachSlot2",
-            "Object": "0FF18C:Fallout4.esm"
-          }
-        ]
-      },
-      {
-        "Name": "DLC04:DLC04GageCrimeFactionScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "DLC04EnemyGang",
-            "Object": "00D370:DLCNukaWorld.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "DLC04GangDisciplesFaction",
-            "Object": "00F438:DLCNukaWorld.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "DLC04GangOperatorsFaction",
-            "Object": "00F439:DLCNukaWorld.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "DLC04GangPackFaction",
-            "Object": "00F43A:DLCNukaWorld.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "DLC04MQ05",
-            "Object": "000805:DLCNukaWorld.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "DLC04_CompanionCrime_Gage",
-            "Object": "056AC3:DLCNukaWorld.esm"
-          }
-        ]
-      },
-      {
         "Name": "workshopnpcscript",
         "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopParent",
+            "Object": "02058E:Fallout4.esm"
+          },
           {
             "MutagenObjectType": "ScriptBoolProperty",
             "Name": "bAllowCaravan",
@@ -768,11 +773,6 @@
             "MutagenObjectType": "ScriptBoolProperty",
             "Name": "bIsWorker",
             "Data": true
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "WorkshopParent",
-            "Object": "02058E:Fallout4.esm"
           }
         ]
       }
@@ -792,6 +792,12 @@
   "DispositionBase": 35,
   "Factions": [
     {
+      "Faction": "04B4D2:DLCNukaWorld.esm"
+    },
+    {
+      "Faction": "056AC4:DLCNukaWorld.esm"
+    },
+    {
       "Faction": "023C01:Fallout4.esm",
       "Rank": -1
     },
@@ -804,12 +810,6 @@
     },
     {
       "Faction": "1EC1B9:Fallout4.esm"
-    },
-    {
-      "Faction": "04B4D2:DLCNukaWorld.esm"
-    },
-    {
-      "Faction": "056AC4:DLCNukaWorld.esm"
     }
   ],
   "Voice": "009C8D:DLCNukaWorld.esm",

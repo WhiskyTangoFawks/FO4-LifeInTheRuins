@@ -12,11 +12,6 @@
         "Name": "SynthCourserTeleportScript",
         "Properties": [
           {
-            "MutagenObjectType": "ScriptFloatProperty",
-            "Name": "chanceToTeleport",
-            "Data": 1.0
-          },
-          {
             "MutagenObjectType": "ScriptObjectProperty",
             "Name": "LL_ChanceNone_SynthCourserTeleport",
             "Object": "18B1CA:Fallout4.esm"
@@ -25,6 +20,11 @@
             "MutagenObjectType": "ScriptObjectProperty",
             "Name": "LvlSynthTeleport",
             "Object": "050DC9:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptFloatProperty",
+            "Name": "chanceToTeleport",
+            "Data": 1.0
           }
         ]
       }
@@ -71,8 +71,8 @@
   },
   "Race": "013746:Fallout4.esm",
   "ActorEffect": [
-    "237E50:Fallout4.esm",
-    "000805:DeadlyCoursers.esp"
+    "000805:DeadlyCoursers.esp",
+    "237E50:Fallout4.esm"
   ],
   "AttackRace": "013746:Fallout4.esm",
   "CombatOverridePackageList": "04223F:Fallout4.esm",

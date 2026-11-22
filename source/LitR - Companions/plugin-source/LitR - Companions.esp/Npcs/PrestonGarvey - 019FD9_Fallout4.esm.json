@@ -4,6 +4,75 @@
   "VirtualMachineAdapter": {
     "Scripts": [
       {
+        "Name": "CompanionCrimeFactionHostilityScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectListProperty",
+            "Name": "IgnoreSharedCrimeForAnyoneInTheseFactions",
+            "Objects": [
+              {
+                "Name": "",
+                "Object": "2495D0:Fallout4.esm"
+              },
+              {
+                "Name": "",
+                "Object": "2495CC:Fallout4.esm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Name": "CompanionPowerArmorKeywordScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "isPowerArmorFrame",
+            "Object": "15503F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pAttachPassenger",
+            "Object": "1F9859:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pAttachSlot2",
+            "Object": "0FF18C:Fallout4.esm"
+          }
+        ]
+      },
+      {
+        "Name": "MQ102PrestonActorScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "CompPrestonLaserMusket",
+            "Object": "062AA6:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "MQ102",
+            "Object": "01CC2A:Fallout4.esm"
+          }
+        ]
+      },
+      {
+        "Name": "PrestonMinutemenScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "LocTypeWorkshopSettlement",
+            "Object": "083C9A:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "MinutemenCentralQuest",
+            "Object": "067FF9:Fallout4.esm"
+          }
+        ]
+      },
+      {
         "Name": "companionactorscript",
         "Properties": [
           {
@@ -827,81 +896,8 @@
         ]
       },
       {
-        "Name": "CompanionCrimeFactionHostilityScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectListProperty",
-            "Name": "IgnoreSharedCrimeForAnyoneInTheseFactions",
-            "Objects": [
-              {
-                "Name": "",
-                "Object": "2495D0:Fallout4.esm"
-              },
-              {
-                "Name": "",
-                "Object": "2495CC:Fallout4.esm"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "Name": "CompanionPowerArmorKeywordScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "isPowerArmorFrame",
-            "Object": "15503F:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "pAttachPassenger",
-            "Object": "1F9859:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "pAttachSlot2",
-            "Object": "0FF18C:Fallout4.esm"
-          }
-        ]
-      },
-      {
-        "Name": "MQ102PrestonActorScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "CompPrestonLaserMusket",
-            "Object": "062AA6:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "MQ102",
-            "Object": "01CC2A:Fallout4.esm"
-          }
-        ]
-      },
-      {
-        "Name": "PrestonMinutemenScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "LocTypeWorkshopSettlement",
-            "Object": "083C9A:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "MinutemenCentralQuest",
-            "Object": "067FF9:Fallout4.esm"
-          }
-        ]
-      },
-      {
         "Name": "teleportactorscript",
         "Properties": [
-          {
-            "MutagenObjectType": "ScriptBoolProperty",
-            "Name": "teleportInOnLoad"
-          },
           {
             "MutagenObjectType": "ScriptObjectProperty",
             "Name": "TeleportInSpell",
@@ -911,12 +907,21 @@
             "MutagenObjectType": "ScriptObjectProperty",
             "Name": "TeleportOutSpell",
             "Object": "062BDB:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptBoolProperty",
+            "Name": "teleportInOnLoad"
           }
         ]
       },
       {
         "Name": "workshopnpcscript",
         "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopParent",
+            "Object": "02058E:Fallout4.esm"
+          },
           {
             "MutagenObjectType": "ScriptBoolProperty",
             "Name": "bAllowCaravan"
@@ -932,11 +937,6 @@
           {
             "MutagenObjectType": "ScriptBoolProperty",
             "Name": "bCommandable"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "WorkshopParent",
-            "Object": "02058E:Fallout4.esm"
           }
         ]
       }

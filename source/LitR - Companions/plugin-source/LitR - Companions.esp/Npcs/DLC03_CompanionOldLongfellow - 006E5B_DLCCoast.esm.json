@@ -4,6 +4,41 @@
   "VirtualMachineAdapter": {
     "Scripts": [
       {
+        "Name": "CompanionCrimeFactionHostilityScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectListProperty",
+            "Name": "IgnoreSharedCrimeForAnyoneInTheseFactions",
+            "Objects": [
+              {
+                "Name": "",
+                "Object": "2495D0:Fallout4.esm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "Name": "CompanionPowerArmorKeywordScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "isPowerArmorFrame",
+            "Object": "15503F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pAttachPassenger",
+            "Object": "1F9859:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "pAttachSlot2",
+            "Object": "0FF18C:Fallout4.esm"
+          }
+        ]
+      },
+      {
         "Name": "companionactorscript",
         "Properties": [
           {
@@ -713,47 +748,8 @@
         ]
       },
       {
-        "Name": "CompanionCrimeFactionHostilityScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectListProperty",
-            "Name": "IgnoreSharedCrimeForAnyoneInTheseFactions",
-            "Objects": [
-              {
-                "Name": "",
-                "Object": "2495D0:Fallout4.esm"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "Name": "CompanionPowerArmorKeywordScript",
-        "Properties": [
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "isPowerArmorFrame",
-            "Object": "15503F:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "pAttachPassenger",
-            "Object": "1F9859:Fallout4.esm"
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "pAttachSlot2",
-            "Object": "0FF18C:Fallout4.esm"
-          }
-        ]
-      },
-      {
         "Name": "teleportactorscript",
         "Properties": [
-          {
-            "MutagenObjectType": "ScriptBoolProperty",
-            "Name": "teleportInOnLoad"
-          },
           {
             "MutagenObjectType": "ScriptObjectProperty",
             "Name": "TeleportInSpell",
@@ -763,12 +759,21 @@
             "MutagenObjectType": "ScriptObjectProperty",
             "Name": "TeleportOutSpell",
             "Object": "062BDB:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptBoolProperty",
+            "Name": "teleportInOnLoad"
           }
         ]
       },
       {
         "Name": "workshopnpcscript",
         "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopParent",
+            "Object": "02058E:Fallout4.esm"
+          },
           {
             "MutagenObjectType": "ScriptBoolProperty",
             "Name": "bAllowCaravan",
@@ -787,11 +792,6 @@
             "MutagenObjectType": "ScriptBoolProperty",
             "Name": "bCommandable",
             "Data": true
-          },
-          {
-            "MutagenObjectType": "ScriptObjectProperty",
-            "Name": "WorkshopParent",
-            "Object": "02058E:Fallout4.esm"
           }
         ]
       }
@@ -818,6 +818,15 @@
   "Unknown": 40,
   "Factions": [
     {
+      "Faction": "005C7E:DLCCoast.esm"
+    },
+    {
+      "Faction": "005C7F:DLCCoast.esm"
+    },
+    {
+      "Faction": "006E5C:DLCCoast.esm"
+    },
+    {
       "Faction": "023C01:Fallout4.esm",
       "Rank": -1
     },
@@ -827,15 +836,6 @@
     },
     {
       "Faction": "1EC1B9:Fallout4.esm"
-    },
-    {
-      "Faction": "005C7E:DLCCoast.esm"
-    },
-    {
-      "Faction": "005C7F:DLCCoast.esm"
-    },
-    {
-      "Faction": "006E5C:DLCCoast.esm"
     }
   ],
   "DeathItem": "04E350:Fallout4.esm",
@@ -926,12 +926,6 @@
   "Items": [
     {
       "Item": {
-        "Item": "062AA3:Fallout4.esm",
-        "Count": 1
-      }
-    },
-    {
-      "Item": {
         "Item": "02C8B1:DLCCoast.esm",
         "Count": 1
       }
@@ -945,6 +939,12 @@
     {
       "Item": {
         "Item": "04D39C:DLCCoast.esm",
+        "Count": 1
+      }
+    },
+    {
+      "Item": {
+        "Item": "062AA3:Fallout4.esm",
         "Count": 1
       }
     }
