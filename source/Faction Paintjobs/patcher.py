@@ -184,9 +184,9 @@ class _Build:
             self.warnings.append(f'{faction.name}: no item takes any of its paintjobs.')
         return {key: self._staying(key, fits) for key, fits in fitting.items()}
 
-    def _staying(self, item: str, paintjobs: list[Record]) -> list[Record]:
+    def _staying(self, form_key: str, paintjobs: list[Record]) -> list[Record]:
         """The paintjobs that stay on the item in place of these, once each."""
-        staying = (self.stand_ins.get((item, paintjob.form_key), paintjob) for paintjob in paintjobs)
+        staying = (self.stand_ins.get((form_key, paintjob.form_key), paintjob) for paintjob in paintjobs)
         return list({paintjob.form_key: paintjob for paintjob in staying}.values())
 
     def _distribute_to_npcs(self) -> None:
