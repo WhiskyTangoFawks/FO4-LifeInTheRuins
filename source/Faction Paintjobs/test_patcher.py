@@ -1,0 +1,266 @@
+import medit
+import pytest
+
+from config import Config, Faction
+from patcher import Built, Record, UnresolvedNames, build
+
+CHANCE_ALWAYS = 2.3283064370807974e-08
+VAULT81 = '0581B3:Fallout4.esm'
+PAINT = '000861:Paints.esp'
+
+
+class FakeWorld:
+    def __init__(self, *records: Record) -> None:
+        self.records = {record.form_key: record for record in records}
+
+    def resolve(self, name: str) -> str | None:
+        return next((key for key, record in self.records.items() if record.editor_id == name), None)
+
+    def record(self, form_key: str) -> Record | None:
+        return self.records.get(form_key)
+
+    def npcs(self) -> list[Record]:
+        return [record for record in self.records.values() if record.record_type == 'npc_']
+
+    def items(self) -> list[Record]:
+        return [record for record in self.records.values() if record.record_type in ('weap', 'armo')]
+
+
+def record(form_key: str, editor_id: str, record_type: str) -> Record:
+    return Record(form_key, editor_id, record_type, {'FormKey': form_key, 'EditorID': editor_id})
+
+
+def vault_tec(
+        name: str = 'VaultTec', game_factions: tuple[str, ...] = ('CrimeVault81',), name_patterns: tuple[str, ...] = (),
+        paintjobs: tuple[str, ...] = ('Paint',), keyword: str | None = None) -> Faction:
+    return Faction(name, game_factions, name_patterns, paintjobs, keyword)
+
+
+def test_the_build_fails_listing_every_name_the_load_order_lacks() -> None:
+    world = FakeWorld(record(VAULT81, 'CrimeVault81', 'fact'))
+    config = Config((vault_tec(game_factions=('CrimeVault81', 'NoSuchFaction'), paintjobs=('Paint', 'NoSuchPaint'), keyword='NoSuchKeyword'),))
+
+    with pytest.raises(UnresolvedNames) as refused:
+        build(config, world)
+
+    assert refused.value.names == ['NoSuchFaction', 'Paint', 'NoSuchPaint', 'NoSuchKeyword']
+
+
+def test_a_name_that_names_the_wrong_kind_of_record_is_unresolved() -> None:
+    world = FakeWorld(record(VAULT81, 'CrimeVault81', 'fact'), record(PAINT, 'Paint', 'kywd'))
+
+    with pytest.raises(UnresolvedNames) as refused:
+        build(Config((vault_tec(),)), world)
+
+    assert refused.value.names == ['Paint']
+
+
+AP = '024004:Fallout4.esm'
+MATERIAL = '0008D7:Paints.esp'
+SHARED = '023329:Fallout4.esm'
+WEAPON = '043225:Fallout4.esm'
+NPC = '02A825:Fallout4.esm'
+
+
+def paintjob(form_key: str, editor_id: str, attach_point: str = AP, keywords: tuple[str, ...] = (MATERIAL,)) -> Record:
+    return Record(form_key, editor_id, 'omod', {
+        'FormKey': form_key, 'EditorID': editor_id, 'AttachPoint': attach_point, 'TargetOmodKeywords': list(keywords)})
+
+
+def weapon(form_key: str, editor_id: str, templates: list[medit.JsonRecord] | None = None) -> Record:
+    default: medit.JsonRecord = {'Default': True, 'Includes': [{'Mod': '09983D:Fallout4.esm', 'DontUseAll': True}]}
+    return Record(form_key, editor_id, 'weap', {
+        'FormKey': form_key, 'EditorID': editor_id, 'AttachParentSlots': [AP], 'Keywords': [MATERIAL, '1C9E78:Fallout4.esm'],
+        'ObjectTemplates': [default] if templates is None else templates})
+
+
+def leveled_list(form_key: str, editor_id: str, *references: str) -> Record:
+    return Record(form_key, editor_id, 'lvli', {
+        'FormKey': form_key, 'EditorID': editor_id, 'Flags': ['CalculateForEachItemInCount'],
+        'Entries': [{'Data': {'Level': 1, 'Reference': reference, 'Count': 1}} for reference in references]})
+
+
+def npc(form_key: str, editor_id: str, *items: str, factions: tuple[str, ...] = ()) -> Record:
+    document: medit.JsonRecord = {
+        'FormKey': form_key, 'EditorID': editor_id, 'Items': [{'Item': {'Item': item, 'Count': 1}} for item in items]}
+    if factions:
+        document['Factions'] = [{'Faction': faction} for faction in factions]
+    return Record(form_key, editor_id, 'npc_', document)
+
+
+def documents(built: Built) -> dict[str, medit.JsonRecord]:
+    made = [made_record.document if isinstance(made_record, medit.NewRecord) else made_record for made_record in built.records]
+    return {document['EditorID']: document for document in made}
+
+
+def vault_world(*more: Record) -> FakeWorld:
+    return FakeWorld(
+        record(VAULT81, 'CrimeVault81', 'fact'), record(AP, 'ap_gun_Material', 'kywd'), paintjob(PAINT, 'Paint'),
+        weapon(WEAPON, 'Pistol'),
+        leveled_list(SHARED, 'LLI_Weapons_Citizen', WEAPON),
+        npc(NPC, 'V81_Priscilla', SHARED, factions=(VAULT81,)), *more)
+
+
+def test_a_member_draws_from_a_list_of_the_factions_around_the_shared_list() -> None:
+    made = documents(build(Config((vault_tec(),)), vault_world()))
+
+    keyword = made['if_tmp_VaultTec']['FormKey']
+    wrapper = made['LLI_Weapons_Citizen_VaultTec']
+    assert wrapper['Entries'] == [{'Data': {'Level': 1, 'Reference': SHARED, 'Count': 1}}]
+    assert wrapper['FilterKeywordChances'] == [{'FilterKeyword': keyword, 'Chance': CHANCE_ALWAYS}]
+    assert made['V81_Priscilla']['Items'] == [{'Item': {'Item': wrapper['FormKey'], 'Count': 1}}]
+    assert 'LLI_Weapons_Citizen' not in made
+
+
+def test_an_npc_of_no_listed_faction_keeps_the_shared_list() -> None:
+    other = npc('1AC87B:Fallout4.esm', 'Stranger', SHARED, factions=('0581B4:Fallout4.esm',))
+    made = documents(build(Config((vault_tec(),)), vault_world(other, npc('1AC87C:Fallout4.esm', 'Nobody', SHARED))))
+
+    assert 'Stranger' not in made
+    assert 'Nobody' not in made
+
+
+def test_a_name_pattern_finds_npcs_only_where_the_data_gives_them_no_faction() -> None:
+    unaffiliated = npc('0CB1DA:Fallout4.esm', 'MQ101VaultTecSecurity01', SHARED)
+    affiliated = npc('0CB1DB:Fallout4.esm', 'MQ101VaultTecSecurity02', SHARED, factions=('0581B4:Fallout4.esm',))
+    made = documents(build(Config((vault_tec(name_patterns=('^MQ101VaultTec',)),)), vault_world(unaffiliated, affiliated)))
+
+    assert 'MQ101VaultTecSecurity01' in made
+    assert 'MQ101VaultTecSecurity02' not in made
+
+
+def test_one_list_of_the_faction_serves_all_its_npcs() -> None:
+    sibling = npc('02A826:Fallout4.esm', 'V81_Sibling', SHARED, factions=(VAULT81,))
+    made = documents(build(Config((vault_tec(),)), vault_world(sibling)))
+
+    assert made['V81_Sibling']['Items'] == made['V81_Priscilla']['Items']
+
+
+def test_an_entry_that_reaches_no_item_the_faction_takes_is_left() -> None:
+    plain = leveled_list('0CF798:Fallout4.esm', 'LLE_Pockets', '0B0B0B:Fallout4.esm')
+    keys = npc('02A827:Fallout4.esm', 'V81_Keeper', '0B0B0B:Fallout4.esm', '0C0C0C:Fallout4.esm', factions=(VAULT81,))
+    made = documents(build(Config((vault_tec(),)), vault_world(plain, keys)))
+
+    assert 'V81_Keeper' not in made
+
+
+def test_a_list_is_found_through_the_lists_it_holds() -> None:
+    outer = leveled_list('0CF798:Fallout4.esm', 'LLI_Outer', SHARED)
+    holder = npc('02A827:Fallout4.esm', 'V81_Keeper', outer.form_key, factions=(VAULT81,))
+    made = documents(build(Config((vault_tec(),)), vault_world(outer, holder)))
+
+    assert made['LLI_Outer_VaultTec']['Entries'][0]['Data']['Reference'] == outer.form_key
+
+
+def test_an_item_the_faction_takes_gets_a_template_of_the_faction_beside_each_template_that_stands_alone() -> None:
+    standing = {'Keywords': ['160404:Fallout4.esm'], 'Includes': [{'Mod': '1879DD:Fallout4.esm', 'DontUseAll': True}]}
+    epic = {'AddonIndex': 1, 'Keywords': ['05F42D:Fallout4.esm']}
+    default = {'Default': True}
+    pistol = weapon(WEAPON, 'Pistol', [default, standing, epic])
+    made = documents(build(Config((vault_tec(),)), vault_world(pistol)))
+
+    keyword = made['if_tmp_VaultTec']['FormKey']
+    modcol = next(doc for name, doc in made.items() if name.startswith('modcol_VaultTec_ap_gun_Material_'))
+    assert made['Pistol']['ObjectTemplates'] == [default, standing, epic] + [
+        {'AddonIndex': 0, 'Keywords': [keyword], 'Includes': [{'Mod': modcol['FormKey'], 'DontUseAll': True}]},
+        {'AddonIndex': 1, 'Keywords': [keyword], 'Includes': [{'Mod': modcol['FormKey'], 'DontUseAll': True}]}]
+    assert modcol['AttachPoint'] == AP
+    assert modcol['Includes'] == [{'Mod': PAINT, 'DoNotUseAll': True}]
+    assert modcol['MajorRecordFlagsRaw'] == 0x80
+
+
+def test_an_item_gets_the_template_once_however_many_npcs_draw_it() -> None:
+    sibling = npc('02A826:Fallout4.esm', 'V81_Sibling', WEAPON, factions=(VAULT81,))
+    made = documents(build(Config((vault_tec(),)), vault_world(sibling)))
+
+    [_, faction_template] = made['Pistol']['ObjectTemplates']
+    assert len(faction_template['Includes']) == 1
+
+
+def test_a_paintjob_that_two_factions_list_goes_to_neither() -> None:
+    config = Config((vault_tec(), vault_tec(name='Doctors', game_factions=('CrimeVault81',))))
+    built = build(config, vault_world())
+
+    assert built.records == []
+    assert any('Paint' in warning and 'VaultTec' in warning and 'Doctors' in warning for warning in built.warnings)
+
+
+def test_an_npc_of_two_factions_belongs_to_neither() -> None:
+    other = record('0581B4:Fallout4.esm', 'SettlementVault81', 'fact')
+    second = paintjob('000862:Paints.esp', 'Second')
+    config = Config((vault_tec(), vault_tec(name='Settlers', game_factions=('SettlementVault81',), paintjobs=('Second',))))
+    built = build(config, vault_world(other, second, npc('02A826:Fallout4.esm', 'V81_Both', SHARED, factions=(VAULT81, other.form_key))))
+
+    assert 'V81_Both' not in documents(built)
+    assert any('V81_Both' in warning for warning in built.warnings)
+
+
+def test_the_warnings_name_each_paintjob_no_item_takes_and_each_faction_none_of_whose_paintjobs_fit() -> None:
+    stray = paintjob('000863:Paints.esp', 'Stray', keywords=('0C0C0C:Paints.esp',))
+    built = build(Config((vault_tec(paintjobs=('Paint', 'Stray')), vault_tec(name='Doctors', game_factions=(), paintjobs=('Stray2',)))), vault_world(stray, paintjob('000864:Paints.esp', 'Stray2', keywords=('0C0C0C:Paints.esp',))))
+
+    assert built.warnings == ['VaultTec: no item takes Stray.', 'Doctors: no item takes Stray2.', 'Doctors: no item takes any of its paintjobs.']
+
+
+def test_an_item_with_no_templates_cannot_take_a_template_and_is_passed_over() -> None:
+    bare = weapon(WEAPON, 'Pistol')
+    del bare.document['ObjectTemplates']
+    built = build(Config((vault_tec(),)), FakeWorld(*vault_world().records.values(), bare))
+
+    assert built.records == []
+    assert built.warnings == ['VaultTec: no item takes Paint.', 'VaultTec: no item takes any of its paintjobs.']
+
+
+def test_a_record_keeps_its_formkey_when_the_load_order_around_it_changes() -> None:
+    before = documents(build(Config((vault_tec(),)), vault_world()))
+    after = documents(build(Config((vault_tec(),)), vault_world(
+        leveled_list('0CF798:Fallout4.esm', 'LLI_Other', WEAPON), npc('02A826:Fallout4.esm', 'V81_Newcomer', '0CF798:Fallout4.esm', factions=(VAULT81,)))))
+
+    for name in ('if_tmp_VaultTec', 'LLI_Weapons_Citizen_VaultTec'):
+        assert after[name]['FormKey'] == before[name]['FormKey']
+    assert before['if_tmp_VaultTec']['FormKey'] == 'ADE156:Faction Paintjobs.esp'
+
+
+EXISTING = '0CF78F:Fallout4.esm'
+OTHER_POINT = '1E32C8:Fallout4.esm'
+
+
+def keyed_world(included_point: str) -> tuple[FakeWorld, medit.JsonRecord]:
+    owned = paintjob('000870:Paints.esp', 'Owned', attach_point=included_point)
+    keyed: medit.JsonRecord = {'Keywords': [EXISTING], 'Includes': [{'Mod': owned.form_key, 'DontUseAll': True}]}
+    default: medit.JsonRecord = {'Default': True}
+    return vault_world(record(EXISTING, 'if_tmp_Existing', 'kywd'), owned, weapon(WEAPON, 'Pistol', [default, keyed])), keyed
+
+
+def test_a_faction_that_already_distributes_on_an_item_gets_its_paintjobs_added_not_a_second_template() -> None:
+    world, keyed = keyed_world(OTHER_POINT)
+    made = documents(build(Config((vault_tec(keyword='if_tmp_Existing'),)), world))
+
+    modcol = next(doc for name, doc in made.items() if name.startswith('modcol_VaultTec_'))
+    assert made['Pistol']['ObjectTemplates'] == [
+        {'Default': True}, {**keyed, 'Includes': [*keyed['Includes'], {'Mod': modcol['FormKey'], 'DontUseAll': True}]}]
+    assert 'if_tmp_VaultTec' not in made
+
+
+def test_an_item_whose_template_of_the_faction_already_covers_the_attach_point_is_left() -> None:
+    world, _ = keyed_world(AP)
+    made = documents(build(Config((vault_tec(keyword='if_tmp_Existing'),)), world))
+
+    assert 'Pistol' not in made
+
+
+def test_two_editor_ids_that_hash_to_one_formkey_fail_the_build() -> None:
+    first, second = 'Faction4086', 'Faction7593'
+    config = Config((vault_tec(name=first), vault_tec(name=second, game_factions=('SettlementVault81',), paintjobs=('Second',))))
+    settlement = record('0581B4:Fallout4.esm', 'SettlementVault81', 'fact')
+    world = vault_world(paintjob('000862:Paints.esp', 'Second'), settlement, npc('02A826:Fallout4.esm', 'V81_Settler', SHARED, factions=(settlement.form_key,)))
+
+    with pytest.raises(ValueError, match='share the FormKey'):
+        build(config, world)
+
+
+def test_a_made_record_leads_with_the_type_that_mutagen_reads_first() -> None:
+    made = documents(build(Config((vault_tec(),)), vault_world()))
+
+    modcol = next(doc for name, doc in made.items() if name.startswith('modcol_'))
+    assert next(iter(modcol)) == 'MutagenObjectType'
