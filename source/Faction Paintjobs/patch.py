@@ -8,12 +8,11 @@ from pathlib import Path
 import medit
 
 from config import load_config
-from patcher import PLUGIN, Record, build
+from patcher import ITEM_TYPES, LEVELED_LIST, NPC, PLUGIN, Record, build
 
 MOD = 'Faction Paintjobs'
 CONFIG = Path(__file__).with_name('config.json')
 BATCH = 400
-RECORD_TYPES = ('weap', 'armo')
 
 log = logging.getLogger('faction_paintjobs')
 
@@ -48,17 +47,17 @@ class IndexWorld:
     def record(self, form_key: str) -> Record | None:
         if not self._leveled_lists_read:
             self._leveled_lists_read = True
-            self._keep(self._winners("record_type = 'lvli'"))
+            self._keep(self._winners(f'record_type = {_literal(LEVELED_LIST)}'))
         if form_key not in self._records:
             self._keep(self._winners(f'form_key = {_literal(form_key)}'))
             self._records.setdefault(form_key, None)
         return self._records[form_key]
 
     def npcs(self) -> Iterator[Record]:
-        return self._winners("record_type = 'npc_'")
+        return self._winners(f'record_type = {_literal(NPC)}')
 
     def items(self) -> list[Record]:
-        return [record for record_type in RECORD_TYPES for record in self._keep(self._winners(f'record_type = {_literal(record_type)}'))]
+        return [record for record_type in ITEM_TYPES for record in self._keep(self._winners(f'record_type = {_literal(record_type)}'))]
 
     def _keep(self, records: Iterator[Record]) -> list[Record]:
         kept = list(records)

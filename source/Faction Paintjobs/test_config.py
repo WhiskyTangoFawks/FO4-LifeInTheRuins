@@ -37,6 +37,7 @@ def test_game_factions_name_patterns_and_keyword_are_optional() -> None:
     {'factions': [{**VAULT_TEC, 'name': 'Vault Tec'}]},
     {'factions': [{**VAULT_TEC, 'name_patterns': ['(']}]},
     {'factions': [VAULT_TEC, VAULT_TEC]},
+    {'factions': [{**VAULT_TEC, 'keyword': 'if_tmp_a'}, {**VAULT_TEC, 'name': 'Other', 'keyword': 'if_tmp_a'}]},
 ])
 def test_a_file_of_the_wrong_shape_is_refused(raw: object) -> None:
     with pytest.raises(ConfigError):

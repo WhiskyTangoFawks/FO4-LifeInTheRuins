@@ -1,6 +1,7 @@
 """The configuration: the factions the patcher builds, and what decides each one's NPCs and paintjobs."""
 import json
 import re
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,9 +16,10 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class Faction:
-    """name: the faction's name in the editor IDs the patch makes. game_factions: the game factions whose members are its NPCs.
-    name_patterns: regular expressions on editor IDs that find its NPCs among those with no game faction. paintjobs: editor IDs.
-    keyword: the editor ID of a filter keyword the game already has, when the faction is not to get a new one."""
+    """name: the faction's name in the editor IDs the patch makes. game_factions: the editor IDs of the game factions whose
+    members are its NPCs. name_patterns: regular expressions on editor IDs that find its NPCs among those with no game faction.
+    paintjobs: editor IDs or FormKeys. keyword: the editor ID of a filter keyword the game already has, when the faction is not
+    to get a new one."""
     name: str
     game_factions: tuple[str, ...]
     name_patterns: tuple[str, ...]
@@ -38,10 +40,13 @@ def parse_config(raw: object) -> Config:
     if not isinstance(raw, Mapping) or set(raw) != {'factions'} or not isinstance(raw['factions'], list):
         raise ConfigError('The configuration is an object with one key, factions, a list.')
     factions = tuple(_faction(entry) for entry in raw['factions'])
-    names = [faction.name for faction in factions]
-    for name in sorted(set(names)):
-        if names.count(name) > 1:
-            raise ConfigError(f'Two factions are named {name}.')
+    unique = (
+        ('name', [faction.name for faction in factions]),
+        ('keyword', [faction.keyword for faction in factions if faction.keyword]))
+    for field, held in unique:
+        for value, count in Counter(held).items():
+            if count > 1:
+                raise ConfigError(f'Two factions have the {field} {value}.')
     return Config(factions)
 
 

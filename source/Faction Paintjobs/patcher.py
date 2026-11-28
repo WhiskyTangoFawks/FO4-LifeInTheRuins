@@ -16,6 +16,7 @@ FACTION = 'fact'
 PAINTJOB = 'omod'
 KEYWORD = 'kywd'
 LEVELED_LIST = 'lvli'
+NPC = 'npc_'
 ITEM_TYPES = ('weap', 'armo')
 CHANCE_ALWAYS = 2.3283064370807974e-08
 MOD_COLLECTION = 0x80
@@ -25,7 +26,8 @@ LAST_FORM_ID = 0xFFFFFF
 
 @dataclass(frozen=True)
 class Record:
-    """The copy of a record that wins in the load order, without the patch."""
+    """The copy of a record that wins in the load order, without the patch. The document is Mutagen's, as the index holds it:
+    its shape is unverified here, and a compile refuses the patch's records that it does not accept."""
     form_key: str
     editor_id: str | None
     record_type: str
@@ -33,15 +35,13 @@ class Record:
 
 
 class World(Protocol):
-    def resolve(self, name: str) -> str | None:
-        """The FormKey that an editor ID names."""
+    def resolve(self, name: str) -> str | None: ...
 
     def record(self, form_key: str) -> Record | None: ...
 
     def npcs(self) -> Iterable[Record]: ...
 
-    def items(self) -> Iterable[Record]:
-        """Each weapon and armor."""
+    def items(self) -> Iterable[Record]: ...
 
 
 class UnresolvedNames(Exception):
@@ -113,13 +113,16 @@ class _Build:
         return found
 
     def _uncontested(self, factions: list[_Faction]) -> list[_Faction]:
+        factions = [
+            replace(faction, paintjobs=tuple({paintjob.form_key: paintjob for paintjob in faction.paintjobs}.values()))
+            for faction in factions]
         claimed_by: dict[str, list[str]] = defaultdict(list)
         for faction in factions:
             for paintjob in faction.paintjobs:
                 claimed_by[paintjob.form_key].append(faction.name)
         contested = {key for key, names in claimed_by.items() if len(names) > 1}
         for paintjob in (paintjob for faction in factions for paintjob in faction.paintjobs if paintjob.form_key in contested):
-            self.warnings.append(f'{paintjob.editor_id} is listed by {" and ".join(claimed_by[paintjob.form_key])}: it goes to neither.')
+            self.warnings.append(f'{_name(paintjob)} is listed by {" and ".join(claimed_by[paintjob.form_key])}: it goes to neither.')
         return [
             replace(faction, paintjobs=tuple(paintjob for paintjob in faction.paintjobs if paintjob.form_key not in contested))
             for faction in factions]
@@ -128,7 +131,7 @@ class _Build:
         fitting = {key: fits for key, item in self.items.items() if (fits := _fitting(item, faction.paintjobs))}
         for paintjob in faction.paintjobs:
             if not any(paintjob in fits for fits in fitting.values()):
-                self.warnings.append(f'{faction.name}: no item takes {paintjob.editor_id}.')
+                self.warnings.append(f'{faction.name}: no item takes {_name(paintjob)}.')
         if not fitting:
             self.warnings.append(f'{faction.name}: no item takes any of its paintjobs.')
         return fitting
@@ -161,7 +164,7 @@ class _Build:
 
     def _distribute(self, npc: Record, factions: list[_Faction]) -> None:
         if len(factions) > 1:
-            self.warnings.append(f'{npc.editor_id} belongs to {" and ".join(faction.name for faction in factions)}: it gets neither.')
+            self.warnings.append(f'{_name(npc)} belongs to {" and ".join(faction.name for faction in factions)}: it gets neither.')
             return
         self._wrap_lists(npc, factions[0], self.fitting[factions[0].name])
 
@@ -172,16 +175,24 @@ class _Build:
             shared = entry['Item']['Item']
             taken = self._reach(shared) & fitting.keys()
             if taken:
-                entry['Item']['Item'] = self._wrapper(shared, faction)
                 self._give_templates(taken, faction, fitting)
-                changed = True
+                if not self._carries_keyword(shared, faction):
+                    entry['Item']['Item'] = self._wrapper(shared, faction)
+                    changed = True
         if changed:
             self.overrides[npc.form_key] = document
 
+    def _carries_keyword(self, form_key: str, faction: _Faction) -> bool:
+        record = self.world.record(form_key)
+        chances = [] if record is None else record.document.get('FilterKeywordChances', [])
+        return faction.existing_keyword is not None and any(chance['FilterKeyword'] == faction.existing_keyword for chance in chances)
+
+    def _identifier(self, form_key: str) -> str:
+        record = self.world.record(form_key)
+        return re.sub(r'\W', '_', _name(record) if record is not None else form_key)
+
     def _wrapper(self, shared: str, faction: _Faction) -> str:
-        record = self.world.record(shared)
-        name = record.editor_id if record is not None and record.editor_id else shared.replace(':', '_')
-        wrapper = self._new(f'{name}_{faction.name}', LEVELED_LIST, {
+        wrapper = self._new(f'{self._identifier(shared)}_{faction.name}', LEVELED_LIST, {
             'MaxCount': 0, 'Flags': ['UseAll'],
             'Entries': [{'Data': {'Level': 1, 'Reference': shared, 'Count': 1}}],
             'FilterKeywordChances': [{'FilterKeyword': self._keyword(faction), 'Chance': CHANCE_ALWAYS}]})
@@ -237,15 +248,17 @@ class _Build:
         return None if record is None else record.document.get('AttachPoint')
 
     def _modcol(self, faction: _Faction, attach_point: str, paintjobs: list[Record]) -> str:
-        point = self.world.record(attach_point)
-        point_name = point.editor_id if point is not None and point.editor_id else attach_point.replace(':', '_')
-        names = sorted(str(paintjob.editor_id) for paintjob in paintjobs)
-        editor_id = f'modcol_{faction.name}_{point_name}_{zlib.crc32(",".join(names).encode()):08X}'
+        names = sorted(paintjob.form_key for paintjob in paintjobs)
+        editor_id = f'modcol_{faction.name}_{self._identifier(attach_point)}_{zlib.crc32(",".join(names).encode()):08X}'
         return self._new(editor_id, PAINTJOB, {
             'MutagenObjectType': 'ObjectModification', 'MajorRecordFlagsRaw': MOD_COLLECTION,
             'Fallout4MajorRecordFlags': [hex(MOD_COLLECTION)], 'MajorFlags': [hex(MOD_COLLECTION)],
             'Name': {'TargetLanguage': 'English', 'Value': faction.name}, 'AttachPoint': attach_point,
             'Includes': [{'Mod': paintjob.form_key, 'DoNotUseAll': True} for paintjob in paintjobs]}).document['FormKey']
+
+
+def _name(record: Record) -> str:
+    return record.editor_id or record.form_key
 
 
 def _form_key(editor_id: str) -> str:
@@ -267,4 +280,4 @@ def _fitting(item: Record, paintjobs: Iterable[Record]) -> list[Record]:
     keywords = set(item.document.get('Keywords', []))
     return [
         paintjob for paintjob in paintjobs
-        if paintjob.document['AttachPoint'] in slots and set(paintjob.document.get('TargetOmodKeywords', [])) <= keywords]
+        if paintjob.document.get('AttachPoint') in slots and set(paintjob.document.get('TargetOmodKeywords', [])) <= keywords]

@@ -14,7 +14,7 @@ class FakeWorld:
         self.records = {record.form_key: record for record in records}
 
     def resolve(self, name: str) -> str | None:
-        return next((key for key, record in self.records.items() if record.editor_id == name), None)
+        return name if name in self.records else next((key for key, record in self.records.items() if record.editor_id == name), None)
 
     def record(self, form_key: str) -> Record | None:
         return self.records.get(form_key)
@@ -38,7 +38,8 @@ def vault_tec(
 
 def test_the_build_fails_listing_every_name_the_load_order_lacks() -> None:
     world = FakeWorld(record(VAULT81, 'CrimeVault81', 'fact'))
-    config = Config((vault_tec(game_factions=('CrimeVault81', 'NoSuchFaction'), paintjobs=('Paint', 'NoSuchPaint'), keyword='NoSuchKeyword'),))
+    faction = vault_tec(game_factions=('CrimeVault81', 'NoSuchFaction'), paintjobs=('Paint', 'NoSuchPaint'), keyword='NoSuchKeyword')
+    config = Config((faction,))
 
     with pytest.raises(UnresolvedNames) as refused:
         build(config, world)
@@ -197,9 +198,12 @@ def test_an_npc_of_two_factions_belongs_to_neither() -> None:
 
 def test_the_warnings_name_each_paintjob_no_item_takes_and_each_faction_none_of_whose_paintjobs_fit() -> None:
     stray = paintjob('000863:Paints.esp', 'Stray', keywords=('0C0C0C:Paints.esp',))
-    built = build(Config((vault_tec(paintjobs=('Paint', 'Stray')), vault_tec(name='Doctors', game_factions=(), paintjobs=('Stray2',)))), vault_world(stray, paintjob('000864:Paints.esp', 'Stray2', keywords=('0C0C0C:Paints.esp',))))
+    stray_too = paintjob('000864:Paints.esp', 'Stray2', keywords=('0C0C0C:Paints.esp',))
+    config = Config((vault_tec(paintjobs=('Paint', 'Stray')), vault_tec(name='Doctors', game_factions=(), paintjobs=('Stray2',))))
+    built = build(config, vault_world(stray, stray_too))
 
-    assert built.warnings == ['VaultTec: no item takes Stray.', 'Doctors: no item takes Stray2.', 'Doctors: no item takes any of its paintjobs.']
+    assert built.warnings == [
+        'VaultTec: no item takes Stray.', 'Doctors: no item takes Stray2.', 'Doctors: no item takes any of its paintjobs.']
 
 
 def test_an_item_with_no_templates_cannot_take_a_template_and_is_passed_over() -> None:
@@ -212,9 +216,10 @@ def test_an_item_with_no_templates_cannot_take_a_template_and_is_passed_over() -
 
 
 def test_a_record_keeps_its_formkey_when_the_load_order_around_it_changes() -> None:
+    other = leveled_list('0CF798:Fallout4.esm', 'LLI_Other', WEAPON)
+    newcomer = npc('02A826:Fallout4.esm', 'V81_Newcomer', other.form_key, factions=(VAULT81,))
     before = documents(build(Config((vault_tec(),)), vault_world()))
-    after = documents(build(Config((vault_tec(),)), vault_world(
-        leveled_list('0CF798:Fallout4.esm', 'LLI_Other', WEAPON), npc('02A826:Fallout4.esm', 'V81_Newcomer', '0CF798:Fallout4.esm', factions=(VAULT81,)))))
+    after = documents(build(Config((vault_tec(),)), vault_world(other, newcomer)))
 
     for name in ('if_tmp_VaultTec', 'LLI_Weapons_Citizen_VaultTec'):
         assert after[name]['FormKey'] == before[name]['FormKey']
@@ -253,7 +258,8 @@ def test_two_editor_ids_that_hash_to_one_formkey_fail_the_build() -> None:
     first, second = 'Faction4086', 'Faction7593'
     config = Config((vault_tec(name=first), vault_tec(name=second, game_factions=('SettlementVault81',), paintjobs=('Second',))))
     settlement = record('0581B4:Fallout4.esm', 'SettlementVault81', 'fact')
-    world = vault_world(paintjob('000862:Paints.esp', 'Second'), settlement, npc('02A826:Fallout4.esm', 'V81_Settler', SHARED, factions=(settlement.form_key,)))
+    settler = npc('02A826:Fallout4.esm', 'V81_Settler', SHARED, factions=(settlement.form_key,))
+    world = vault_world(paintjob('000862:Paints.esp', 'Second'), settlement, settler)
 
     with pytest.raises(ValueError, match='share the FormKey'):
         build(config, world)
@@ -264,3 +270,29 @@ def test_a_made_record_leads_with_the_type_that_mutagen_reads_first() -> None:
 
     modcol = next(doc for name, doc in made.items() if name.startswith('modcol_'))
     assert next(iter(modcol)) == 'MutagenObjectType'
+
+
+def test_a_paintjob_a_faction_names_twice_is_not_contested() -> None:
+    config = Config((vault_tec(paintjobs=('Paint', PAINT)),))
+    built = build(config, vault_world())
+
+    assert built.warnings == []
+    assert 'Pistol' in documents(built)
+
+
+def test_a_list_that_already_carries_the_factions_keyword_is_not_wrapped_again() -> None:
+    carrying = leveled_list(SHARED, 'LLI_Weapons_Citizen', WEAPON)
+    carrying.document['FilterKeywordChances'] = [{'FilterKeyword': EXISTING, 'Chance': CHANCE_ALWAYS}]
+    world, _ = keyed_world(OTHER_POINT)
+    made = documents(build(Config((vault_tec(keyword='if_tmp_Existing'),)), FakeWorld(*world.records.values(), carrying)))
+
+    assert 'V81_Priscilla' not in made
+    assert 'Pistol' in made
+
+
+def test_a_paintjob_with_no_editor_id_is_named_by_its_formkey_in_a_warning() -> None:
+    nameless = Record(
+        '000865:Paints.esp', None, 'omod', {'FormKey': '000865:Paints.esp', 'AttachPoint': AP, 'TargetOmodKeywords': ['0C0C0C:Paints.esp']})
+    built = build(Config((vault_tec(paintjobs=('000865:Paints.esp',)),)), vault_world(nameless))
+
+    assert built.warnings[0] == 'VaultTec: no item takes 000865:Paints.esp.'
