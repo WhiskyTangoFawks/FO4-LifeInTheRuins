@@ -40,6 +40,7 @@ NEVER = {
 # What the game's own faction lists carry for a keyword that always applies: 506 of Fallout4.esm's lists, and Nuka-World's
 # DLC04_LL_HandMadeGun_Operators_Boss for DLC04_if_tmp_Operators_Restricted.
 CHANCE_ALWAYS = 2.3283064370807974e-08
+NON_WORD = re.compile(r'\W')
 MOD_COLLECTION = 0x80
 FIRST_FORM_ID = 0x800
 LAST_FORM_ID = 0xFFFFFF
@@ -181,9 +182,12 @@ class _Build:
                 self.warnings.append(f'{faction.name}: no item takes {_name(paintjob)}.')
         if not fitting:
             self.warnings.append(f'{faction.name}: no item takes any of its paintjobs.')
-        return {
-            key: list({(staying := self.stand_ins.get((key, paintjob.form_key), paintjob)).form_key: staying for paintjob in fits}.values())
-            for key, fits in fitting.items()}
+        return {key: self._staying(key, fits) for key, fits in fitting.items()}
+
+    def _staying(self, item: str, paintjobs: list[Record]) -> list[Record]:
+        """The paintjobs that stay on the item in place of these, once each."""
+        staying = (self.stand_ins.get((item, paintjob.form_key), paintjob) for paintjob in paintjobs)
+        return list({paintjob.form_key: paintjob for paintjob in staying}.values())
 
     def _distribute_to_npcs(self) -> None:
         npcs = {npc.form_key: npc for npc in self.world.of_type(NPC)}
@@ -288,7 +292,7 @@ class _Build:
 
     def _identifier(self, form_key: str) -> str:
         record = self.world.record(form_key)
-        return re.sub(r'\W', '_', _name(record) if record is not None else form_key)
+        return _word_safe(_name(record) if record is not None else form_key)
 
     def _wrapper(self, shared: str, faction: _Faction) -> str:
         wrapper = self._new(f'{self._identifier(shared)}_{faction.name}', LEVELED_LIST, {
@@ -404,7 +408,7 @@ class _Build:
         if own:
             keyword = min(own, key=lambda keyword: (self.carriers[keyword], keyword))
         else:
-            keyword = self._new_keyword(f'ma_{re.sub(r"\W", "_", paintjob.form_key)}', MOD_ASSOCIATION)
+            keyword = self._new_keyword(f'ma_{_word_safe(paintjob.form_key)}', MOD_ASSOCIATION)
             for form_key in sorted(staying):
                 document = self._item_document(form_key)
                 document['Keywords'] = [*document.get('Keywords', []), keyword]
@@ -486,6 +490,10 @@ def _fits(item: Record, paintjob: Record) -> bool:
     return (
         paintjob.document.get('AttachPoint') in item.document.get('AttachParentSlots', [])
         and set(paintjob.document.get('TargetOmodKeywords', [])) <= set(item.document.get('Keywords', [])))
+
+
+def _word_safe(text: str) -> str:
+    return NON_WORD.sub('_', text)
 
 
 def _names(factions: list[_Faction]) -> str:
