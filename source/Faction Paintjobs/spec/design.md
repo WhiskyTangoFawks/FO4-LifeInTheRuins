@@ -26,4 +26,4 @@ A paintjob's rarity decides both where it appears and what its recipe asks ([spe
 
 ## Materials
 
-An item whose model uses a material that a paintjob's material swap replaces takes that paintjob's attach point, so the paintjob fits it ([specification](specification.md), player story 6). An item's materials are the ones its model names as the game loads it, not the plugin's record of them, which a mesh replacer leaves stale.
+An item whose model uses a material that a paintjob's material swap replaces takes that paintjob's attach point, so the paintjob fits it ([specification](specification.md), player story 6).

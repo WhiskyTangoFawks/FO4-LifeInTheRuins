@@ -13,7 +13,7 @@
 - [ ] The first build distributes paintjobs, power armor sets and material fit. Recipe alignment and loose mods (player stories 9 and 10, modlist author story 7) are the next step.
 - [ ] Publish on Faction Paintjob Distributor's Nexus page once the rules stand without LitR's specifics.
 - [ ] The plugin source still builds `FactionPaintjobs.esp` and nine hand-made replacers. `FactionPaintjobs.esp` goes, and each replacer becomes a build of the cleanup script on its author's plugin. Clothing Color Variety's plugin masters `ArmorKeywords.esm`, which LitR does not load. Gunmetal Armor Skins' author plugin is not installed.
-- [ ] Material fit reads each model's materials from the file the game gets. Blocked: Modbench #2448 (a path a `.nif` names is a reference) and #2449 (a script reads the file the game gets).
+- [ ] Material fit reads each model's materials from its record's model data. Read the `.nif` the game loads only if the build report shows that data missing or stale where it matters (Modbench #2448, #2449). Known gaps: the robot armor's models list no materials, and 35 weapons showed none.
 
 ## Later
 
