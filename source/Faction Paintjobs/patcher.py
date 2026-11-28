@@ -19,8 +19,6 @@ LEVELED_LIST = 'lvli'
 NPC = 'npc_'
 ITEM_TYPES = ('weap', 'armo')
 OUTFIT = 'otft'
-FACTIONS_FLAG = 0x4
-INVENTORY_FLAG = 0x100
 # What the game's own faction lists carry for a keyword that always applies: 506 of Fallout4.esm's lists, and Nuka-World's
 # DLC04_LL_HandMadeGun_Operators_Boss for DLC04_if_tmp_Operators_Restricted.
 CHANCE_ALWAYS = 2.3283064370807974e-08
@@ -62,6 +60,17 @@ class _Faction:
     name_patterns: tuple[re.Pattern[str], ...]
     paintjobs: tuple[Record, ...]
     existing_keyword: str | None
+
+
+class _Respect(NamedTuple):
+    """One thing an NPC can take from a template: the template flag's bit and name, and the link that names the template."""
+    flag: int
+    flag_name: str
+    link: str
+
+
+FACTIONS = _Respect(0x4, 'Factions', 'FactionsTemplate')
+INVENTORY = _Respect(0x100, 'Inventory', 'InventoryTemplate')
 
 
 class Built(NamedTuple):
@@ -143,16 +152,30 @@ class _Build:
     def _distribute_to_npcs(self) -> None:
         npcs = {npc.form_key: npc for npc in self.world.npcs()}
         claims = {key: claiming for key, npc in npcs.items() if (claiming := self._claiming(npc, npcs))}
+        heirs: dict[str, list[Record]] = defaultdict(list)
+        for npc in npcs.values():
+            holder = _inventory_holder(npc, npcs)
+            if holder is not None and holder.form_key != npc.form_key:
+                heirs[holder.form_key].append(npc)
         for form_key, factions in claims.items():
             holder = _inventory_holder(npcs[form_key], npcs)
-            if holder is None or (holder.form_key != form_key and claims.get(holder.form_key) != factions):
-                if holder is not None and not self._draws_fitting(holder, factions[0]):
-                    continue
-                self.warnings.append(
-                    f'{_name(npcs[form_key])} takes its inventory from {"a template that is no NPC" if holder is None else _name(holder)}, '
-                    f'which is not one of {" and ".join(faction.name for faction in factions)}: it is left.')
-            elif holder.form_key == form_key:
+            if holder is None or holder.form_key != form_key:
+                self._leave_to_holder(npcs[form_key], holder, claims, factions)
+            elif outsider := next((heir for heir in heirs[form_key] if claims.get(heir.form_key) != factions), None):
+                if self._draws_fitting(npcs[form_key], factions[0]):
+                    self.warnings.append(
+                        f'{_name(outsider)} takes its inventory from {_name(npcs[form_key])}, a template of '
+                        f'{_names(factions)}, and is not one of them: the template is left.')
+            else:
                 self._distribute(npcs[form_key], factions)
+
+    def _leave_to_holder(self, npc: Record, holder: Record | None, claims: dict[str, list[_Faction]], factions: list[_Faction]) -> None:
+        if holder is not None and claims.get(holder.form_key) == factions:
+            return
+        if holder is None or self._draws_fitting(holder, factions[0]):
+            self.warnings.append(
+                f'{_name(npc)} of {_names(factions)} takes its inventory from '
+                f'{"a template that is no NPC" if holder is None else _name(holder)}, which is not one of them: it is left.')
 
     def _claiming(self, npc: Record, npcs: dict[str, Record]) -> list[_Faction]:
         belongs_to = _factions_of(npc, npcs)
@@ -182,7 +205,7 @@ class _Build:
 
     def _distribute(self, npc: Record, factions: list[_Faction]) -> None:
         if len(factions) > 1:
-            self.warnings.append(f'{_name(npc)} belongs to {" and ".join(faction.name for faction in factions)}: it gets neither.')
+            self.warnings.append(f'{_name(npc)} belongs to {_names(factions)}: it gets neither.')
             return
         self._wrap_lists(npc, factions[0])
 
@@ -197,7 +220,7 @@ class _Build:
 
     def _draws_fitting(self, npc: Record, faction: _Faction) -> bool:
         draws = [entry['Item']['Item'] for entry in npc.document.get('Items', [])]
-        outfit = self.world.record(npc.document.get('DefaultOutfit', ''))
+        outfit = self.world.record(npc.document['DefaultOutfit']) if 'DefaultOutfit' in npc.document else None
         if outfit is not None and outfit.record_type == OUTFIT:
             draws.extend(outfit.document.get('Items', []))
         return any(self._reach(form_key) & self.fitting[faction.name].keys() for form_key in draws)
@@ -295,6 +318,10 @@ class _Build:
             'Includes': [{'Mod': paintjob.form_key, 'DoNotUseAll': True} for paintjob in paintjobs]}).document['FormKey']
 
 
+def _names(factions: list[_Faction]) -> str:
+    return ' and '.join(faction.name for faction in factions)
+
+
 def _name(record: Record) -> str:
     return record.editor_id or record.form_key
 
@@ -304,33 +331,30 @@ def _form_key(editor_id: str) -> str:
     return f'{FIRST_FORM_ID + zlib.crc32(editor_id.encode()) % span:06X}:{PLUGIN}'
 
 
-def _template(npc: Record, flag: int, flag_name: str, link: str) -> str | None:
-    """The NPC that stands in for it in one respect, as its template flags say: the link for that respect, else the default template."""
-    flags = str(npc.document.get('UseTemplateActors', ''))
-    on = bool(int(flags) & flag) if flags.isdigit() else flag_name in {name.strip() for name in flags.split(',')}
-    return (npc.document.get('TemplateActors', {}).get(link) or npc.document.get('DefaultTemplate')) if on else None
-
-
-def _factions_of(npc: Record, npcs: dict[str, Record]) -> frozenset[str]:
-    """The game factions the NPC belongs to, through its templates: none when a template is no NPC."""
+def _holder(npc: Record, npcs: dict[str, Record], respect: _Respect) -> Record | None:
+    """The NPC that has what the NPC takes from its templates, as its template flags say, or none when a template is no NPC."""
     seen = {npc.form_key}
-    while (template := _template(npc, FACTIONS_FLAG, 'Factions', 'FactionsTemplate')) is not None:
-        if template in seen or template not in npcs:
-            return frozenset()
-        seen.add(template)
-        npc = npcs[template]
-    return frozenset(entry['Faction'] for entry in npc.document.get('Factions', []))
-
-
-def _inventory_holder(npc: Record, npcs: dict[str, Record]) -> Record | None:
-    """The NPC whose items and outfit the NPC has, through its templates: none when a template is no NPC."""
-    seen = {npc.form_key}
-    while (template := _template(npc, INVENTORY_FLAG, 'Inventory', 'InventoryTemplate')) is not None:
+    while (template := _template(npc, respect)) is not None:
         if template in seen or template not in npcs:
             return None
         seen.add(template)
         npc = npcs[template]
     return npc
+
+
+def _template(npc: Record, respect: _Respect) -> str | None:
+    flags = str(npc.document.get('UseTemplateActors', ''))
+    taken = bool(int(flags) & respect.flag) if flags.isdigit() else respect.flag_name in {name.strip() for name in flags.split(',')}
+    return (npc.document.get('TemplateActors', {}).get(respect.link) or npc.document.get('DefaultTemplate')) if taken else None
+
+
+def _factions_of(npc: Record, npcs: dict[str, Record]) -> frozenset[str]:
+    holder = _holder(npc, npcs, FACTIONS)
+    return frozenset() if holder is None else frozenset(entry['Faction'] for entry in holder.document.get('Factions', []))
+
+
+def _inventory_holder(npc: Record, npcs: dict[str, Record]) -> Record | None:
+    return _holder(npc, npcs, INVENTORY)
 
 
 def _fitting(item: Record, paintjobs: Iterable[Record]) -> list[Record]:

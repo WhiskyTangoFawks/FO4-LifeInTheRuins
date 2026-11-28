@@ -406,3 +406,12 @@ def test_an_npc_whose_template_holds_nothing_the_faction_takes_is_not_warned_of(
     built = build(Config((vault_tec(),)), vault_world(template, heir))
 
     assert built.warnings == []
+
+
+def test_a_template_that_an_npc_outside_the_faction_takes_its_inventory_from_is_left_and_warned_of() -> None:
+    template = npc(TEMPLATE, 'V81CitizenTemplate', SHARED, factions=(VAULT81,))
+    stranger = npc('02A826:Fallout4.esm', 'Stranger', flags=INVENTORY_FLAG, links={'InventoryTemplate': TEMPLATE})
+    built = build(Config((vault_tec(),)), vault_world(template, stranger))
+
+    assert 'V81CitizenTemplate' not in documents(built)
+    assert any('V81CitizenTemplate' in warning and 'Stranger' in warning for warning in built.warnings)
