@@ -25,6 +25,12 @@ class FakeWorld:
     def items(self) -> list[Record]:
         return [record for record in self.records.values() if record.record_type in ('weap', 'armo')]
 
+    def of_type(self, record_type: str) -> list[Record]:
+        return [record for record in self.records.values() if record.record_type == record_type]
+
+    def load_order(self) -> list[str]:
+        return list(dict.fromkeys(form_key.split(':', 1)[1] for form_key in self.records))
+
 
 def record(form_key: str, editor_id: str, record_type: str) -> Record:
     return Record(form_key, editor_id, record_type, {'FormKey': form_key, 'EditorID': editor_id})
@@ -415,3 +421,236 @@ def test_a_template_that_an_npc_outside_the_faction_takes_its_inventory_from_is_
 
     assert 'V81CitizenTemplate' not in documents(built)
     assert any('V81CitizenTemplate' in warning and 'Stranger' in warning for warning in built.warnings)
+
+
+RECEIVER = 'Weapons\\CombatShotgun\\TGunReceiver.BGSM'
+GRIP = 'Weapons\\CombatShotgun\\TGunGrip1.BGSM'
+BARREL = 'Weapons\\CombatShotgun\\TGunBarrel.BGSM'
+# Each material's entry as Fallout4.esm's submachine gun models hold it.
+MODEL_ENTRIES = {RECEIVER: '257EF8826267736D19A63CCC', GRIP: 'F4E00C286267736D19A63CCC', BARREL: 'D7F73AD36267736D19A63CCC'}
+MODEL_HEADER = '0400000000000000000000000000000000000000'
+NEVER = {
+    'MutagenObjectType': 'ConditionFloat', 'CompareOperator': 'LessThan', 'ComparisonValue': 0.0,
+    'Data': {'MutagenObjectType': 'FunctionConditionData', 'Function': 'GetRandomPercent'}}
+GUN = '0C1A6D:Fallout4.esm'
+EARLY = '000801:Early.esp'
+LATE = '000802:Late.esp'
+
+
+def model(*materials: str) -> medit.JsonRecord:
+    return {'File': 'Weapons\\SMG\\SMG.nif', 'Data': '0x' + MODEL_HEADER + ''.join(MODEL_ENTRIES[material] for material in materials)}
+
+
+def swap(form_key: str, *substitutions: tuple[str, str]) -> Record:
+    return Record(form_key, None, 'mswp', {'FormKey': form_key, 'Substitutions': [
+        {'OriginalMaterial': original, 'ReplacementMaterial': replacement} for original, replacement in substitutions]})
+
+
+def finish(form_key: str, editor_id: str, swap_key: str, *properties: medit.JsonRecord, attach_point: str = AP) -> Record:
+    painted = paintjob(form_key, editor_id, attach_point)
+    painted.document['Properties'] = [{'Property': 'MaterialSwaps', 'Record': swap_key}, *properties]
+    return painted
+
+
+def recipe(form_key: str, made: str) -> Record:
+    return Record(form_key, None, 'cobj', {'FormKey': form_key, 'CreatedObject': made, 'Components': []})
+
+
+def gun(form_key: str = GUN, editor_id: str = 'SMG', *materials: str) -> Record:
+    item = weapon(form_key, editor_id)
+    item.document['Model'] = model(*(materials or (RECEIVER, GRIP)))
+    return item
+
+
+def finish_world(*more: Record) -> FakeWorld:
+    return FakeWorld(record(AP, 'ap_gun_Material', 'kywd'), gun(), *more)
+
+
+def by_form_key(built: Built) -> dict[str, medit.JsonRecord]:
+    made = [made_record.document if isinstance(made_record, medit.NewRecord) else made_record for made_record in built.records]
+    return {document['FormKey']: document for document in made}
+
+
+def test_of_two_paintjobs_that_look_the_same_on_an_item_one_stays_and_the_others_recipes_are_switched_off() -> None:
+    black = swap('000810:Early.esp', (RECEIVER, 'black\\receiver.bgsm'))
+    late_recipes = recipe('000821:Late.esp', LATE), recipe('000822:Late.esp', LATE)
+    world = finish_world(
+        black, finish(EARLY, 'Black', black.form_key), recipe('000820:Early.esp', EARLY),
+        finish(LATE, 'BlackDearer', black.form_key, {'Property': 'Value', 'Value': 50}), *late_recipes)
+
+    assert by_form_key(build(Config(()), world)) == {
+        made.form_key: {**made.document, 'Conditions': [NEVER]} for made in late_recipes}
+
+
+def test_paintjobs_that_fit_no_item_keep_their_recipes() -> None:
+    black = swap('000810:Early.esp', (RECEIVER, 'black\\receiver.bgsm'))
+    world = finish_world(
+        black, paintjob(EARLY, 'Black', keywords=('0C0C0C:Early.esp',)), recipe('000820:Early.esp', EARLY),
+        paintjob(LATE, 'BlackToo', keywords=('0C0C0C:Early.esp',)), recipe('000821:Late.esp', LATE))
+    for unfitting in (world.records[EARLY], world.records[LATE]):
+        unfitting.document['Properties'] = [{'Property': 'MaterialSwaps', 'Record': black.form_key}]
+
+    assert by_form_key(build(Config(()), world)) == {}
+
+
+@pytest.mark.parametrize(('first', 'second', 'stays'), [
+    ('000900:Early.esp', '000801:Late.esp', '000900:Early.esp'),
+    ('000900:Early.esp', '000801:Early.esp', '000801:Early.esp'),
+])
+def test_the_paintjob_that_stays_is_the_earliest_loading_plugins_then_the_lowest_formid(first: str, second: str, stays: str) -> None:
+    black = swap('000810:Early.esp', (RECEIVER, 'black\\receiver.bgsm'))
+    world = finish_world(
+        black, finish(first, 'First', black.form_key), recipe('000820:Early.esp', first),
+        finish(second, 'Second', black.form_key), recipe('000821:Late.esp', second))
+
+    [switched_off] = by_form_key(build(Config(()), world)).values()
+    assert switched_off['CreatedObject'] != stays
+
+
+BLACK = '000810:Early.esp'
+PAINT_POINT = '1E32C9:Fallout4.esm'
+
+
+def pair_world(second: Record, *more: Record) -> FakeWorld:
+    return finish_world(
+        swap(BLACK, (RECEIVER, 'black\\receiver.bgsm')), finish(EARLY, 'Black', BLACK), recipe('000820:Early.esp', EARLY),
+        second, recipe('000821:Late.esp', LATE), *more)
+
+
+@pytest.mark.parametrize('more', [
+    (finish(LATE, 'Red', '000811:Late.esp'), swap('000811:Late.esp', (RECEIVER, 'red\\receiver.bgsm'))),
+    (finish(LATE, 'Remapped', BLACK, {'Property': 'ColorRemappingIndex', 'Value': 0.5}),),
+    (finish(LATE, 'RemappedReceiver', '000811:Late.esp'), Record('000811:Late.esp', None, 'mswp', {'Substitutions': [
+        {'OriginalMaterial': RECEIVER, 'ReplacementMaterial': 'black\\receiver.bgsm', 'ColorRemappingIndex': 0.5}]})),
+    (finish(LATE, 'Lighter', BLACK, {'Property': 'Weight', 'Value': -1.0}),),
+    (finish(LATE, 'Painted', BLACK, attach_point=PAINT_POINT), record(PAINT_POINT, 'ap_gun_Paint', 'kywd'),
+     Record(GUN, 'SMG', 'weap', {**gun().document, 'AttachParentSlots': [AP, PAINT_POINT]})),
+])
+def test_paintjobs_that_differ_in_how_they_look_or_play_on_an_item_both_stay(more: tuple[Record, ...]) -> None:
+    assert by_form_key(build(Config(()), pair_world(*more))) == {}
+
+
+@pytest.mark.parametrize('more', [
+    (finish(LATE, 'BlackBarrel', '000811:Late.esp'),
+     swap('000811:Late.esp', (RECEIVER, 'black\\receiver.bgsm'), (BARREL, 'red\\barrel.bgsm'))),
+    (finish(LATE, 'BlackSpelled', '000811:Late.esp'),
+     swap('000811:Late.esp', ('Materials\\weapons/combatshotgun/tgunreceiver.bgsm', 'Black\\Receiver.BGSM'))),
+    (finish(LATE, 'BlackAndNothing', BLACK, {'Property': 'MaterialSwaps'}),),
+])
+def test_paintjobs_that_differ_only_where_the_item_cannot_show_it_look_the_same_on_it(more: tuple[Record, ...]) -> None:
+    assert list(by_form_key(build(Config(()), pair_world(*more)))) == ['000821:Late.esp']
+
+
+LINING = '1C7B2A:Fallout4.esm'
+
+
+def lined_gun() -> Record:
+    return Record(GUN, 'SMG', 'weap', {**gun().document, 'AttachParentSlots': [AP, LINING]})
+
+
+@pytest.mark.parametrize('records', [
+    (finish(EARLY, 'Lining', BLACK, attach_point=LINING), recipe('000820:Early.esp', EARLY),
+     finish(LATE, 'LiningToo', BLACK, attach_point=LINING), recipe('000821:Late.esp', LATE)),
+    (paintjob(EARLY, 'Standard'), recipe('000820:Early.esp', EARLY), paintjob(LATE, 'StandardToo'), recipe('000821:Late.esp', LATE)),
+    (finish(EARLY, 'Black', BLACK), finish(LATE, 'BlackToo', BLACK), recipe('000821:Late.esp', LATE)),
+])
+def test_an_object_mod_that_is_no_paintjob_neither_stays_nor_goes(records: tuple[Record, ...]) -> None:
+    world = finish_world(record(LINING, 'ap_PowerArmor_Lining', 'kywd'), lined_gun(), swap(BLACK, (RECEIVER, 'black\\receiver.bgsm')), *records)
+
+    assert by_form_key(build(Config(()), world)) == {}
+
+
+RECEIVER_POINT = '0BB8D2:Fallout4.esm'
+BARREL_POINT = '0BB8D3:Fallout4.esm'
+RED_BARREL = '000811:Early.esp'
+BLUE_BARREL = '000812:Late.esp'
+
+
+def barrel_pair(*more: Record) -> FakeWorld:
+    return finish_world(
+        swap(RED_BARREL, (RECEIVER, 'black\\receiver.bgsm'), (BARREL, 'red\\barrel.bgsm')),
+        swap(BLUE_BARREL, (RECEIVER, 'black\\receiver.bgsm'), (BARREL, 'blue\\barrel.bgsm')),
+        finish(EARLY, 'Red', RED_BARREL), recipe('000820:Early.esp', EARLY), finish(LATE, 'Blue', BLUE_BARREL),
+        recipe('000821:Late.esp', LATE), *more)
+
+
+def part(form_key: str, editor_id: str, attach_point: str, slots: tuple[str, ...] = (), *materials: str) -> Record:
+    document: medit.JsonRecord = {
+        'FormKey': form_key, 'EditorID': editor_id, 'AttachPoint': attach_point, 'TargetOmodKeywords': [MATERIAL],
+        'AttachParentSlots': list(slots)}
+    if materials:
+        document['Model'] = model(*materials)
+    return Record(form_key, editor_id, 'omod', document)
+
+
+def test_an_items_materials_include_those_of_the_parts_that_attach_to_it_and_to_its_parts() -> None:
+    receiver = part('0D4C9B:Fallout4.esm', 'mod_SMG_Receiver', RECEIVER_POINT, (BARREL_POINT,))
+    barrel = part('0D4C9C:Fallout4.esm', 'mod_SMG_Barrel', BARREL_POINT, (), BARREL)
+    smg = Record(GUN, 'SMG', 'weap', {**gun(GUN, 'SMG', RECEIVER).document, 'AttachParentSlots': [AP, RECEIVER_POINT]})
+
+    assert by_form_key(build(Config(()), barrel_pair(receiver, barrel, smg))) == {}
+
+
+ARMOR = '11D3C3:Fallout4.esm'
+ARMATURE = '11D3B3:Fallout4.esm'
+
+
+@pytest.mark.parametrize(('armature_materials', 'switched_off'), [((BARREL,), 0), ((), 1)])
+def test_an_armors_materials_are_those_of_its_model_and_its_armatures_models(
+        armature_materials: tuple[str, ...], switched_off: int) -> None:
+    armor = Record(ARMOR, 'Armor_Combat_Torso', 'armo', {
+        'FormKey': ARMOR, 'EditorID': 'Armor_Combat_Torso', 'AttachParentSlots': [AP], 'Keywords': [MATERIAL],
+        'WorldModel': {'Male': {'Model': model(RECEIVER)}}, 'Armatures': [{'AddonIndex': 1, 'ArmorAddon': ARMATURE}]})
+    armature = Record(ARMATURE, 'AA_Combat_Torso', 'arma', {
+        'FormKey': ARMATURE, 'EditorID': 'AA_Combat_Torso', 'WorldModel': {'Female': model(*armature_materials)}})
+    world = barrel_pair(armor, armature)
+    del world.records[GUN]
+
+    assert len(by_form_key(build(Config(()), world))) == switched_off
+
+
+def test_on_an_item_whose_model_data_lists_none_of_their_materials_paintjobs_compare_by_their_whole_swaps() -> None:
+    world = finish_world(
+        Record(GUN, 'SMG', 'weap', {**gun().document, 'Model': {'File': 'Weapons\\SMG\\SMG.nif'}}),
+        swap(RED_BARREL, (BARREL, 'red\\barrel.bgsm')), swap(BLUE_BARREL, (BARREL, 'blue\\barrel.bgsm')),
+        finish(EARLY, 'Red', RED_BARREL), recipe('000820:Early.esp', EARLY), finish(LATE, 'Blue', BLUE_BARREL),
+        recipe('000821:Late.esp', LATE))
+
+    assert by_form_key(build(Config(()), world)) == {}
+
+
+OTHER_GUN = '0C1A6E:Fallout4.esm'
+FAMILY = '1790F7:Fallout4.esm'
+SWAPPABLE = '04A0D7:Fallout4.esm'
+PLAIN = '004CFD:LunarArsenal.esp'
+
+
+def keyword(form_key: str, editor_id: str, keyword_type: str) -> Record:
+    return Record(form_key, editor_id, 'kywd', {'FormKey': form_key, 'EditorID': editor_id, 'Type': keyword_type})
+
+
+def barrelled_gun(*keywords: str) -> Record:
+    barrelled = gun(OTHER_GUN, 'CombatRifle', RECEIVER, BARREL)
+    barrelled.document['Keywords'] = [*barrelled.document['Keywords'], *keywords]
+    return barrelled
+
+
+def test_a_paintjob_that_stays_on_only_some_of_the_items_it_reaches_targets_their_own_keyword_too() -> None:
+    swappable_armor = Record(ARMOR, 'Armor_Combat_Torso', 'armo', {'FormKey': ARMOR, 'Keywords': [SWAPPABLE]})
+    world = barrel_pair(
+        keyword(FAMILY, 'ma_CombatRifle', 'ModAssociation'), keyword(SWAPPABLE, 'ma_WeaponMaterialSwaps', 'ModAssociation'),
+        keyword(PLAIN, 'arsenal_prewar', 'None'), barrelled_gun(SWAPPABLE, PLAIN, FAMILY), swappable_armor)
+
+    blue = world.records[LATE].document
+    assert by_form_key(build(Config(()), world)) == {LATE: {**blue, 'TargetOmodKeywords': [MATERIAL, FAMILY]}}
+
+
+def test_an_item_that_no_keyword_sets_apart_from_the_others_a_paintjob_reaches_gets_one_of_its_own() -> None:
+    null_muzzle = keyword('1C9E78:Fallout4.esm', 'ma_CanHaveNullMuzzle', 'ModAssociation')
+    built = by_form_key(build(Config(()), barrel_pair(null_muzzle, barrelled_gun())))
+
+    [made] = [document for document in built.values() if document.get('Type') == 'ModAssociation']
+    assert made['EditorID'] == 'ma_Blue'
+    assert built[LATE]['TargetOmodKeywords'] == [MATERIAL, made['FormKey']]
+    assert built[OTHER_GUN]['Keywords'] == [*barrelled_gun().document['Keywords'], made['FormKey']]
+    assert set(built) == {LATE, OTHER_GUN, made['FormKey']}

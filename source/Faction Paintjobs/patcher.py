@@ -1,7 +1,8 @@
 """The patcher: builds the patch's records from the load order, as a World reads it, and the configuration."""
+import json
 import re
 import zlib
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass, replace
@@ -19,6 +20,22 @@ LEVELED_LIST = 'lvli'
 NPC = 'npc_'
 ITEM_TYPES = ('weap', 'armo')
 OUTFIT = 'otft'
+RECIPE = 'cobj'
+MOD_ASSOCIATION = 'ModAssociation'
+MATERIAL_SWAP = 'mswp'
+ARMATURE = 'arma'
+# A paintjob's attach point, by the words the load order's paint mods name theirs with.
+PAINT_ATTACH_POINT = re.compile(r'paint|material|colou?r|skin|finish|mswp', re.IGNORECASE)
+FINISH_PROPERTIES = frozenset({'MaterialSwaps', 'ColorRemappingIndex'})
+PRICE = 'Value'
+# What two paintjobs may differ in and still look and play the same.
+NOT_EFFECTS = frozenset({
+    'FormKey', 'EditorID', 'Name', 'Description', 'VersionControl', 'Version2', 'FormVersion', 'MajorRecordFlagsRaw',
+    'Fallout4MajorRecordFlags', 'MajorFlags', 'TargetOmodKeywords', 'LooseMod'})
+# A recipe condition no mod can make hold: GetRandomPercent gives 0 to 99.
+NEVER = {
+    'MutagenObjectType': 'ConditionFloat', 'CompareOperator': 'LessThan', 'ComparisonValue': 0.0,
+    'Data': {'MutagenObjectType': 'FunctionConditionData', 'Function': 'GetRandomPercent'}}
 # What the game's own faction lists carry for a keyword that always applies: 506 of Fallout4.esm's lists, and Nuka-World's
 # DLC04_LL_HandMadeGun_Operators_Boss for DLC04_if_tmp_Operators_Restricted.
 CHANCE_ALWAYS = 2.3283064370807974e-08
@@ -45,6 +62,12 @@ class World(Protocol):
     def npcs(self) -> Iterable[Record]: ...
 
     def items(self) -> Iterable[Record]: ...
+
+    def of_type(self, record_type: str) -> Iterable[Record]: ...
+
+    def load_order(self) -> list[str]:
+        """The active plugins, losing first."""
+        ...
 
 
 class UnresolvedNames(Exception):
@@ -94,6 +117,7 @@ class _Build:
         self.factions = self._uncontested(self._resolve(config))
         self.fitting = {faction.name: self._fitting(faction) for faction in self.factions}
         self._distribute_to_npcs()
+        self._one_per_finish()
 
     def built(self) -> Built:
         new = sorted(self.new_records.values(), key=lambda made: made.document['EditorID'])
@@ -316,6 +340,140 @@ class _Build:
             'Fallout4MajorRecordFlags': [hex(MOD_COLLECTION)], 'MajorFlags': [hex(MOD_COLLECTION)],
             'Name': {'TargetLanguage': 'English', 'Value': faction.name}, 'AttachPoint': attach_point,
             'Includes': [{'Mod': paintjob.form_key, 'DoNotUseAll': True} for paintjob in paintjobs]}).document['FormKey']
+
+    def _one_per_finish(self) -> None:
+        """On each item, of the paintjobs that look the same on it, the one that loads earliest stays: the others' recipes go off
+        when they stay on no item."""
+        recipes: dict[str, list[Record]] = defaultdict(list)
+        for made in self.world.of_type(RECIPE):
+            if 'CreatedObject' in made.document:
+                recipes[made.document['CreatedObject']].append(made)
+        self.known = {record.form_key: record for record_type in (KEYWORD, MATERIAL_SWAP, ARMATURE) for record in self.world.of_type(record_type)}
+        mods = list(self.world.of_type(PAINTJOB))
+        parts: dict[str, list[Record]] = defaultdict(list)
+        paintjobs: dict[str, list[Record]] = defaultdict(list)
+        for mod in mods:
+            parts[mod.document.get('AttachPoint', '')].append(mod)
+            if mod.form_key in recipes and self._is_paintjob(mod):
+                paintjobs[mod.document['AttachPoint']].append(mod)
+        order = {plugin.lower(): index for index, plugin in enumerate(self.world.load_order())}
+        reached: dict[str, set[str]] = defaultdict(set)
+        stays: dict[str, set[str]] = defaultdict(set)
+        for item in self.items.values():
+            fitting = [
+                paintjob for slot in item.document.get('AttachParentSlots', []) for paintjob in paintjobs[slot] if _fits(item, paintjob)]
+            materials = self._materials(item, parts) if len(fitting) > 1 else frozenset()
+            looks: dict[tuple[frozenset[tuple[str, tuple[str, float | None]]], str], list[Record]] = defaultdict(list)
+            for paintjob in fitting:
+                reached[paintjob.form_key].add(item.form_key)
+                looks[self._look(paintjob, materials)].append(paintjob)
+            for alike in looks.values():
+                stays[min(alike, key=lambda paintjob: _rank(paintjob.form_key, order)).form_key].add(item.form_key)
+        for form_key in reached.keys() - stays.keys():
+            for made in recipes[form_key]:
+                self.overrides[made.form_key] = {**deepcopy(made.document), 'Conditions': [deepcopy(NEVER)]}
+        for paintjob in (paintjob for listed in paintjobs.values() for paintjob in listed):
+            if stays[paintjob.form_key] and stays[paintjob.form_key] != reached[paintjob.form_key]:
+                self._narrow(paintjob, stays[paintjob.form_key], reached[paintjob.form_key] - stays[paintjob.form_key])
+
+    def _narrow(self, paintjob: Record, staying: set[str], left: set[str]) -> None:
+        """Targets the paintjob at the items it stays on, by a keyword they share and the items it leaves lack: their own
+        mod association keyword when one does, the fewest items carrying it, or else one made for it."""
+        def keywords(form_key: str) -> set[str]:
+            return set(self._item_document(form_key).get('Keywords', []))
+        targets = paintjob.document.get('TargetOmodKeywords', [])
+        shared = set.intersection(*(keywords(form_key) for form_key in staying)) - set(targets)
+        own = [
+            keyword for keyword in shared - set().union(*(keywords(form_key) for form_key in left))
+            if keyword in self.known and self.known[keyword].document.get('Type') == MOD_ASSOCIATION]
+        if own:
+            carriers = Counter(keyword for item in self.items.values() for keyword in item.document.get('Keywords', []))
+            keyword = min(own, key=lambda keyword: (carriers[keyword], keyword))
+        else:
+            keyword = self._new(
+                f'ma_{self._identifier(paintjob.form_key)}', KEYWORD, {'Color': '#00FFFFFF', 'Type': MOD_ASSOCIATION}).document['FormKey']
+            for form_key in sorted(staying):
+                document = self._item_document(form_key)
+                document['Keywords'] = [*document.get('Keywords', []), keyword]
+                self.overrides[form_key] = document
+        self.overrides[paintjob.form_key] = {**deepcopy(paintjob.document), 'TargetOmodKeywords': [*targets, keyword]}
+
+    def _item_document(self, form_key: str) -> medit.JsonRecord:
+        return self.overrides.get(form_key) or deepcopy(self.items[form_key].document)
+
+    def _is_paintjob(self, record: Record) -> bool:
+        attach_point = self.known.get(record.document.get('AttachPoint', ''))
+        return (
+            attach_point is not None and bool(PAINT_ATTACH_POINT.search(attach_point.editor_id or ''))
+            and any(entry.get('Property') in FINISH_PROPERTIES for entry in record.document.get('Properties', [])))
+
+    def _materials(self, item: Record, parts: dict[str, list[Record]]) -> frozenset[tuple[int, int]]:
+        """The materials of the item's models, its armatures' models, and the models of the parts that attach to it and to them."""
+        models = [item.document.get('Model'), *(gendered.get('Model') for gendered in item.document.get('WorldModel', {}).values())]
+        for armature in item.document.get('Armatures', []):
+            addon = self.known.get(armature['ArmorAddon'])
+            models.extend([] if addon is None else addon.document.get('WorldModel', {}).values())
+        keywords = set(item.document.get('Keywords', []))
+        slots = list(item.document.get('AttachParentSlots', []))
+        seen = set(slots)
+        while slots:
+            for attached in parts[slots.pop()]:
+                if set(attached.document.get('TargetOmodKeywords', [])) <= keywords:
+                    models.append(attached.document.get('Model'))
+                    slots.extend(slot for slot in attached.document.get('AttachParentSlots', []) if slot not in seen)
+                    seen.update(attached.document.get('AttachParentSlots', []))
+        return frozenset().union(*(_model_materials(model) for model in models))
+
+    def _look(self, paintjob: Record, materials: frozenset[tuple[int, int]]) -> tuple[frozenset[tuple[str, tuple[str, float | None]]], str]:
+        """How the paintjob looks and plays on an item of those materials: its substitutions of the item's materials, or all of
+        them when the item lists none of theirs."""
+        substitutions: dict[str, tuple[str, float | None]] = {}
+        for entry in paintjob.document.get('Properties', []):
+            swapped = self.known.get(entry.get('Record', '')) if entry.get('Property') == 'MaterialSwaps' else None
+            for substitution in [] if swapped is None else swapped.document.get('Substitutions', []):
+                substitutions[_material(substitution['OriginalMaterial'])] = (
+                    _material(substitution.get('ReplacementMaterial', '')), substitution.get('ColorRemappingIndex'))
+        shown = {original: replacement for original, replacement in substitutions.items() if _material_key(original) in materials}
+        effects = {key: value for key, value in paintjob.document.items() if key not in NOT_EFFECTS}
+        effects['Properties'] = sorted(
+            json.dumps(entry, sort_keys=True) for entry in paintjob.document.get('Properties', [])
+            if entry.get('Property') not in {'MaterialSwaps', PRICE})
+        return frozenset((shown or substitutions).items()), json.dumps(effects, sort_keys=True)
+
+
+def _material(path: str) -> str:
+    return path.replace('/', '\\').lower().removeprefix('materials\\')
+
+
+def _material_key(material: str) -> tuple[int, int]:
+    """The key a model's data gives the material: the CRC of its stem, and of its folder under materials."""
+    folder, _, name = f'materials\\{material}'.rpartition('\\')
+    return _crc(name.rsplit('.', 1)[0]), _crc(folder)
+
+
+def _crc(text: str) -> int:
+    """The CRC32 that archives and model data use: the standard polynomial, from 0, with no final inversion."""
+    return zlib.crc32(text.encode(), 0xFFFFFFFF) ^ 0xFFFFFFFF
+
+
+def _model_materials(model: medit.JsonRecord | None) -> frozenset[tuple[int, int]]:
+    """The materials a model's data lists: 12-byte entries of the stem's CRC, the extension, and the folder's CRC."""
+    data = (model or {}).get('Data', '')
+    raw = bytes.fromhex(data.removeprefix('0x')) if isinstance(data, str) else b''
+    return frozenset(
+        (int.from_bytes(raw[offset:offset + 4], 'little'), int.from_bytes(raw[offset + 8:offset + 12], 'little'))
+        for offset in range(0, len(raw) - 11, 4) if raw[offset + 4:offset + 8] == b'bgsm')
+
+
+def _rank(form_key: str, order: dict[str, int]) -> tuple[int, int]:
+    local_id, plugin = form_key.split(':', 1)
+    return order[plugin.lower()], int(local_id, 16)
+
+
+def _fits(item: Record, paintjob: Record) -> bool:
+    return (
+        paintjob.document.get('AttachPoint') in item.document.get('AttachParentSlots', [])
+        and set(paintjob.document.get('TargetOmodKeywords', [])) <= set(item.document.get('Keywords', [])))
 
 
 def _names(factions: list[_Faction]) -> str:

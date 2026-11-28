@@ -57,7 +57,14 @@ class IndexWorld:
         return self._winners(f'record_type = {_literal(NPC)}')
 
     def items(self) -> list[Record]:
-        return [record for record_type in ITEM_TYPES for record in self._keep(self._winners(f'record_type = {_literal(record_type)}'))]
+        return [record for record_type in ITEM_TYPES for record in self.of_type(record_type)]
+
+    def of_type(self, record_type: str) -> list[Record]:
+        return self._keep(self._winners(f'record_type = {_literal(record_type)}'))
+
+    def load_order(self) -> list[str]:
+        rows = medit.select('SELECT plugin, min(load_order_idx) AS position FROM records WHERE is_active GROUP BY plugin ORDER BY position')
+        return [row['plugin'] for row in rows]
 
     def _keep(self, records: Iterator[Record]) -> list[Record]:
         kept = list(records)
