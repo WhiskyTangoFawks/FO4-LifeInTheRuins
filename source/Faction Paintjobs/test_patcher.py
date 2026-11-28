@@ -429,8 +429,9 @@ BARREL = 'Weapons\\CombatShotgun\\TGunBarrel.BGSM'
 # Each material's entry as Fallout4.esm's submachine gun models hold it.
 MODEL_ENTRIES = {RECEIVER: '257EF8826267736D19A63CCC', GRIP: 'F4E00C286267736D19A63CCC', BARREL: 'D7F73AD36267736D19A63CCC'}
 MODEL_HEADER = '0400000000000000000000000000000000000000'
+# As Mutagen writes it: a comparison value of 0 is left out.
 NEVER = {
-    'MutagenObjectType': 'ConditionFloat', 'CompareOperator': 'LessThan', 'ComparisonValue': 0.0,
+    'MutagenObjectType': 'ConditionFloat', 'CompareOperator': 'LessThan',
     'Data': {'MutagenObjectType': 'FunctionConditionData', 'Function': 'GetRandomPercent'}}
 GUN = '0C1A6D:Fallout4.esm'
 EARLY = '000801:Early.esp'

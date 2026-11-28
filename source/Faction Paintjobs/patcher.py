@@ -32,9 +32,9 @@ PRICE = 'Value'
 NOT_EFFECTS = frozenset({
     'FormKey', 'EditorID', 'Name', 'Description', 'VersionControl', 'Version2', 'FormVersion', 'MajorRecordFlagsRaw',
     'Fallout4MajorRecordFlags', 'MajorFlags', 'TargetOmodKeywords', 'LooseMod'})
-# A recipe condition no mod can make hold: GetRandomPercent gives 0 to 99.
+# A recipe condition no mod can make hold: GetRandomPercent gives 0 to 99. Mutagen writes a comparison value of 0 by leaving it out.
 NEVER = {
-    'MutagenObjectType': 'ConditionFloat', 'CompareOperator': 'LessThan', 'ComparisonValue': 0.0,
+    'MutagenObjectType': 'ConditionFloat', 'CompareOperator': 'LessThan',
     'Data': {'MutagenObjectType': 'FunctionConditionData', 'Function': 'GetRandomPercent'}}
 # What the game's own faction lists carry for a keyword that always applies: 506 of Fallout4.esm's lists, and Nuka-World's
 # DLC04_LL_HandMadeGun_Operators_Boss for DLC04_if_tmp_Operators_Restricted.
