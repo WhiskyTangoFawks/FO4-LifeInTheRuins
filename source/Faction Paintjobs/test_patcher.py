@@ -61,6 +61,9 @@ MATERIAL = '0008D7:Paints.esp'
 SHARED = '023329:Fallout4.esm'
 WEAPON = '043225:Fallout4.esm'
 NPC = '02A825:Fallout4.esm'
+OUTFIT = '1103A5:Fallout4.esm'
+FACTIONS_FLAG = 0x4
+INVENTORY_FLAG = 0x100
 
 
 def paintjob(form_key: str, editor_id: str, attach_point: str = AP, keywords: tuple[str, ...] = (MATERIAL,)) -> Record:
@@ -81,12 +84,26 @@ def leveled_list(form_key: str, editor_id: str, *references: str) -> Record:
         'Entries': [{'Data': {'Level': 1, 'Reference': reference, 'Count': 1}} for reference in references]})
 
 
-def npc(form_key: str, editor_id: str, *items: str, factions: tuple[str, ...] = ()) -> Record:
+def npc(
+        form_key: str, editor_id: str, *items: str, factions: tuple[str, ...] = (), outfit: str | None = None,
+        flags: int | str | None = None, links: dict[str, str] | None = None, default_template: str | None = None) -> Record:
     document: medit.JsonRecord = {
         'FormKey': form_key, 'EditorID': editor_id, 'Items': [{'Item': {'Item': item, 'Count': 1}} for item in items]}
     if factions:
         document['Factions'] = [{'Faction': faction} for faction in factions]
+    if outfit is not None:
+        document['DefaultOutfit'] = outfit
+    if flags is not None:
+        document['UseTemplateActors'] = str(flags)
+    if links is not None:
+        document['TemplateActors'] = links
+    if default_template is not None:
+        document['DefaultTemplate'] = default_template
     return Record(form_key, editor_id, 'npc_', document)
+
+
+def outfit(form_key: str, editor_id: str, *items: str) -> Record:
+    return Record(form_key, editor_id, 'otft', {'FormKey': form_key, 'EditorID': editor_id, 'Items': list(items)})
 
 
 def documents(built: Built) -> dict[str, medit.JsonRecord]:
@@ -296,3 +313,96 @@ def test_a_paintjob_with_no_editor_id_is_named_by_its_formkey_in_a_warning() -> 
     built = build(Config((vault_tec(paintjobs=('000865:Paints.esp',)),)), vault_world(nameless))
 
     assert built.warnings[0] == 'VaultTec: no item takes 000865:Paints.esp.'
+
+
+def test_a_member_dresses_from_an_outfit_of_the_faction_whose_lists_that_reach_a_fitting_item_are_wrapped() -> None:
+    dress = outfit(OUTFIT, 'Vault81Outfit', SHARED, '0B0B0B:Fallout4.esm')
+    member = npc('02A826:Fallout4.esm', 'V81_Dressed', factions=(VAULT81,), outfit=OUTFIT)
+    made = documents(build(Config((vault_tec(),)), vault_world(dress, member)))
+
+    assert made['Vault81Outfit_VaultTec']['Items'] == [made['LLI_Weapons_Citizen_VaultTec']['FormKey'], '0B0B0B:Fallout4.esm']
+    assert made['V81_Dressed']['DefaultOutfit'] == made['Vault81Outfit_VaultTec']['FormKey']
+    assert 'Vault81Outfit' not in made
+
+
+def test_an_outfit_that_reaches_no_fitting_item_is_left() -> None:
+    dress = outfit(OUTFIT, 'Vault81Outfit', '0B0B0B:Fallout4.esm')
+    member = npc('02A826:Fallout4.esm', 'V81_Dressed', factions=(VAULT81,), outfit=OUTFIT)
+    made = documents(build(Config((vault_tec(),)), vault_world(dress, member)))
+
+    assert 'V81_Dressed' not in made
+    assert 'Vault81Outfit_VaultTec' not in made
+
+
+def test_members_in_one_outfit_share_the_outfit_of_the_faction() -> None:
+    dress = outfit(OUTFIT, 'Vault81Outfit', SHARED)
+    first = npc('02A826:Fallout4.esm', 'V81_First', factions=(VAULT81,), outfit=OUTFIT)
+    second = npc('02A827:Fallout4.esm', 'V81_Second', factions=(VAULT81,), outfit=OUTFIT)
+    made = documents(build(Config((vault_tec(),)), vault_world(dress, first, second)))
+
+    assert made['V81_First']['DefaultOutfit'] == made['V81_Second']['DefaultOutfit']
+
+
+TEMPLATE = '216241:Fallout4.esm'
+
+
+def test_an_npc_that_takes_its_factions_from_a_template_belongs_to_the_templates_factions() -> None:
+    template = npc(TEMPLATE, 'V81CitizenTemplate', factions=(VAULT81,))
+    heir = npc('02A826:Fallout4.esm', 'V81_Heir', SHARED, flags=FACTIONS_FLAG, links={'FactionsTemplate': TEMPLATE})
+    made = documents(build(Config((vault_tec(),)), vault_world(template, heir)))
+
+    assert 'V81_Heir' in made
+
+
+def test_a_template_link_whose_flag_is_off_gives_nothing() -> None:
+    template = npc(TEMPLATE, 'V81CitizenTemplate', factions=(VAULT81,))
+    other = record('0581B4:Fallout4.esm', 'SettlementVault81', 'fact')
+    heir = npc('02A826:Fallout4.esm', 'V81_Heir', SHARED, factions=(other.form_key,), flags=0, links={'FactionsTemplate': TEMPLATE})
+    made = documents(build(Config((vault_tec(),)), vault_world(template, other, heir)))
+
+    assert 'V81_Heir' not in made
+
+
+def test_a_flag_that_is_on_with_no_link_takes_the_default_template() -> None:
+    template = npc(TEMPLATE, 'V81CitizenTemplate', factions=(VAULT81,))
+    heir = npc('02A826:Fallout4.esm', 'V81_Heir', SHARED, flags=FACTIONS_FLAG, default_template=TEMPLATE)
+    made = documents(build(Config((vault_tec(),)), vault_world(template, heir)))
+
+    assert 'V81_Heir' in made
+
+
+def test_an_npc_that_takes_its_inventory_from_a_template_leaves_the_wrapping_to_the_template() -> None:
+    template = npc(TEMPLATE, 'V81CitizenTemplate', SHARED, factions=(VAULT81,))
+    heir = npc(
+        '02A826:Fallout4.esm', 'V81_Heir', SHARED, factions=(VAULT81,), flags=INVENTORY_FLAG, links={'InventoryTemplate': TEMPLATE})
+    made = documents(build(Config((vault_tec(),)), vault_world(template, heir)))
+
+    assert 'V81CitizenTemplate' in made
+    assert 'V81_Heir' not in made
+
+
+def test_an_npc_that_takes_its_inventory_from_a_template_outside_the_faction_is_left_and_warned_of() -> None:
+    template = npc(TEMPLATE, 'SharedTemplate', SHARED)
+    heir = npc(
+        '02A826:Fallout4.esm', 'V81_Heir', SHARED, factions=(VAULT81,), flags=INVENTORY_FLAG, links={'InventoryTemplate': TEMPLATE})
+    built = build(Config((vault_tec(),)), vault_world(template, heir))
+
+    assert 'V81_Heir' not in documents(built)
+    assert 'SharedTemplate' not in documents(built)
+    assert any('V81_Heir' in warning and 'SharedTemplate' in warning for warning in built.warnings)
+
+
+def test_flags_the_index_spells_as_names_are_read_by_name() -> None:
+    template = npc(TEMPLATE, 'V81CitizenTemplate', factions=(VAULT81,))
+    heir = npc('02A826:Fallout4.esm', 'V81_Heir', SHARED, flags='Stats, Factions', links={'FactionsTemplate': TEMPLATE})
+    made = documents(build(Config((vault_tec(),)), vault_world(template, heir)))
+
+    assert 'V81_Heir' in made
+
+
+def test_an_npc_whose_template_holds_nothing_the_faction_takes_is_not_warned_of() -> None:
+    template = npc(TEMPLATE, 'CatTemplate', '0B0B0B:Fallout4.esm')
+    heir = npc('02A826:Fallout4.esm', 'V81_Cat', factions=(VAULT81,), flags=INVENTORY_FLAG, links={'InventoryTemplate': TEMPLATE})
+    built = build(Config((vault_tec(),)), vault_world(template, heir))
+
+    assert built.warnings == []

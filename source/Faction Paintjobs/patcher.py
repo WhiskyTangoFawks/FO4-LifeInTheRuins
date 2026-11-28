@@ -18,6 +18,11 @@ KEYWORD = 'kywd'
 LEVELED_LIST = 'lvli'
 NPC = 'npc_'
 ITEM_TYPES = ('weap', 'armo')
+OUTFIT = 'otft'
+FACTIONS_FLAG = 0x4
+INVENTORY_FLAG = 0x100
+# What the game's own faction lists carry for a keyword that always applies: 506 of Fallout4.esm's lists, and Nuka-World's
+# DLC04_LL_HandMadeGun_Operators_Boss for DLC04_if_tmp_Operators_Restricted.
 CHANCE_ALWAYS = 2.3283064370807974e-08
 MOD_COLLECTION = 0x80
 FIRST_FORM_ID = 0x800
@@ -79,8 +84,7 @@ class _Build:
         self.items = {item.form_key: item for item in world.items()}
         self.factions = self._uncontested(self._resolve(config))
         self.fitting = {faction.name: self._fitting(faction) for faction in self.factions}
-        for npc, factions in self._members():
-            self._distribute(npc, factions)
+        self._distribute_to_npcs()
 
     def built(self) -> Built:
         new = sorted(self.new_records.values(), key=lambda made: made.document['EditorID'])
@@ -136,13 +140,27 @@ class _Build:
             self.warnings.append(f'{faction.name}: no item takes any of its paintjobs.')
         return fitting
 
-    def _members(self) -> list[tuple[Record, list[_Faction]]]:
-        members = []
-        for npc in self.world.npcs():
-            claiming = [faction for faction in self.factions if faction.paintjobs and _is_member(npc, faction)]
-            if claiming:
-                members.append((npc, claiming))
-        return members
+    def _distribute_to_npcs(self) -> None:
+        npcs = {npc.form_key: npc for npc in self.world.npcs()}
+        claims = {key: claiming for key, npc in npcs.items() if (claiming := self._claiming(npc, npcs))}
+        for form_key, factions in claims.items():
+            holder = _inventory_holder(npcs[form_key], npcs)
+            if holder is None or (holder.form_key != form_key and claims.get(holder.form_key) != factions):
+                if holder is not None and not self._draws_fitting(holder, factions[0]):
+                    continue
+                self.warnings.append(
+                    f'{_name(npcs[form_key])} takes its inventory from {"a template that is no NPC" if holder is None else _name(holder)}, '
+                    f'which is not one of {" and ".join(faction.name for faction in factions)}: it is left.')
+            elif holder.form_key == form_key:
+                self._distribute(npcs[form_key], factions)
+
+    def _claiming(self, npc: Record, npcs: dict[str, Record]) -> list[_Faction]:
+        belongs_to = _factions_of(npc, npcs)
+        return [
+            faction for faction in self.factions
+            if faction.paintjobs and (
+                bool(belongs_to & faction.game_factions) if belongs_to
+                else any(pattern.search(npc.editor_id or '') for pattern in faction.name_patterns))]
 
     def _keyword(self, faction: _Faction) -> str:
         if faction.existing_keyword is not None:
@@ -166,21 +184,41 @@ class _Build:
         if len(factions) > 1:
             self.warnings.append(f'{_name(npc)} belongs to {" and ".join(faction.name for faction in factions)}: it gets neither.')
             return
-        self._wrap_lists(npc, factions[0], self.fitting[factions[0].name])
+        self._wrap_lists(npc, factions[0])
 
-    def _wrap_lists(self, npc: Record, faction: _Faction, fitting: dict[str, list[Record]]) -> None:
+    def _wrap_lists(self, npc: Record, faction: _Faction) -> None:
         document = deepcopy(npc.document)
-        changed = False
         for entry in document.get('Items', []):
-            shared = entry['Item']['Item']
-            taken = self._reach(shared) & fitting.keys()
-            if taken:
-                self._give_templates(taken, faction, fitting)
-                if not self._carries_keyword(shared, faction):
-                    entry['Item']['Item'] = self._wrapper(shared, faction)
-                    changed = True
-        if changed:
+            entry['Item']['Item'] = self._replacement(entry['Item']['Item'], faction)
+        if 'DefaultOutfit' in document:
+            document['DefaultOutfit'] = self._outfit(document['DefaultOutfit'], faction)
+        if document != npc.document:
             self.overrides[npc.form_key] = document
+
+    def _draws_fitting(self, npc: Record, faction: _Faction) -> bool:
+        draws = [entry['Item']['Item'] for entry in npc.document.get('Items', [])]
+        outfit = self.world.record(npc.document.get('DefaultOutfit', ''))
+        if outfit is not None and outfit.record_type == OUTFIT:
+            draws.extend(outfit.document.get('Items', []))
+        return any(self._reach(form_key) & self.fitting[faction.name].keys() for form_key in draws)
+
+    def _replacement(self, shared: str, faction: _Faction) -> str:
+        fitting = self.fitting[faction.name]
+        taken = self._reach(shared) & fitting.keys()
+        if not taken:
+            return shared
+        self._give_templates(taken, faction, fitting)
+        return shared if self._carries_keyword(shared, faction) else self._wrapper(shared, faction)
+
+    def _outfit(self, form_key: str, faction: _Faction) -> str:
+        record = self.world.record(form_key)
+        if record is None or record.record_type != OUTFIT:
+            return form_key
+        items = record.document.get('Items', [])
+        replaced = [self._replacement(item, faction) for item in items]
+        if replaced == items:
+            return form_key
+        return self._new(f'{self._identifier(form_key)}_{faction.name}', OUTFIT, {'Items': replaced}).document['FormKey']
 
     def _carries_keyword(self, form_key: str, faction: _Faction) -> bool:
         record = self.world.record(form_key)
@@ -266,11 +304,33 @@ def _form_key(editor_id: str) -> str:
     return f'{FIRST_FORM_ID + zlib.crc32(editor_id.encode()) % span:06X}:{PLUGIN}'
 
 
-def _is_member(npc: Record, faction: _Faction) -> bool:
-    belongs_to = {entry['Faction'] for entry in npc.document.get('Factions', [])}
-    if belongs_to:
-        return bool(belongs_to & faction.game_factions)
-    return any(pattern.search(npc.editor_id or '') for pattern in faction.name_patterns)
+def _template(npc: Record, flag: int, flag_name: str, link: str) -> str | None:
+    """The NPC that stands in for it in one respect, as its template flags say: the link for that respect, else the default template."""
+    flags = str(npc.document.get('UseTemplateActors', ''))
+    on = bool(int(flags) & flag) if flags.isdigit() else flag_name in {name.strip() for name in flags.split(',')}
+    return (npc.document.get('TemplateActors', {}).get(link) or npc.document.get('DefaultTemplate')) if on else None
+
+
+def _factions_of(npc: Record, npcs: dict[str, Record]) -> frozenset[str]:
+    """The game factions the NPC belongs to, through its templates: none when a template is no NPC."""
+    seen = {npc.form_key}
+    while (template := _template(npc, FACTIONS_FLAG, 'Factions', 'FactionsTemplate')) is not None:
+        if template in seen or template not in npcs:
+            return frozenset()
+        seen.add(template)
+        npc = npcs[template]
+    return frozenset(entry['Faction'] for entry in npc.document.get('Factions', []))
+
+
+def _inventory_holder(npc: Record, npcs: dict[str, Record]) -> Record | None:
+    """The NPC whose items and outfit the NPC has, through its templates: none when a template is no NPC."""
+    seen = {npc.form_key}
+    while (template := _template(npc, INVENTORY_FLAG, 'Inventory', 'InventoryTemplate')) is not None:
+        if template in seen or template not in npcs:
+            return None
+        seen.add(template)
+        npc = npcs[template]
+    return npc
 
 
 def _fitting(item: Record, paintjobs: Iterable[Record]) -> list[Record]:

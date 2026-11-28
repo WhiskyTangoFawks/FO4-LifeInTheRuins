@@ -8,7 +8,7 @@ from pathlib import Path
 import medit
 
 from config import load_config
-from patcher import ITEM_TYPES, LEVELED_LIST, NPC, PLUGIN, Record, build
+from patcher import ITEM_TYPES, LEVELED_LIST, NPC, OUTFIT, PLUGIN, Record, build
 
 MOD = 'Faction Paintjobs'
 CONFIG = Path(__file__).with_name('config.json')
@@ -34,7 +34,7 @@ class IndexWorld:
 
     def __init__(self) -> None:
         self._records: dict[str, Record | None] = {}
-        self._leveled_lists_read = False
+        self._lists_read = False
 
     def resolve(self, name: str) -> str | None:
         try:
@@ -45,9 +45,9 @@ class IndexWorld:
         return named.form_key if isinstance(named, medit.RecordName) else None
 
     def record(self, form_key: str) -> Record | None:
-        if not self._leveled_lists_read:
-            self._leveled_lists_read = True
-            self._keep(self._winners(f'record_type = {_literal(LEVELED_LIST)}'))
+        if not self._lists_read:
+            self._lists_read = True
+            self._keep(self._winners(f'record_type IN ({_listed((LEVELED_LIST, OUTFIT))})'))
         if form_key not in self._records:
             self._keep(self._winners(f'form_key = {_literal(form_key)}'))
             self._records.setdefault(form_key, None)
