@@ -19,12 +19,6 @@ class FakeWorld:
     def record(self, form_key: str) -> Record | None:
         return self.records.get(form_key)
 
-    def npcs(self) -> list[Record]:
-        return [record for record in self.records.values() if record.record_type == 'npc_']
-
-    def items(self) -> list[Record]:
-        return [record for record in self.records.values() if record.record_type in ('weap', 'armo')]
-
     def of_type(self, record_type: str) -> list[Record]:
         return [record for record in self.records.values() if record.record_type == record_type]
 
@@ -593,7 +587,7 @@ def test_an_items_materials_include_those_of_the_parts_that_attach_to_it_and_to_
 
 
 ARMOR = '11D3C3:Fallout4.esm'
-ARMATURE = '11D3B3:Fallout4.esm'
+ARMOR_ADDON = '11D3B3:Fallout4.esm'
 
 
 @pytest.mark.parametrize(('armature_materials', 'switched_off'), [((BARREL,), 0), ((), 1)])
@@ -601,9 +595,9 @@ def test_an_armors_materials_are_those_of_its_model_and_its_armatures_models(
         armature_materials: tuple[str, ...], switched_off: int) -> None:
     armor = Record(ARMOR, 'Armor_Combat_Torso', 'armo', {
         'FormKey': ARMOR, 'EditorID': 'Armor_Combat_Torso', 'AttachParentSlots': [AP], 'Keywords': [MATERIAL],
-        'WorldModel': {'Male': {'Model': model(RECEIVER)}}, 'Armatures': [{'AddonIndex': 1, 'ArmorAddon': ARMATURE}]})
-    armature = Record(ARMATURE, 'AA_Combat_Torso', 'arma', {
-        'FormKey': ARMATURE, 'EditorID': 'AA_Combat_Torso', 'WorldModel': {'Female': model(*armature_materials)}})
+        'WorldModel': {'Male': {'Model': model(RECEIVER)}}, 'Armatures': [{'AddonIndex': 1, 'ArmorAddon': ARMOR_ADDON}]})
+    armature = Record(ARMOR_ADDON, 'AA_Combat_Torso', 'arma', {
+        'FormKey': ARMOR_ADDON, 'EditorID': 'AA_Combat_Torso', 'WorldModel': {'Female': model(*armature_materials)}})
     world = barrel_pair(armor, armature)
     del world.records[GUN]
 
@@ -651,7 +645,33 @@ def test_an_item_that_no_keyword_sets_apart_from_the_others_a_paintjob_reaches_g
     built = by_form_key(build(Config(()), barrel_pair(null_muzzle, barrelled_gun())))
 
     [made] = [document for document in built.values() if document.get('Type') == 'ModAssociation']
-    assert made['EditorID'] == 'ma_Blue'
+    assert made['EditorID'] == 'ma_000802_Late_esp'
     assert built[LATE]['TargetOmodKeywords'] == [MATERIAL, made['FormKey']]
     assert built[OTHER_GUN]['Keywords'] == [*barrelled_gun().document['Keywords'], made['FormKey']]
     assert set(built) == {LATE, OTHER_GUN, made['FormKey']}
+
+
+def test_a_faction_carries_on_an_item_the_paintjob_that_stays_there_in_place_of_its_own_that_looks_the_same() -> None:
+    staying = '1F0001:Fallout4.esm'
+    world = vault_world(
+        swap(BLACK, (RECEIVER, 'black\\receiver.bgsm')), finish(staying, 'Black', BLACK), recipe('1F0002:Fallout4.esm', staying),
+        finish(PAINT, 'Paint', BLACK), recipe('000862:Paints.esp', PAINT))
+    made = by_form_key(build(Config((vault_tec(),)), world)).values()
+
+    modcol = next(document for document in made if document.get('EditorID', '').startswith('modcol_VaultTec_'))
+    assert modcol['Includes'] == [{'Mod': staying, 'DoNotUseAll': True}]
+
+
+def test_each_paintjob_that_needs_a_keyword_made_gets_its_own_whatever_its_editor_id() -> None:
+    def painted(form_key: str) -> Record:
+        return Record(form_key, 'Gun', 'weap', {**gun(form_key, 'Gun', RECEIVER, BARREL).document, 'AttachParentSlots': [AP, PAINT_POINT]})
+    world = barrel_pair(
+        record(PAINT_POINT, 'ap_gun_Paint', 'kywd'), painted(GUN), painted(OTHER_GUN),
+        finish('000803:Early.esp', 'Red', RED_BARREL, attach_point=PAINT_POINT), recipe('000823:Early.esp', '000803:Early.esp'),
+        finish('000804:Late.esp', 'Blue', BLUE_BARREL, attach_point=PAINT_POINT), recipe('000824:Late.esp', '000804:Late.esp'))
+    world.records[GUN].document['Model'] = model(RECEIVER)
+    built = by_form_key(build(Config(()), world))
+
+    made = {document['FormKey'] for document in built.values() if document.get('Type') == 'ModAssociation'}
+    assert len(made) == 2
+    assert {built[LATE]['TargetOmodKeywords'][-1], built['000804:Late.esp']['TargetOmodKeywords'][-1]} == made

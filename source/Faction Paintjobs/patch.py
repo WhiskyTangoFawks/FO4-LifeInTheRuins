@@ -8,7 +8,7 @@ from pathlib import Path
 import medit
 
 from config import load_config
-from patcher import ITEM_TYPES, LEVELED_LIST, NPC, OUTFIT, PLUGIN, Record, build
+from patcher import LEVELED_LIST, OUTFIT, PLUGIN, Record, build
 
 MOD = 'Faction Paintjobs'
 CONFIG = Path(__file__).with_name('config.json')
@@ -52,12 +52,6 @@ class IndexWorld:
             self._keep(self._winners(f'form_key = {_literal(form_key)}'))
             self._records.setdefault(form_key, None)
         return self._records[form_key]
-
-    def npcs(self) -> Iterator[Record]:
-        return self._winners(f'record_type = {_literal(NPC)}')
-
-    def items(self) -> list[Record]:
-        return [record for record_type in ITEM_TYPES for record in self.of_type(record_type)]
 
     def of_type(self, record_type: str) -> list[Record]:
         return self._keep(self._winners(f'record_type = {_literal(record_type)}'))

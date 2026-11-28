@@ -26,7 +26,8 @@ MATERIAL_SWAP = 'mswp'
 ARMATURE = 'arma'
 # A paintjob's attach point, by the words the load order's paint mods name theirs with.
 PAINT_ATTACH_POINT = re.compile(r'paint|material|colou?r|skin|finish|mswp', re.IGNORECASE)
-FINISH_PROPERTIES = frozenset({'MaterialSwaps', 'ColorRemappingIndex'})
+MATERIAL_SWAPS = 'MaterialSwaps'
+FINISH_PROPERTIES = frozenset({MATERIAL_SWAPS, 'ColorRemappingIndex'})
 PRICE = 'Value'
 # What two paintjobs may differ in and still look and play the same.
 NOT_EFFECTS = frozenset({
@@ -58,10 +59,6 @@ class World(Protocol):
     def resolve(self, name: str) -> str | None: ...
 
     def record(self, form_key: str) -> Record | None: ...
-
-    def npcs(self) -> Iterable[Record]: ...
-
-    def items(self) -> Iterable[Record]: ...
 
     def of_type(self, record_type: str) -> Iterable[Record]: ...
 
@@ -96,6 +93,13 @@ FACTIONS = _Respect(0x4, 'Factions', 'FactionsTemplate')
 INVENTORY = _Respect(0x100, 'Inventory', 'InventoryTemplate')
 
 
+class _Look(NamedTuple):
+    """How a paintjob looks and plays on an item: each original material it substitutes, with the replacement and its colour
+    remap index, and the rest of the record, price aside."""
+    substitutions: frozenset[tuple[str, tuple[str, float | None]]]
+    effects: str
+
+
 class Built(NamedTuple):
     records: list[medit.JsonRecord | medit.NewRecord]
     warnings: list[str]
@@ -113,11 +117,14 @@ class _Build:
         self.overrides: dict[str, medit.JsonRecord] = {}
         self.reached: dict[str, frozenset[str]] = {}
         self.templated: set[tuple[str, str]] = set()
-        self.items = {item.form_key: item for item in world.items()}
+        self.items = {item.form_key: item for record_type in ITEM_TYPES for item in world.of_type(record_type)}
+        self.known = {record.form_key: record for record_type in (KEYWORD, MATERIAL_SWAP, ARMATURE) for record in world.of_type(record_type)}
+        self.stand_ins: dict[tuple[str, str], Record] = {}
+        self.carriers = Counter(keyword for item in self.items.values() for keyword in item.document.get('Keywords', []))
+        self._one_per_finish()
         self.factions = self._uncontested(self._resolve(config))
         self.fitting = {faction.name: self._fitting(faction) for faction in self.factions}
         self._distribute_to_npcs()
-        self._one_per_finish()
 
     def built(self) -> Built:
         new = sorted(self.new_records.values(), key=lambda made: made.document['EditorID'])
@@ -165,16 +172,21 @@ class _Build:
             for faction in factions]
 
     def _fitting(self, faction: _Faction) -> dict[str, list[Record]]:
-        fitting = {key: fits for key, item in self.items.items() if (fits := _fitting(item, faction.paintjobs))}
+        """Each item the faction's paintjobs fit, with the paintjob that stays on it in place of each of theirs."""
+        fitting = {
+            key: fits for key, item in self.items.items()
+            if item.document.get('ObjectTemplates') and (fits := [paintjob for paintjob in faction.paintjobs if _fits(item, paintjob)])}
         for paintjob in faction.paintjobs:
             if not any(paintjob in fits for fits in fitting.values()):
                 self.warnings.append(f'{faction.name}: no item takes {_name(paintjob)}.')
         if not fitting:
             self.warnings.append(f'{faction.name}: no item takes any of its paintjobs.')
-        return fitting
+        return {
+            key: list({(staying := self.stand_ins.get((key, paintjob.form_key), paintjob)).form_key: staying for paintjob in fits}.values())
+            for key, fits in fitting.items()}
 
     def _distribute_to_npcs(self) -> None:
-        npcs = {npc.form_key: npc for npc in self.world.npcs()}
+        npcs = {npc.form_key: npc for npc in self.world.of_type(NPC)}
         claims = {key: claiming for key, npc in npcs.items() if (claiming := self._claiming(npc, npcs))}
         heirs: dict[str, list[Record]] = defaultdict(list)
         for npc in npcs.values():
@@ -212,8 +224,10 @@ class _Build:
     def _keyword(self, faction: _Faction) -> str:
         if faction.existing_keyword is not None:
             return faction.existing_keyword
-        keyword = self._new(f'if_tmp_{faction.name}', KEYWORD, {'Color': '#00FFFFFF', 'Type': 'InstantiationFilter'})
-        return keyword.document['FormKey']
+        return self._new_keyword(f'if_tmp_{faction.name}', 'InstantiationFilter')
+
+    def _new_keyword(self, editor_id: str, keyword_type: str) -> str:
+        return self._new(editor_id, KEYWORD, {'Color': '#00FFFFFF', 'Type': keyword_type}).document['FormKey']
 
     def _new(self, editor_id: str, record_type: str, fields: medit.JsonRecord) -> medit.NewRecord:
         """The record that editor ID names, made once."""
@@ -304,7 +318,7 @@ class _Build:
                 continue
             self.templated.add((faction.name, form_key))
             item = self.items[form_key]
-            document = self.overrides.get(form_key) or deepcopy(item.document)
+            document = self._item_document(form_key)
             by_attach_point: dict[str, list[Record]] = defaultdict(list)
             for paintjob in fitting[form_key]:
                 by_attach_point[paintjob.document['AttachPoint']].append(paintjob)
@@ -345,36 +359,37 @@ class _Build:
         """On each item, of the paintjobs that look the same on it, the one that loads earliest stays: the others' recipes go off
         when they stay on no item."""
         recipes: dict[str, list[Record]] = defaultdict(list)
-        for made in self.world.of_type(RECIPE):
-            if 'CreatedObject' in made.document:
-                recipes[made.document['CreatedObject']].append(made)
-        self.known = {record.form_key: record for record_type in (KEYWORD, MATERIAL_SWAP, ARMATURE) for record in self.world.of_type(record_type)}
-        mods = list(self.world.of_type(PAINTJOB))
+        for recipe in self.world.of_type(RECIPE):
+            if 'CreatedObject' in recipe.document:
+                recipes[recipe.document['CreatedObject']].append(recipe)
+        object_mods = list(self.world.of_type(PAINTJOB))
         parts: dict[str, list[Record]] = defaultdict(list)
         paintjobs: dict[str, list[Record]] = defaultdict(list)
-        for mod in mods:
-            parts[mod.document.get('AttachPoint', '')].append(mod)
-            if mod.form_key in recipes and self._is_paintjob(mod):
-                paintjobs[mod.document['AttachPoint']].append(mod)
+        for object_mod in object_mods:
+            parts[object_mod.document.get('AttachPoint', '')].append(object_mod)
+            if object_mod.form_key in recipes and self._is_paintjob(object_mod):
+                paintjobs[object_mod.document['AttachPoint']].append(object_mod)
         order = {plugin.lower(): index for index, plugin in enumerate(self.world.load_order())}
-        reached: dict[str, set[str]] = defaultdict(set)
+        reaching: dict[str, set[str]] = defaultdict(set)
         stays: dict[str, set[str]] = defaultdict(set)
         for item in self.items.values():
             fitting = [
                 paintjob for slot in item.document.get('AttachParentSlots', []) for paintjob in paintjobs[slot] if _fits(item, paintjob)]
             materials = self._materials(item, parts) if len(fitting) > 1 else frozenset()
-            looks: dict[tuple[frozenset[tuple[str, tuple[str, float | None]]], str], list[Record]] = defaultdict(list)
+            looks: dict[_Look, list[Record]] = defaultdict(list)
             for paintjob in fitting:
-                reached[paintjob.form_key].add(item.form_key)
+                reaching[paintjob.form_key].add(item.form_key)
                 looks[self._look(paintjob, materials)].append(paintjob)
             for alike in looks.values():
-                stays[min(alike, key=lambda paintjob: _rank(paintjob.form_key, order)).form_key].add(item.form_key)
-        for form_key in reached.keys() - stays.keys():
-            for made in recipes[form_key]:
-                self.overrides[made.form_key] = {**deepcopy(made.document), 'Conditions': [deepcopy(NEVER)]}
+                staying = min(alike, key=lambda paintjob: _rank(paintjob.form_key, order))
+                stays[staying.form_key].add(item.form_key)
+                self.stand_ins.update(((item.form_key, paintjob.form_key), staying) for paintjob in alike)
+        for form_key in reaching.keys() - stays.keys():
+            for recipe in recipes[form_key]:
+                self.overrides[recipe.form_key] = {**deepcopy(recipe.document), 'Conditions': [deepcopy(NEVER)]}
         for paintjob in (paintjob for listed in paintjobs.values() for paintjob in listed):
-            if stays[paintjob.form_key] and stays[paintjob.form_key] != reached[paintjob.form_key]:
-                self._narrow(paintjob, stays[paintjob.form_key], reached[paintjob.form_key] - stays[paintjob.form_key])
+            if stays[paintjob.form_key] and stays[paintjob.form_key] != reaching[paintjob.form_key]:
+                self._narrow(paintjob, stays[paintjob.form_key], reaching[paintjob.form_key] - stays[paintjob.form_key])
 
     def _narrow(self, paintjob: Record, staying: set[str], left: set[str]) -> None:
         """Targets the paintjob at the items it stays on, by a keyword they share and the items it leaves lack: their own
@@ -387,11 +402,9 @@ class _Build:
             keyword for keyword in shared - set().union(*(keywords(form_key) for form_key in left))
             if keyword in self.known and self.known[keyword].document.get('Type') == MOD_ASSOCIATION]
         if own:
-            carriers = Counter(keyword for item in self.items.values() for keyword in item.document.get('Keywords', []))
-            keyword = min(own, key=lambda keyword: (carriers[keyword], keyword))
+            keyword = min(own, key=lambda keyword: (self.carriers[keyword], keyword))
         else:
-            keyword = self._new(
-                f'ma_{self._identifier(paintjob.form_key)}', KEYWORD, {'Color': '#00FFFFFF', 'Type': MOD_ASSOCIATION}).document['FormKey']
+            keyword = self._new_keyword(f'ma_{re.sub(r"\W", "_", paintjob.form_key)}', MOD_ASSOCIATION)
             for form_key in sorted(staying):
                 document = self._item_document(form_key)
                 document['Keywords'] = [*document.get('Keywords', []), keyword]
@@ -424,12 +437,11 @@ class _Build:
                     seen.update(attached.document.get('AttachParentSlots', []))
         return frozenset().union(*(_model_materials(model) for model in models))
 
-    def _look(self, paintjob: Record, materials: frozenset[tuple[int, int]]) -> tuple[frozenset[tuple[str, tuple[str, float | None]]], str]:
-        """How the paintjob looks and plays on an item of those materials: its substitutions of the item's materials, or all of
-        them when the item lists none of theirs."""
+    def _look(self, paintjob: Record, materials: frozenset[tuple[int, int]]) -> _Look:
+        """On an item of those materials: the paintjob's substitutions of them, or all of them when the item lists none."""
         substitutions: dict[str, tuple[str, float | None]] = {}
         for entry in paintjob.document.get('Properties', []):
-            swapped = self.known.get(entry.get('Record', '')) if entry.get('Property') == 'MaterialSwaps' else None
+            swapped = self.known.get(entry.get('Record', '')) if entry.get('Property') == MATERIAL_SWAPS else None
             for substitution in [] if swapped is None else swapped.document.get('Substitutions', []):
                 substitutions[_material(substitution['OriginalMaterial'])] = (
                     _material(substitution.get('ReplacementMaterial', '')), substitution.get('ColorRemappingIndex'))
@@ -437,8 +449,8 @@ class _Build:
         effects = {key: value for key, value in paintjob.document.items() if key not in NOT_EFFECTS}
         effects['Properties'] = sorted(
             json.dumps(entry, sort_keys=True) for entry in paintjob.document.get('Properties', [])
-            if entry.get('Property') not in {'MaterialSwaps', PRICE})
-        return frozenset((shown or substitutions).items()), json.dumps(effects, sort_keys=True)
+            if entry.get('Property') not in {MATERIAL_SWAPS, PRICE})
+        return _Look(frozenset((shown or substitutions).items()), json.dumps(effects, sort_keys=True))
 
 
 def _material(path: str) -> str:
@@ -513,13 +525,3 @@ def _factions_of(npc: Record, npcs: dict[str, Record]) -> frozenset[str]:
 
 def _inventory_holder(npc: Record, npcs: dict[str, Record]) -> Record | None:
     return _holder(npc, npcs, INVENTORY)
-
-
-def _fitting(item: Record, paintjobs: Iterable[Record]) -> list[Record]:
-    if not item.document.get('ObjectTemplates'):
-        return []
-    slots = set(item.document.get('AttachParentSlots', []))
-    keywords = set(item.document.get('Keywords', []))
-    return [
-        paintjob for paintjob in paintjobs
-        if paintjob.document.get('AttachPoint') in slots and set(paintjob.document.get('TargetOmodKeywords', [])) <= keywords]
