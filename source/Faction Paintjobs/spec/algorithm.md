@@ -33,7 +33,7 @@ Stages 2 to 5 compute tables and write nothing. Stages 6 and 7 turn the tables i
 
 ### Paintjobs and items
 
-A paintjob is an OMOD whose purpose is to change how an item looks once applied, by material swap or colour remap. An OMOD that also changes a combat stat is not a paintjob, and the patch leaves it alone. The configuration lists the combat stats, such as armor rating, resistances, health and damage. A set bonus is no combat stat. A recipe must make a paintjob. A "no paint" is an OMOD with no properties, which clears its slot.
+A paintjob is an OMOD whose purpose is to change how an item looks once applied, by material swap or colour remap. An OMOD that also changes a combat stat is not a paintjob, and the patch leaves it alone. The configuration lists the combat stats, such as armor rating, resistances, health and damage. A set bonus is no combat stat. A recipe must make a paintjob. A "no paint" is an OMOD that changes nothing, which clears its slot.
 
 An item is a playable weapon or armor with no template, that something in the game places or crafts.
 
@@ -52,7 +52,7 @@ Each slot an item takes has a "no paint". A "no paint" fits every item that take
 
 ### Choosing an item's paintjobs (3)
 
-Compare paintjobs by what they do to this item: their swaps for the materials it has, their colour remap, and their other effects. Replacements compare by path, ignoring case. When two do the same, keep the one that loads earliest, so the same paintjob wins on every item. A paintjob goes when another on the same slot makes the same replacements on this item, and more, with the same other effects. A "no paint" never goes.
+Compare paintjobs by what they do to this item: their swaps for the materials it has, their colour remap, and their other effects. Replacements compare by path, ignoring case. For an item whose records name none of its materials, compare all their swaps. When two do the same, keep the one that loads earliest, so the same paintjob wins on every item. A paintjob goes when another on the same slot makes the same replacements on this item, and more, with the same other effects. A "no paint" never goes.
 
 ### Keywords (5)
 
@@ -80,14 +80,15 @@ Each paintjob a suit can wear gets its own keyword. Each piece gets a child temp
 
 Cases from the load order, with the result matching must give. Each is a test.
 
-- Laser Musket: its Creation Club Enclave paintjob and its "no paint", as its authors made them, plus America Rising 2's Enclave laser paintjob by material.
+- Laser Musket: its Creation Club Enclave paintjob, its "no paint" and Art of War's 22 paintjobs for every weapon, as their authors made them, plus America Rising 2's Enclave laser paintjob and 8 of Art of War's paintjobs by material.
 - Pipe guns: two slots, Gunmetal's wood paintjobs and its metal paintjobs, each with a "no paint".
-- Lever-action rifle: the five paintjobs of Wood Finishes for the Lever Action Rifle, by material only, and a "no paint" that the patch makes.
-- Police glasses: Clothing Color Variety paints the rims on the primary slot in one family and on the tertiary slot in another. The glasses keep one of the two slots.
+- Lever-action rifle: the six finishes of Wood Finishes for the Lever Action Rifle, as their author made them. Mahogany changes nothing, so it is the slot's "no paint".
+- Police glasses: Clothing Color Variety paints the rims on the primary slot in one family and on the tertiary slot in another. The glasses keep one of the two slots, and the patch makes its "no paint".
 - Combat Rifle: Gunmetal's 10mm paintjobs do not reach it. They share only scope, muzzle or magazine materials with it.
-- Combat Rifle: Gunmetal ships each colour twice, under the Combat Rifle and the Hunting Rifle keywords, with the same swaps. The rifle offers each colour once.
+- Hunting Rifle: Art of War's Well-Oiled Machine and Tango-Foxtrot Bravo designs make the same swap on it, though they differ on other weapons. The rifle offers one.
 - Hunting Rifle: Gunmetal's Combat Gun OG paintjob goes, as another paintjob makes the same replacements on it, and more.
 - Marine armor left arm: the Marine pack's 20 armor and 20 underarmor paintjobs give it 20 paintjobs.
+- Gamma Laser: its records name none of its materials, so it keeps all 24 paintjobs that fit it by author.
 - T-60 torso: DC Guard Overhaul's paintjobs made for each piece give the torso each one once.
 
 ### Assumptions
