@@ -25,6 +25,8 @@ from world import (
     FACTION,
     FACTIONS,
     FACTIONS_TEMPLATE,
+    FILTER_KEYWORD,
+    FILTER_KEYWORDS,
     FLAGS,
     FUNCTION_TYPE,
     INCLUDED_MOD,
@@ -226,6 +228,13 @@ def test_a_leveled_list_spawns_the_items_of_the_lists_it_holds() -> None:
     world = _world(_lever(), _list('Outer', 'Inner', 'Ammo'), _list('Inner', LEVER), _list('Chems', 'Stimpak'))
 
     assert {key: leveled_list.items for key, leveled_list in world.lists.items()} == {'Outer': {LEVER}, 'Inner': {LEVER}}
+
+
+def test_a_leveled_list_holds_the_lists_that_spawn_an_item_and_names_its_filter_keywords() -> None:
+    inner = Record('Inner', LVLI, 'Inner', {ENTRIES: [{ENTRY: {REFERENCE: LEVER}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: 'KR'}]})
+    world = _world(_lever(), Record('KR', KYWD, 'if_tmp_armor_Heavy', {}), _list('Outer', 'Inner', 'Chems'), inner, _list('Chems', 'Stimpak'))
+
+    assert (world.lists['Outer'].held, world.lists['Inner'].keywords) == ({'Inner'}, {'if_tmp_armor_Heavy'})
 
 
 def _npc(form_key: str, body: JsonRecord) -> Record:

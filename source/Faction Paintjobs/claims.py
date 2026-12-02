@@ -1,5 +1,6 @@
 """Each paintjob's tier or factions, and each leveled list's faction."""
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
 from table import Table
@@ -14,8 +15,10 @@ class Claim:
     paintjobs reach: those its lists spawn, or for the epic tier each item, as the game gives legendary gear the epic keyword.
 
     borrowed holds the other factions' lists its NPCs' gear comes through to that can spawn an item with one of its paintjobs. Its
-    paintjobs reach their items too. rewired holds the NPCs, leveled NPCs and outfits on the way that come to name a wrapper of a
-    borrowed list or a copy, and shared those of them that the faction gets a copy of."""
+    paintjobs reach their items too. copied holds the lists it gets a copy of: each borrowed list, each list in its own lists that
+    leads to another faction's list, and each list in those that carries another faction's keyword or holds such a list. rivals holds
+    the other factions' keywords the load order names, which its copies drop. rewired holds its own lists, NPCs, leveled NPCs and
+    outfits that come to name a copy, and shared those of them that the faction gets a copy of."""
     faction: Faction
     paintjobs: frozenset[str]
     lists: frozenset[str]
@@ -23,6 +26,8 @@ class Claim:
     borrowed: frozenset[str] = frozenset()
     rewired: frozenset[str] = frozenset()
     shared: frozenset[str] = frozenset()
+    copied: frozenset[str] = frozenset()
+    rivals: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -59,18 +64,31 @@ def claim(world: World, chosen: Table, config: Config) -> Claims:
         npc: next((faction for faction in config.factions if faction.game_factions & game_factions), None)
         for npc, game_factions in world.npc_factions.items()})
     leveled_npcs = {key for key, record in world.records.items() if record.record_type == LVLN}
+    spawning = {
+        faction: {key for key, leveled_list in world.lists.items() if any(chosen.get(item, frozenset()) & paintjobs for item in leveled_list.items)}
+        for faction, paintjobs in claimed.items()}
+    lists_of = {faction: frozenset(key for key in spawning[faction] if owner[key] is faction) for faction in claimed}
+    held = {key: leveled_list.held for key, leveled_list in world.lists.items()}
     tagged: list[Claim] = []
     for faction, paintjobs in claimed.items():
-        spawning = {key for key, leveled_list in world.lists.items() if any(chosen.get(item, frozenset()) & paintjobs for item in leveled_list.items)}
-        lists = frozenset(key for key in spawning if owner[key] is faction)
-        borrowable = frozenset(key for key in spawning if owner[key] not in (None, faction, config.epic))
-        reaching = _reaching(world.gear, borrowable, {key for key, its_users in users.items() if faction in its_users})
+        lists = lists_of[faction]
+        borrowable = frozenset(key for key in spawning[faction] if owner[key] not in (None, faction, config.epic))
+        leads_to_borrowable = _leading(world.gear, borrowable)
+        reaching = {key for key, its_users in users.items() if faction in its_users and leads_to_borrowable(key)}
         borrowed = borrowable & frozenset().union(*(world.gear[key] for key in reaching))
         # A leveled NPC gets a copy whoever uses it, as an NPC may take its face from it, and a copied NPC has none.
         shared = frozenset(key for key in reaching if users[key] != {faction} or key in leveled_npcs)
         rewired = frozenset(key for key in reaching if key in shared or world.gear[key] & (borrowed | shared))
-        items = frozenset(world.items) if faction is config.epic else frozenset().union(*(world.lists[key].items for key in lists | borrowed))
-        tagged.append(Claim(faction, paintjobs, lists, items, borrowed, rewired, shared))
+        rivals = frozenset(other.keyword for other in config.factions if other is not faction and other.keyword)
+        keyed = frozenset().union(*(its_lists for other, its_lists in lists_of.items() if other not in (faction, config.epic))) | {
+            key for key, leveled_list in world.lists.items() if leveled_list.keywords & rivals}
+        own = lists | {key for key, leveled_list in world.lists.items() if faction.keyword in leveled_list.keywords}
+        leads_to_keyed = _leading(held, keyed, own)
+        copied = _copied(held, borrowed | {inner for key in own for inner in held[key] if leads_to_keyed(inner)}, leads_to_keyed)
+        tagged.append(Claim(
+            faction=faction, paintjobs=paintjobs, lists=lists,
+            items=frozenset(world.items) if faction is config.epic else frozenset().union(*(world.lists[key].items for key in lists | borrowed)),
+            borrowed=borrowed, rewired=rewired | {key for key in own if held[key] & copied}, shared=shared, copied=copied, rivals=rivals))
     return Claims(default, tuple(tagged))
 
 
@@ -87,17 +105,29 @@ def _users(gear: Mapping[str, frozenset[str]], faction_of: Mapping[str, Faction 
     return users
 
 
-def _reaching(gear: Mapping[str, frozenset[str]], lists: frozenset[str], among: set[str]) -> frozenset[str]:
-    """Those among the records whose gear comes through to one of the lists."""
+def _leading(graph: Mapping[str, AbstractSet[str]], targets: AbstractSet[str], stops: AbstractSet[str] = frozenset()) -> Callable[[str], bool]:
+    """Whether a key is one of the targets, or names one through the keys the graph gives it. A stop leads nowhere."""
     leads: dict[str, bool] = {}
 
     def leads_to(key: str) -> bool:
         if key not in leads:
             leads[key] = False
-            leads[key] = any(named in lists or (named in gear and leads_to(named)) for named in gear[key])
+            leads[key] = key not in stops and (key in targets or any(leads_to(named) for named in graph.get(key, ())))
         return leads[key]
 
-    return frozenset(key for key in among if leads_to(key))
+    return leads_to
+
+
+def _copied(held: Mapping[str, frozenset[str]], tops: AbstractSet[str], leads_to_keyed: Callable[[str], bool]) -> frozenset[str]:
+    """The lists at the top, and each list in one that leads to a keyed list."""
+    copied = set(tops)
+    stack = list(tops)
+    while stack:
+        for inner in held[stack.pop()]:
+            if inner not in copied and leads_to_keyed(inner):
+                copied.add(inner)
+                stack.append(inner)
+    return frozenset(copied)
 
 
 def _named(paintjobs: Mapping[str, Paintjob], words: frozenset[str]) -> frozenset[str]:

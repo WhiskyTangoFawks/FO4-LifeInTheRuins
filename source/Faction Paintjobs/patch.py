@@ -24,7 +24,8 @@ from world import (
     EDITOR_ID_PREFIX,
     ENTRIES,
     ENTRY,
-    FLAGS,
+    FILTER_KEYWORD,
+    FILTER_KEYWORDS,
     INCLUDED_MOD,
     INCLUDES,
     INVENTORY_TEMPLATE,
@@ -72,11 +73,7 @@ COLLECTION_FLAGS: JsonRecord = {
 # Vanilla's restricted template keywords, such as if_Epic_Restricted, carry this flag. Its plain ones, such as if_tmp_Pistol, do not.
 RESTRICTED = 0x8000
 RESTRICTED_FLAGS: JsonRecord = {RECORD_FLAGS: RESTRICTED, 'Fallout4MajorRecordFlags': ['VisibleWhenDistant'], 'MajorFlags': [hex(RESTRICTED)]}
-FILTER_KEYWORDS = 'FilterKeywordChances'
-FILTER_KEYWORD = 'FilterKeyword'
 CHANCE = 'Chance'
-LEVEL = 'Level'
-COUNT = 'Count'
 # The chance vanilla gives a leveled list's only filter keyword.
 ALWAYS = 2.3283064370807974e-08
 
@@ -149,7 +146,7 @@ def records(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | me
             written.append(medit.NewRecord(KYWD, {
                 FORM_KEY: keyword, EDITOR_ID: _made_keyword_id(each.faction), **RESTRICTED_FLAGS, 'Color': '#00FFFFFF',
                 'Type': 'InstantiationFilter'}))
-        written += _tagging(world, each.lists, keyword) + _rewired(world, each, keyword)
+        written += _tagging(world, each.lists - each.rewired, keyword) + _rewired(world, each, keyword)
         keyed.append((each, keyword))
     held: dict[CollectionKey, medit.NewRecord] = {}
     for item, given in chosen.items():
@@ -158,9 +155,9 @@ def records(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | me
             Tagged(each.faction.name, keyword, given & each.paintjobs) for each, keyword in keyed if item in each.items])
         written.append(body)
     written += held.values()
-    new_keys = Counter(record.document[FORM_KEY] for record in written if isinstance(record, medit.NewRecord))
-    if clashing := sorted(key for key, count in new_keys.items() if count > 1):
-        raise ValueError(f'The patch makes more than one record with each of the FormKeys {clashing}.')
+    keys = Counter(record.document[FORM_KEY] if isinstance(record, medit.NewRecord) else record.get(FORM_KEY) for record in written)
+    if clashing := sorted(key for key, count in keys.items() if key and count > 1):
+        raise ValueError(f'The patch writes more than one record with each of the FormKeys {clashing}.')
     return written
 
 
@@ -186,38 +183,47 @@ def _tagging(world: World, lists: frozenset[str], keyword: str) -> list[JsonReco
     for form_key in sorted(lists):
         body = deepcopy(world.records[form_key].body)
         held: list[JsonRecord] = body.get(FILTER_KEYWORDS, [])
-        if keyword not in {chance.get(FILTER_KEYWORD) for chance in held}:
-            body[FILTER_KEYWORDS] = [*held, {FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]
+        if (chances := _with_keyword(held, keyword)) != held:
+            body[FILTER_KEYWORDS] = chances
             tagged.append(body)
     return tagged
 
 
+def _with_keyword(chances: list[JsonRecord], keyword: str) -> list[JsonRecord]:
+    """The filter keyword chances, with the keyword if they lack it."""
+    return chances if keyword in {chance.get(FILTER_KEYWORD) for chance in chances} else [*chances, {FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]
+
+
 def _rewired(world: World, claim: Claim, keyword: str) -> list[JsonRecord | medit.NewRecord]:
-    """The faction's gear, pointing at its wrapper of each list it borrows and at its copy of each record it shares. A wrapper holds the
-    list it borrows and carries the faction's keyword."""
-    editor_ids = {key: f'{EDITOR_ID_PREFIX}{claim.faction.name}_{world.records[key].editor_id}' for key in claim.borrowed | claim.shared}
+    """The faction's own lists and gear, pointing at its copy of each list and record it copies, and those copies. A copy of a list
+    drops the other factions' keywords. A copy of a borrowed list, and each of its own lists, carries the faction's."""
+    editor_ids = {key: f'{EDITOR_ID_PREFIX}{claim.faction.name}_{world.records[key].editor_id}' for key in claim.copied | claim.shared}
     version = {key: patch_form_key(editor_id) for key, editor_id in editor_ids.items()}
     written: list[JsonRecord | medit.NewRecord] = []
-    for key in sorted(claim.rewired):
+    for key in sorted(claim.rewired | claim.copied):
         record = world.records[key]
-        body = _repointed(record, {named: version[named] for named in world.gear[key] if named in version})
-        written.append(
-            medit.NewRecord(record.record_type, {**body, FORM_KEY: version[key], EDITOR_ID: editor_ids[key]}) if key in claim.shared
-            else body)
-    for key in sorted(claim.borrowed):
-        # The wrapper takes the list's flags, so a count of the wrapper rolls as a count of the list did.
-        flags = world.records[key].body.get(FLAGS)
-        written.append(medit.NewRecord(LVLI, {
-            FORM_KEY: version[key], EDITOR_ID: editor_ids[key], **({FLAGS: flags} if flags else {}),
-            ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: key, COUNT: 1}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]}))
+        named = world.gear[key] if key in world.gear else world.lists[key].held
+        body = _repointed(record, {name: version[name] for name in named if name in version})
+        if record.record_type == LVLI:
+            chances: list[JsonRecord] = body.get(FILTER_KEYWORDS, [])
+            if key in version:
+                chances = [
+                    chance for chance in chances
+                    if (found := world.records.get(chance.get(FILTER_KEYWORD))) is None or found.editor_id not in claim.rivals]
+            if key in claim.borrowed | claim.lists:
+                chances = _with_keyword(chances, keyword)
+            if chances or FILTER_KEYWORDS in body:
+                body[FILTER_KEYWORDS] = chances
+        written.append(medit.NewRecord(record.record_type, {**body, FORM_KEY: version[key], EDITOR_ID: editor_ids[key]}) if key in version else body)
     return written
 
 
 def _repointed(record: Record, to: Mapping[str, str]) -> JsonRecord:
-    """The record, with its gear pointing at the records `to` gives in place of those it names: a leveled NPC's NPCs, an outfit's items,
-    and an NPC's items, outfit and inventory template. Only its inventory changes template, as a copy has no face of its own."""
+    """The record, with its gear pointing at the records `to` gives in place of those it names: a leveled list's or leveled NPC's
+    entries, an outfit's items, and an NPC's items, outfit and inventory template. Only its inventory changes template, as a copy has no
+    face of its own."""
     body = deepcopy(record.body)
-    if record.record_type == LVLN:
+    if record.record_type in (LVLI, LVLN):
         for entry in body.get(ENTRIES, []):
             data = entry.get(ENTRY, {})
             data[REFERENCE] = to.get(data.get(REFERENCE), data.get(REFERENCE))

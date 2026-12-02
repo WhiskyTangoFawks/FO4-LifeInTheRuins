@@ -9,12 +9,10 @@ from patch import (
     ALWAYS,
     CHANCE,
     CONDITIONS,
-    COUNT,
     EDITOR_ID,
     FILTER_KEYWORD,
     FILTER_KEYWORDS,
     FORM_KEY,
-    LEVEL,
     LOOSE_MOD,
     NEVER,
     PARENT_TEMPLATE,
@@ -57,6 +55,7 @@ from world import (
     WEAP,
     Faction,
     Item,
+    LeveledList,
     Paintjob,
     Record,
     World,
@@ -249,24 +248,35 @@ def test_the_report_lists_each_craft_only_paintjob() -> None:
     assert [line for line in lines if line.startswith('Craft only')] == ['Craft only: mod_B "mod_B"']
 
 
-GUNNER_LIST = 'LG'
+LEVEL, COUNT = 'Level', 'Count'
+GUNNER_LIST, INNER_LIST, OWN_LIST = 'LG', 'LGI', 'LO'
+GUNNERS_KEYWORD, HEAVY_KEYWORD = 'GK', 'HK'
 BORROWING = Claim(
-    RAIDERS.faction, frozenset({B}), frozenset(), frozenset(), frozenset({GUNNER_LIST}), frozenset({'Leaf', 'Leveled', 'Template', 'Outfit'}),
-    frozenset({'Leveled', 'Template', 'Outfit'}))
+    faction=RAIDERS.faction, paintjobs=frozenset({B}), lists=frozenset(), items=frozenset(), borrowed=frozenset({GUNNER_LIST}),
+    rewired=frozenset({'Leaf', 'Leveled', 'Template', 'Outfit'}), shared=frozenset({'Leveled', 'Template', 'Outfit'}),
+    copied=frozenset({GUNNER_LIST, INNER_LIST}), rivals=frozenset({'DLC04_if_tmp_Gunners_Restricted'}))
 
 
 def _borrowing_world() -> World:
     """A leaf NPC that takes its inventory from a template, and a leveled NPC that holds the template. The template and its outfit name
-    a gunner list."""
+    a gunner list, which holds a list carrying the gunners' keyword and a heavy armor keyword. A raider list holds the gunner list."""
     world = _world()
     gear = [
         Record('Leaf', NPC, 'Leaf', {FORM_KEY: 'Leaf', TEMPLATE_FLAGS: 'Inventory', DEFAULT_TEMPLATE: 'Template'}),
         Record('Leveled', LVLN, 'Leveled', {FORM_KEY: 'Leveled', ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: 'Template'}}]}),
         Record('Template', NPC, 'Template', {FORM_KEY: 'Template', ITEMS: [{ITEM: {ITEM: GUNNER_LIST, COUNT: 2}}], DEFAULT_OUTFIT: 'Outfit'}),
         Record('Outfit', OTFT, 'Outfit', {FORM_KEY: 'Outfit', ITEMS: [GUNNER_LIST, 'Armor']}),
-        Record(GUNNER_LIST, LVLI, 'LL_Gunner', {FORM_KEY: GUNNER_LIST, FLAGS: ['CalculateForEachItemInCount']})]
+        Record(GUNNER_LIST, LVLI, 'LL_Gunner', {FORM_KEY: GUNNER_LIST, FLAGS: ['CalculateForEachItemInCount'], ENTRIES: [{ENTRY: {REFERENCE: INNER_LIST}}]}),
+        Record(INNER_LIST, LVLI, 'LL_Gunner_Inner', {
+            FORM_KEY: INNER_LIST, ENTRIES: [{ENTRY: {REFERENCE: 'X'}}],
+            FILTER_KEYWORDS: [{FILTER_KEYWORD: GUNNERS_KEYWORD, CHANCE: ALWAYS}, {FILTER_KEYWORD: HEAVY_KEYWORD, CHANCE: ALWAYS}]}),
+        Record(GUNNERS_KEYWORD, KYWD, 'DLC04_if_tmp_Gunners_Restricted', {}), Record(HEAVY_KEYWORD, KYWD, 'if_tmp_armor_Heavy', {}),
+        Record(OWN_LIST, LVLI, 'LL_Raider_Own', {FORM_KEY: OWN_LIST, ENTRIES: [{ENTRY: {REFERENCE: GUNNER_LIST}}]})]
     return replace(
         world, records={**world.records, **{record.form_key: record for record in gear}},
+        lists={GUNNER_LIST: LeveledList(GUNNER_LIST, 'LL_Gunner', frozenset({'X'}), frozenset({INNER_LIST})),
+               OWN_LIST: LeveledList(OWN_LIST, 'LL_Raider_Own', frozenset({'X'}), frozenset({GUNNER_LIST})),
+               INNER_LIST: LeveledList(INNER_LIST, 'LL_Gunner_Inner', frozenset({'X'}))},
         gear={'Leaf': frozenset({'Template'}), 'Leveled': frozenset({'Template'}), 'Template': frozenset({GUNNER_LIST, 'Outfit'}),
               'Outfit': frozenset({GUNNER_LIST, 'Armor'})})
 
@@ -280,18 +290,37 @@ def _gear_written(claim: Claim) -> dict[str, JsonRecord]:
     return made | {record[FORM_KEY]: record for record in written if isinstance(record, dict) and record.get(FORM_KEY) in claim.rewired}
 
 
-def test_a_wrapper_holds_the_list_a_faction_borrows_with_its_flags_and_carries_the_factions_keyword() -> None:
+COPIED_LISTS = ('FPJ_Raiders_LL_Gunner', 'FPJ_Raiders_LL_Gunner_Inner')
+
+
+def test_a_copy_of_a_borrowed_list_carries_the_factions_keyword_and_holds_the_copies_of_the_lists_in_it() -> None:
     assert _gear_written(BORROWING)['FPJ_Raiders_LL_Gunner'] == {
         FORM_KEY: patch_form_key('FPJ_Raiders_LL_Gunner'), EDITOR_ID: 'FPJ_Raiders_LL_Gunner', FLAGS: ['CalculateForEachItemInCount'],
-        ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: GUNNER_LIST, COUNT: 1}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: RAIDER_KEYWORD, CHANCE: ALWAYS}]}
+        ENTRIES: [{ENTRY: {REFERENCE: patch_form_key('FPJ_Raiders_LL_Gunner_Inner')}}],
+        FILTER_KEYWORDS: [{FILTER_KEYWORD: RAIDER_KEYWORD, CHANCE: ALWAYS}]}
 
 
-def test_a_factions_gear_names_its_wrappers_and_its_copies_of_shared_records_and_is_otherwise_the_winning_copy() -> None:
-    wrapper, leveled, template, outfit = (patch_form_key(f'FPJ_Raiders_{name}') for name in ('LL_Gunner', 'Leveled', 'Template', 'Outfit'))
+def test_a_copy_of_a_list_in_a_borrowed_list_drops_the_other_factions_keywords_and_keeps_the_rest() -> None:
+    assert _gear_written(BORROWING)['FPJ_Raiders_LL_Gunner_Inner'] == {
+        FORM_KEY: patch_form_key('FPJ_Raiders_LL_Gunner_Inner'), EDITOR_ID: 'FPJ_Raiders_LL_Gunner_Inner', ENTRIES: [{ENTRY: {REFERENCE: 'X'}}],
+        FILTER_KEYWORDS: [{FILTER_KEYWORD: HEAVY_KEYWORD, CHANCE: ALWAYS}]}
 
-    assert {key: body for key, body in _gear_written(BORROWING).items() if key != 'FPJ_Raiders_LL_Gunner'} == {
+
+def test_a_factions_gear_names_its_copies_and_is_otherwise_the_winning_copy() -> None:
+    copy, leveled, template, outfit = (patch_form_key(f'FPJ_Raiders_{name}') for name in ('LL_Gunner', 'Leveled', 'Template', 'Outfit'))
+
+    assert {key: body for key, body in _gear_written(BORROWING).items() if key not in COPIED_LISTS} == {
         'Leaf': {FORM_KEY: 'Leaf', TEMPLATE_FLAGS: 'Inventory', DEFAULT_TEMPLATE: 'Template', TRAIT_TEMPLATES: {INVENTORY_TEMPLATE: template}},
         'FPJ_Raiders_Leveled': {FORM_KEY: leveled, EDITOR_ID: 'FPJ_Raiders_Leveled', ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: template}}]},
         'FPJ_Raiders_Template': {
-            FORM_KEY: template, EDITOR_ID: 'FPJ_Raiders_Template', ITEMS: [{ITEM: {ITEM: wrapper, COUNT: 2}}], DEFAULT_OUTFIT: outfit},
-        'FPJ_Raiders_Outfit': {FORM_KEY: outfit, EDITOR_ID: 'FPJ_Raiders_Outfit', ITEMS: [wrapper, 'Armor']}}
+            FORM_KEY: template, EDITOR_ID: 'FPJ_Raiders_Template', ITEMS: [{ITEM: {ITEM: copy, COUNT: 2}}], DEFAULT_OUTFIT: outfit},
+        'FPJ_Raiders_Outfit': {FORM_KEY: outfit, EDITOR_ID: 'FPJ_Raiders_Outfit', ITEMS: [copy, 'Armor']}}
+
+
+def test_a_factions_own_list_that_holds_a_list_it_copies_names_the_copy_and_carries_the_factions_keyword() -> None:
+    claim = replace(
+        BORROWING, lists=frozenset({OWN_LIST}), borrowed=frozenset(), rewired=frozenset({OWN_LIST}), shared=frozenset())
+
+    assert _gear_written(claim)[OWN_LIST] == {
+        FORM_KEY: OWN_LIST, ENTRIES: [{ENTRY: {REFERENCE: patch_form_key('FPJ_Raiders_LL_Gunner')}}],
+        FILTER_KEYWORDS: [{FILTER_KEYWORD: RAIDER_KEYWORD, CHANCE: ALWAYS}]}

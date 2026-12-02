@@ -1,6 +1,8 @@
+from dataclasses import replace
+
 import pytest
 
-from claims import DEFAULT_TIER, Claims, claim, holds
+from claims import DEFAULT_TIER, Claim, Claims, claim, holds
 from world import LVLN, Config, Faction, Item, LeveledList, Paintjob, Record, World
 
 ITEM = 'I'
@@ -124,6 +126,44 @@ def test_the_gear_that_another_factions_npc_or_one_of_no_faction_uses_too_is_sha
     assert _rewired(claims) == {'Gunners': ({'Gunner', 'Template', 'Outfit', 'Hat'}, {'Template', 'Outfit', 'Hat'})}
 
 
+def _list_claims(
+        held: dict[str, set[str]], gear: dict[str, frozenset[str]], keywords: dict[str, frozenset[str]] | None = None,
+        config: Config = CONFIG) -> Claim:
+    """The gunners' claim, in a world where each list spawns an item named for it, and those of the lists it holds, each with "Red"."""
+    def spawned(name: str) -> frozenset[str]:
+        return frozenset({name}).union(*(spawned(inner) for inner in held[name]))
+
+    world = World(
+        {'Red': _paintjob('Red')}, {name: Item(name, name, frozenset(), frozenset(), frozenset()) for name in held}, {}, {},
+        {name: LeveledList(name, name, spawned(name), frozenset(held[name]), (keywords or {}).get(name, frozenset())) for name in held},
+        {'Gunner': frozenset({'GunnerFaction'})} if gear else {}, gear)
+    [gunners] = [each for each in claim(world, dict.fromkeys(held, frozenset({'Red'})), config).tagged if each.faction.name == 'Gunners']
+    return gunners
+
+
+def test_a_faction_copies_a_list_it_borrows_and_each_list_in_it_on_the_way_to_another_factions_list() -> None:
+    gunners = _list_claims(
+        {'LL_Raider_Guns': {'LL_Mid', 'LL_Plain'}, 'LL_Mid': {'LL_Raider_Pistols'}, 'LL_Raider_Pistols': set(), 'LL_Plain': set()},
+        {'Gunner': frozenset({'LL_Raider_Guns'})})
+
+    assert gunners.copied == {'LL_Raider_Guns', 'LL_Mid', 'LL_Raider_Pistols'}
+
+
+def test_a_factions_own_list_that_holds_another_factions_list_names_its_copy_of_it() -> None:
+    gunners = _list_claims({'LL_Gunner_Armor': {'LL_Mid'}, 'LL_Mid': {'LL_Raider_Legs'}, 'LL_Raider_Legs': set()}, {})
+
+    assert (gunners.copied, gunners.rewired, gunners.borrowed) == ({'LL_Mid', 'LL_Raider_Legs'}, {'LL_Gunner_Armor'}, frozenset())
+
+
+def test_a_faction_copies_a_list_that_carries_another_factions_keyword_in_the_load_order_and_names_that_keyword_a_rival() -> None:
+    config = replace(CONFIG, factions=(replace(RAIDERS, keyword='if_tmp_Raider_Restricted'), GUNNERS))
+    gunners = _list_claims(
+        {'LL_Raider_Guns': {'LL_Plain'}, 'LL_Plain': set()}, {'Gunner': frozenset({'LL_Raider_Guns'})},
+        {'LL_Plain': frozenset({'if_tmp_Raider_Restricted'})}, config)
+
+    assert (gunners.copied, gunners.rivals) == ({'LL_Raider_Guns', 'LL_Plain'}, {'if_tmp_Raider_Restricted'})
+
+
 def test_a_leveled_npc_on_the_way_is_shared_though_only_the_faction_uses_it() -> None:
     claims = _borrowing(
         {'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'Leveled'}), 'Leveled': frozenset({'LL_Raider_Guns'})},
@@ -132,7 +172,7 @@ def test_a_leveled_npc_on_the_way_is_shared_though_only_the_faction_uses_it() ->
     assert _rewired(claims) == {'Gunners': ({'Gunner', 'Leveled'}, {'Leveled'})}
 
 
-def test_a_record_on_the_way_that_names_no_wrapper_or_copy_is_not_rewired() -> None:
+def test_a_record_on_the_way_that_names_no_copy_is_not_rewired() -> None:
     claims = _borrowing(
         {'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'Template'}), 'Template': frozenset({'LL_Raider_Guns'})})
 

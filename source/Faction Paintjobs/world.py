@@ -61,6 +61,8 @@ RECORD_FLAGS = 'MajorRecordFlagsRaw'
 ENTRIES = 'Entries'
 ENTRY = 'Data'
 REFERENCE = 'Reference'
+FILTER_KEYWORDS = 'FilterKeywordChances'
+FILTER_KEYWORD = 'FilterKeyword'
 FACTIONS = 'Factions'
 FACTION = 'Faction'
 RANK = 'Rank'
@@ -151,10 +153,13 @@ class Item:
 
 @dataclass(frozen=True)
 class LeveledList:
-    """A leveled list, and the items it can spawn, through the lists it holds too."""
+    """A leveled list: the items it can spawn, through the lists it holds too, the lists it holds that can spawn one, and the EditorIDs
+    of its filter keywords."""
     form_key: str
     editor_id: str
     items: frozenset[str]
+    held: frozenset[str] = frozenset()
+    keywords: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -257,11 +262,11 @@ def resolve(records: Iterable[Record], placed: frozenset[str], load_order: Seque
         raise ValueError(f'The load order has no game factions {missing}.')
     npcs = of_type.get(NPC, [])
     return World(
-        paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key, _lists(of_type.get(LVLI, []), items.keys()),
+        paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key, _lists(by_key, of_type.get(LVLI, []), items.keys()),
         _npc_factions(by_key, npcs), {record.form_key: _gear(record) for record in npcs + of_type.get(LVLN, []) + of_type.get(OTFT, [])})
 
 
-def _lists(lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, LeveledList]:
+def _lists(records: Mapping[str, Record], lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, LeveledList]:
     entries = {record.form_key: set(_entries(record.body)) for record in lists}
     reached: dict[str, frozenset[str]] = {}
 
@@ -272,7 +277,17 @@ def _lists(lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, Levele
             reached[form_key] = frozenset(held & items).union(*(reach(nested) for nested in held & entries.keys()))
         return reached[form_key]
 
-    return {record.form_key: LeveledList(record.form_key, record.editor_id, reach(record.form_key)) for record in lists if reach(record.form_key)}
+    spawning = {record.form_key for record in lists if reach(record.form_key)}
+    return {
+        record.form_key: LeveledList(
+            record.form_key, record.editor_id, reach(record.form_key), frozenset(entries[record.form_key] & spawning),
+            _keyword_ids(records, record.body))
+        for record in lists if record.form_key in spawning}
+
+
+def _keyword_ids(records: Mapping[str, Record], body: JsonRecord) -> frozenset[str]:
+    return frozenset(
+        records[chance[FILTER_KEYWORD]].editor_id for chance in body.get(FILTER_KEYWORDS, []) if chance.get(FILTER_KEYWORD) in records)
 
 
 def _npc_factions(records: Mapping[str, Record], npcs: Sequence[Record]) -> dict[str, frozenset[str]]:

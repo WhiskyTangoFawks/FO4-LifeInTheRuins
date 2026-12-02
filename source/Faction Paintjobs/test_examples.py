@@ -11,8 +11,6 @@ from medit import JsonRecord
 from claims import Claims, claim
 from patch import (
     EDITOR_ID,
-    FILTER_KEYWORD,
-    FILTER_KEYWORDS,
     FORM_KEY,
     PARENT_TEMPLATE,
     records,
@@ -23,6 +21,11 @@ from world import (
     ATTACH_POINT,
     COLOR_REMAP,
     CONFIG,
+    EDITOR_ID_PREFIX,
+    ENTRIES,
+    ENTRY,
+    FILTER_KEYWORD,
+    FILTER_KEYWORDS,
     FUNCTION_TYPE,
     INCLUDED_MOD,
     INCLUDES,
@@ -30,6 +33,7 @@ from world import (
     ITEM,
     ITEMS,
     KEYWORDS,
+    LVLI,
     LVLN,
     MATERIAL_SWAPS,
     NPC,
@@ -40,6 +44,7 @@ from world import (
     PROPERTIES,
     PROPERTY,
     RECORD,
+    REFERENCE,
     REMOVE,
     REPLACEMENT_MATERIAL,
     SUBSTITUTIONS,
@@ -240,17 +245,40 @@ def test_no_item_gets_two_paintjobs_that_leave_it_looking_the_same(world: World,
     assert repeated == {}
 
 
-def test_a_disciple_in_raider_gear_takes_it_through_a_list_carrying_the_disciples_keyword_whose_items_take_disciples_paintjobs(
+def test_a_disciple_in_raider_gear_takes_it_through_a_copy_carrying_the_disciples_keyword_whose_items_take_disciples_paintjobs(
         world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
     made = {record.document[EDITOR_ID]: record.document for record in written if isinstance(record, medit.NewRecord)}
     overrides = {world.records[record[FORM_KEY]].editor_id: record for record in written if isinstance(record, dict)}
-    template, wrapper = made['FPJ_Disciples_EncRaider01Template'], made['FPJ_Disciples_LLI_Raider_Weapons']
-    keyword = wrapper[FILTER_KEYWORDS][0][FILTER_KEYWORD]
+    template, copy = made['FPJ_Disciples_EncRaider01Template'], made['FPJ_Disciples_LLI_Raider_Weapons']
+    [keyword] = [key for key, record in world.records.items() if record.editor_id == 'DLC04_if_tmp_Disciples_Restricted']
 
     assert (
-        overrides['DLC04_EncRaider07Disciple'][TRAIT_TEMPLATES][INVENTORY_TEMPLATE], wrapper[FORM_KEY] in {entry[ITEM][ITEM] for entry in template[ITEMS]},
-        world.records[keyword].editor_id, any(keyword in each.get(KEYWORDS, []) for each in overrides['Spadey_Weap_PipeCarbine'][OBJECT_TEMPLATES]),
-    ) == (template[FORM_KEY], True, 'DLC04_if_tmp_Disciples_Restricted', True)
+        overrides['DLC04_EncRaider07Disciple'][TRAIT_TEMPLATES][INVENTORY_TEMPLATE], copy[FORM_KEY] in {entry[ITEM][ITEM] for entry in template[ITEMS]},
+        keyword in {chance[FILTER_KEYWORD] for chance in copy[FILTER_KEYWORDS]},
+        any(keyword in each.get(KEYWORDS, []) for each in overrides['Spadey_Weap_PipeCarbine'][OBJECT_TEMPLATES]),
+    ) == (template[FORM_KEY], True, True, True)
+
+
+def test_no_list_spawns_an_item_through_two_factions_keywords(
+        world: World, config: Config, written: list[JsonRecord | medit.NewRecord]) -> None:
+    lists = {key: record.body for key, record in world.records.items() if record.record_type == LVLI}
+    lists |= {record[FORM_KEY]: record for record in written if isinstance(record, dict) and record.get(FORM_KEY) in lists}
+    lists |= {record.document[FORM_KEY]: record.document for record in written if isinstance(record, medit.NewRecord) and record.record_type == LVLI}
+    editor_ids = {key: record.editor_id for key, record in world.records.items()} | {
+        record.document[FORM_KEY]: record.document[EDITOR_ID] for record in written if isinstance(record, medit.NewRecord)}
+    faction_keywords = {faction.keyword or f'{EDITOR_ID_PREFIX}if_tmp_{faction.name}_Restricted' for faction in config.factions}
+    found: dict[str, set[frozenset[str]]] = {}
+
+    def paths(key: str, above: frozenset[str]) -> set[frozenset[str]]:
+        """The faction keywords on each path from the list to an item."""
+        if key not in found and key not in above:
+            here = frozenset(editor_ids[chance[FILTER_KEYWORD]] for chance in lists[key].get(FILTER_KEYWORDS, [])) & faction_keywords
+            inner = [entry.get(ENTRY, {}).get(REFERENCE, '') for entry in lists[key].get(ENTRIES, [])]
+            found[key] = {here | below for held in inner if held in lists for below in paths(held, above | {key})} | {here}
+        return found.get(key, set())
+
+    assert faction_keywords <= set(editor_ids.values())
+    assert {editor_ids[key] for key in lists for path in paths(key, frozenset()) if len(path) > 1} == set()
 
 
 def _differences(winning: object, patched: object) -> Iterator[object]:

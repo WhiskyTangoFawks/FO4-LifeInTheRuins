@@ -11,7 +11,7 @@ One table drives the build: for each item, the paintjobs it gets. Each stage bui
 3. Choose: for each item, one slot per material and one paintjob per visible result. This is the table. (3, 6)
 4. Key: one keyword per group of paintjobs that go to the same items. (4, 5)
 5. Classify: each paintjob's tier or factions. (9)
-6. Distribute: templates and mod collections on items, faction keywords on leveled lists, faction wrappers, and power armor sets. (7, 8)
+6. Distribute: templates and mod collections on items, faction keywords on leveled lists, faction copies of borrowed lists, and power armor sets. (7, 8)
 7. Write: the overrides and the new records. (10)
 
 Stages 2 to 5 compute tables and write nothing. Stages 6 and 7 turn the tables into records.
@@ -69,9 +69,9 @@ A paintjob's target keywords must all be on an item, so one keyword cannot reach
 
 ### Faction membership
 
-A leveled list named for unique items belongs to the epic tier. Another list belongs to the first faction whose words its name holds. The patch adds the epic or faction keyword to a list only where the list spawns an item with one of that tier's or faction's paintjobs. Power armor furniture belongs to a faction by its name, or its set list's name. A list that belongs to no faction stays default.
+A leveled list named for unique items belongs to the epic tier. Another list belongs to the first faction whose words its name holds. The patch adds the epic or faction keyword to a list only where the list spawns an item with one of that tier's or faction's paintjobs. A list of a tier or faction that holds another's list holds its own copy of it, as an NPC's borrowed list is copied below. Power armor furniture belongs to a faction by its name, or its set list's name. A list that belongs to no faction stays default.
 
-A faction's NPCs are those in its game factions, which the configuration lists. An NPC in the game factions of several belongs to the first. When a faction's NPC takes gear from a list that belongs to another faction, as the Nuka-World gangs take raider lists, the patch makes a wrapper: a new list that holds the borrowed list and carries the NPC's faction's keyword. The patch makes a wrapper only where the borrowed list spawns an item with one of the faction's paintjobs, and the faction's paintjobs then go to the items it spawns. The record that names the borrowed list, an outfit or the NPC, then names the wrapper. Each faction has its own wrapper. An outfit or NPC that other NPCs share gets a copy per faction.
+A faction's NPCs are those in its game factions, which the configuration lists. An NPC in the game factions of several belongs to the first. When a faction's NPC takes gear from a list that belongs to another faction, as the Nuka-World gangs take raider lists, the patch gives the NPC's faction a copy of the borrowed list that carries its keyword. Each list in the borrowed list that carries another faction's keyword, or holds one that does, gets a copy too, without that keyword. The patch copies a list only where it spawns an item with one of the faction's paintjobs, and the faction's paintjobs then go to the items it spawns. The record that names the borrowed list, an outfit or the NPC, then names the copy. An outfit or NPC that other NPCs share gets a copy per faction.
 
 ### Power armor (8)
 
@@ -100,3 +100,7 @@ Seen in game with the old script
 - A child template's include on a slot takes the place of its parent's.
 - A set list's keyword reaches the pieces in it.
 - A spawned item holds the paintjob the game picked, not the mod collection.
+
+Read from vanilla's records
+
+- An item takes the filter keywords of every list it spawns through. One keyword picks its base template, another a child of that template.

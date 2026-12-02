@@ -13,7 +13,7 @@ Each module owns stages of the framework in `algorithm.md`.
 | `world.py` | Read | The world: paintjobs, items, leveled lists, NPCs, outfits, power armor furniture, and the configuration | All reads of the load order. What a paintjob and an item are. Each item's slots, keywords and materials. The patch's FormKeys. `config.toml`. |
 | `table.py` | Match, Choose | For each item, its paintjobs per slot | Fit, slots, the "no paint" each slot needs, and choosing by effect. |
 | `claims.py` | Classify | Each paintjob's tier or factions, each leveled list's and furniture's faction, and the lists each faction's NPCs borrow | Faction membership and tiers. |
-| `patch.py` | Key, Distribute, Write | The patch's records | Keywords, templates, mod collections, faction wrappers and power armor sets. Its entry point writes the plugin and logs the craft-only paintjobs. |
+| `patch.py` | Key, Distribute, Write | The patch's records | Keywords, templates, mod collections, faction copies of borrowed lists and power armor sets. Its entry point writes the plugin and logs the craft-only paintjobs. |
 
 ## Rules between modules
 
