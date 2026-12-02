@@ -1,0 +1,151 @@
+"""The examples in spec/algorithm.md, on the live load order. They need Modbench serving."""
+import json
+from collections import Counter
+from typing import NamedTuple
+
+import pytest
+
+from table import Table, effect, fits_by_author, table
+from world import (
+    COLOR_REMAP,
+    CONFIG,
+    MATERIAL_SWAPS,
+    ORIGINAL_MATERIAL,
+    PROPERTIES,
+    PROPERTY,
+    RECORD,
+    REPLACEMENT_MATERIAL,
+    SUBSTITUTIONS,
+    Config,
+    Item,
+    Material,
+    Paintjob,
+    World,
+    read,
+)
+
+ART_OF_WAR = 'ArtOfWar.esp'
+GUNMETAL = 'GunmetalWeaponSkins.esp'
+
+
+class Given(NamedTuple):
+    editor_id: str
+    plugin: str
+    by_author: bool
+
+
+@pytest.fixture(scope='module')
+def world() -> World:
+    return read(Config.load(CONFIG))
+
+
+@pytest.fixture(scope='module')
+def chosen(world: World) -> Table:
+    return table(world)
+
+
+def _item(world: World, editor_id: str) -> Item:
+    [item] = [item for item in world.items.values() if item.editor_id == editor_id]
+    return item
+
+
+def _paintjob(world: World, editor_id: str) -> Paintjob:
+    [paintjob] = [paintjob for paintjob in world.paintjobs.values() if paintjob.editor_id == editor_id]
+    return paintjob
+
+
+def _given(world: World, chosen: Table, editor_id: str) -> list[Given]:
+    item = _item(world, editor_id)
+    paintjobs = [world.paintjobs[key] for key in chosen.get(item.form_key, frozenset())]
+    return [Given(paintjob.editor_id, paintjob.form_key.partition(':')[2], fits_by_author(paintjob, item)) for paintjob in paintjobs]
+
+
+def test_laser_musket(world: World, chosen: Table) -> None:
+    given = _given(world, chosen, 'LaserMusket')
+
+    assert Counter((paintjob.plugin, paintjob.by_author) for paintjob in given) == {
+        (ART_OF_WAR, True): 22, (ART_OF_WAR, False): 8, ('ccBGSFO4110-WS_Enclave.esl', True): 1, ('Fallout4.esm', True): 1,
+        ('AmericaRising2.esm', False): 1}
+    assert {'ccBGSFO4110_mod_Material_Paint_Enclave', 'AR_mod_paintjob_LaserGun_Enclave'} <= {paintjob.editor_id for paintjob in given}
+    assert _paintjob(world, 'Weapon_Material_Default').is_no_paint
+
+
+def test_lever_action_rifle(world: World, chosen: Table) -> None:
+    given = _given(world, chosen, 'DLC03_LeverGun')
+
+    assert (len(given), {paintjob.plugin for paintjob in given}, all(paintjob.by_author for paintjob in given)) == (
+        6, {'LeverActionWoodFinish.esp'}, True)
+    assert _paintjob(world, 'WoodFinish_mod_LeverGun_Finish_Mahogany').is_no_paint
+
+
+def test_combat_rifle(world: World, chosen: Table) -> None:
+    tenmm = {key for key in world.paintjobs if key.endswith(GUNMETAL) and '10mm' in world.paintjobs[key].editor_id}
+
+    assert tenmm
+    assert not tenmm & chosen[_item(world, 'CombatRifle').form_key]
+
+
+def test_hunting_rifle_offers_one_of_two_designs_that_swap_the_same(world: World, chosen: Table) -> None:
+    given = {paintjob.editor_id for paintjob in _given(world, chosen, 'HuntingRifle')}
+
+    assert len(given & {'Del20_mod_Material_BAR', 'Del20_mod_Material_Bravo'}) == 1
+
+
+def test_hunting_rifle_drops_a_paintjob_another_does_more_than(world: World, chosen: Table) -> None:
+    rifle = _item(world, 'HuntingRifle')
+    og = _paintjob(world, 'GUNMETAL_mod_CombatGun_Material_OG')
+
+    assert og.form_key not in chosen[rifle.form_key]
+    assert any(
+        effect(world.paintjobs[key], rifle).replacements > effect(og, rifle).replacements and world.paintjobs[key].slot == og.slot
+        for key in chosen[rifle.form_key])
+
+
+def test_marine_armor_left_arm(world: World, chosen: Table) -> None:
+    given = _given(world, chosen, 'DLC03_Armor_Marine_ArmLeft')
+
+    assert (len(given), {paintjob.plugin for paintjob in given}) == (20, {'CCV-MarineCombatArmor.esp'})
+
+
+def test_gamma_laser(world: World, chosen: Table) -> None:
+    laser = _item(world, '0H_GammaLaser')
+    by_author = [paintjob for paintjob in world.paintjobs.values() if fits_by_author(paintjob, laser)]
+
+    assert (laser.materials, len(chosen[laser.form_key]), len(by_author)) == (frozenset(), 24, 24)
+
+
+def test_t60_torso_gets_each_dc_guard_design_once(world: World, chosen: Table) -> None:
+    torso = _item(world, 'Armor_Power_T60_Torso')
+    designs = Counter(
+        world.paintjobs[key].editor_id.rsplit('_', 1)[1] for key in chosen[torso.form_key] if key.endswith('DCGuard_Overhaul.esp'))
+
+    assert designs and set(designs.values()) == {1}
+
+
+class Look(NamedTuple):
+    """How a paintjob leaves an item: each material it replaces, its other properties, and the slot it clears when it changes nothing."""
+    replaced: frozenset[tuple[Material, str, float | None]]
+    others: frozenset[str]
+    clears: str | None
+
+
+def _look(world: World, item: Item, form_key: str) -> Look:
+    properties = world.records[form_key].body.get(PROPERTIES, [])
+    swap_keys = [prop.get(RECORD) for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS]
+    substitutions = [
+        substitution for key in swap_keys if key in world.records for substitution in world.records[key].body.get(SUBSTITUTIONS, [])]
+    replaced = {
+        (Material.of_path(original), substitution.get(REPLACEMENT_MATERIAL, '').lower().replace('/', '\\'), substitution.get(COLOR_REMAP))
+        for substitution in substitutions if (original := substitution.get(ORIGINAL_MATERIAL))}
+    if item.materials:
+        replaced = {(material, replacement, remap) for material, replacement, remap in replaced if material in item.materials}
+    others = frozenset(json.dumps(prop, sort_keys=True) for prop in properties if prop.get(PROPERTY) != MATERIAL_SWAPS)
+    return Look(frozenset(replaced), others, None if replaced or others else world.paintjobs[form_key].slot)
+
+
+def test_no_item_gets_two_paintjobs_that_leave_it_looking_the_same(world: World, chosen: Table) -> None:
+    repeated = {
+        world.items[item].editor_id: count for item, paintjobs in chosen.items()
+        if (count := len(paintjobs) - len({_look(world, world.items[item], key) for key in paintjobs}))}
+
+    assert repeated == {}

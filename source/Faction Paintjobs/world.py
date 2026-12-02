@@ -1,0 +1,321 @@
+"""The load order without the patch, as the paintjobs and items the patcher works on."""
+import json
+import re
+import struct
+import tomllib
+import zlib
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from itertools import batched
+from pathlib import Path
+
+import medit
+from medit import JsonRecord
+
+PLUGIN = 'Faction Paintjobs.esp'
+CONFIG = Path(__file__).with_name('config.toml')
+
+OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD = 'omod', 'mswp', 'weap', 'armo', 'arma', 'cobj', 'kywd'
+PROPERTIES = 'Properties'
+PROPERTY = 'Property'
+RECORD = 'Record'
+MATERIAL_SWAPS = 'MaterialSwaps'
+COLOR_REMAP = 'ColorRemappingIndex'
+KEYWORDS = 'Keywords'
+ATTACH_POINT = 'AttachPoint'
+ATTACH_PARENT_SLOTS = 'AttachParentSlots'
+TARGET_KEYWORDS = 'TargetOmodKeywords'
+CREATED_OBJECT = 'CreatedObject'
+INCLUDES = 'Includes'
+INCLUDED_MOD = 'Mod'
+ARMOR_ADDON = 'ArmorAddon'
+ARMATURES = 'Armatures'
+MODEL = 'Model'
+MODEL_DATA = 'Data'
+FUNCTION_TYPE = 'FunctionType'
+ADD = 'Add'
+VALUE = 'Value'
+DEFAULT = 'Default'
+TEMPLATE = 'Template'
+FLAGS = 'Flags'
+SUBSTITUTIONS = 'Substitutions'
+ORIGINAL_MATERIAL = 'OriginalMaterial'
+REPLACEMENT_MATERIAL = 'ReplacementMaterial'
+MODEL_FILE = 'File'
+RECORD_FLAGS = 'MajorRecordFlagsRaw'
+MOD_COLLECTION = 0x80
+NON_PLAYABLE_ARMOR = 0x4
+NOT_PLAYABLE_WEAPON = 'NotPlayable'
+MATERIAL_EXTENSIONS = (b'bgsm', b'bgem')
+MODEL_DATA_VERSION = 4
+BATCH = 500
+
+# The reference fields by which a record places an item in the game or crafts it.
+PLACING = re.compile(
+    r'^(Entries\[\d+\]\.Data\.Reference|Base|CreatedObject|VirtualMachineAdapter\..*Object)$'
+    r'|Items\[\d+\](\.Item\.Item)?$|CreateReferenceToObject\.Object$')
+
+_MODEL_HEADER = struct.Struct('<5I')
+_MODEL_ENTRY = struct.Struct('<I4sI')
+
+
+def _archive_hash(text: str) -> int:
+    """The CRC32 the game's archives and model data hash a path with: no initial or final inversion."""
+    return zlib.crc32(text.encode(), 0xFFFFFFFF) ^ 0xFFFFFFFF
+
+
+@dataclass(frozen=True)
+class Material:
+    """A material file by its folder and name, ignoring case and extension, as model data holds it."""
+    folder: int
+    name: int
+
+    @classmethod
+    def of_path(cls, path: str) -> 'Material':
+        normal = path.replace('/', '\\').lower().lstrip('\\')
+        if not normal.startswith('materials\\'):
+            normal = 'materials\\' + normal
+        folder, _, file = normal.rpartition('\\')
+        return cls(_archive_hash(folder), _archive_hash(file.rsplit('.', 1)[0]))
+
+
+@dataclass(frozen=True)
+class Swap:
+    original: Material
+    replacement: str
+    remap: float | None
+
+
+@dataclass(frozen=True)
+class Paintjob:
+    form_key: str
+    editor_id: str
+    slot: str
+    target_keywords: frozenset[str]
+    swaps: frozenset[Swap]
+    remap: frozenset[float]
+    other_effects: frozenset[str]
+    load_rank: int
+
+    @property
+    def is_no_paint(self) -> bool:
+        return not (self.swaps or self.remap or self.other_effects)
+
+    @property
+    def order(self) -> tuple[int, str]:
+        """Earliest loading first."""
+        return self.load_rank, self.form_key
+
+
+@dataclass(frozen=True)
+class Item:
+    form_key: str
+    editor_id: str
+    slots: frozenset[str]
+    keywords: frozenset[str]
+    materials: frozenset[Material]
+
+
+@dataclass(frozen=True)
+class Config:
+    combat_stats: frozenset[str]
+    body_slots: frozenset[str]
+
+    @classmethod
+    def load(cls, path: Path) -> 'Config':
+        with path.open('rb') as file:
+            data = tomllib.load(file)
+        return cls(frozenset(_strings(path, data, 'combat_stats')), frozenset(_strings(path, data, 'body_slots')))
+
+
+def _strings(path: Path, data: dict[str, object], key: str) -> list[str]:
+    value = data[key]
+    if not isinstance(value, list) or not all(isinstance(entry, str) for entry in value):
+        raise ValueError(f'{path}: {key} must be a list of strings.')
+    return value
+
+
+@dataclass(frozen=True)
+class Record:
+    """The winning copy of a record, without the patch."""
+    form_key: str
+    record_type: str
+    editor_id: str
+    body: JsonRecord
+
+
+@dataclass(frozen=True)
+class World:
+    paintjobs: Mapping[str, Paintjob]
+    items: Mapping[str, Item]
+    recipes: Mapping[str, tuple[str, ...]]
+    records: Mapping[str, Record]
+
+
+def resolve(records: Iterable[Record], placed: frozenset[str], load_order: Sequence[str], config: Config) -> World:
+    """The world, from the winning records, the FormKeys something places or crafts, and the plugins in load order."""
+    by_key = {record.form_key: record for record in records}
+    of_type: dict[str, list[Record]] = {}
+    for record in by_key.values():
+        of_type.setdefault(record.record_type, []).append(record)
+    reader = _Reader(by_key, config, {plugin.lower(): rank for rank, plugin in enumerate(load_order)})
+    recipes: dict[str, list[str]] = {}
+    for recipe in of_type.get(COBJ, []):
+        created = recipe.body.get(CREATED_OBJECT)
+        if isinstance(created, str):
+            recipes.setdefault(created, []).append(recipe.form_key)
+    candidates = [paintjob for omod in of_type.get(OMOD, []) if omod.form_key in recipes and (paintjob := reader.paintjob(omod))]
+    paint_slots = {paintjob.slot for paintjob in candidates if not paintjob.is_no_paint}
+    paintjobs = {paintjob.form_key: paintjob for paintjob in candidates if paintjob.slot in paint_slots}
+    items = {
+        record.form_key: reader.item(record)
+        for record in of_type.get(WEAP, []) + of_type.get(ARMO, [])
+        if record.form_key in placed and _is_playable_untemplated(record)}
+    return World(paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key)
+
+
+def _is_playable_untemplated(record: Record) -> bool:
+    body = record.body
+    if record.record_type == WEAP:
+        return not body.get(TEMPLATE) and NOT_PLAYABLE_WEAPON not in body.get(FLAGS, [])
+    return not body.get('TemplateArmor') and not int(body.get(RECORD_FLAGS, 0)) & NON_PLAYABLE_ARMOR
+
+
+class _Reader:
+    def __init__(self, records: Mapping[str, Record], config: Config, rank: Mapping[str, int]) -> None:
+        self._records = records
+        self._combat_stats = config.combat_stats
+        self._body_slots = frozenset(
+            record.form_key for record in records.values() if record.record_type == KYWD and record.editor_id in config.body_slots)
+        self._rank = rank
+
+    def paintjob(self, omod: Record) -> Paintjob | None:
+        body = omod.body
+        properties: list[JsonRecord] = body.get(PROPERTIES, [])
+        names = {prop.get(PROPERTY) for prop in properties}
+        if _is_collection(body) or body.get(MODEL, {}).get(MODEL_FILE) or names & self._combat_stats:
+            return None
+        other_effects = frozenset(
+            json.dumps({key: value for key, value in prop.items() if key != 'MutagenObjectType'}, sort_keys=True)
+            for prop in properties if prop.get(PROPERTY) not in (MATERIAL_SWAPS, COLOR_REMAP))
+        if not names & {MATERIAL_SWAPS, COLOR_REMAP} and other_effects:
+            return None
+        swaps = frozenset(swap for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS for swap in self._swaps(prop.get(RECORD)))
+        remap = frozenset(float(prop[VALUE]) for prop in properties if prop.get(PROPERTY) == COLOR_REMAP)
+        return Paintjob(
+            omod.form_key, omod.editor_id, body.get(ATTACH_POINT, ''), frozenset(body.get(TARGET_KEYWORDS, [])),
+            swaps, remap, other_effects, self._load_rank(omod.form_key))
+
+    def item(self, record: Record) -> Item:
+        body = record.body
+        templates: list[JsonRecord] = body.get('ObjectTemplates', [])
+        default = next((template for template in templates if template.get(DEFAULT)), templates[0] if templates else {})
+        slots = set(body.get(ATTACH_PARENT_SLOTS, []))
+        keywords = set(body.get(KEYWORDS, []))
+        for omod in self._omods(default):
+            slots.update(omod.body.get(ATTACH_PARENT_SLOTS, []))
+            keywords.update(
+                prop[RECORD] for prop in omod.body.get(PROPERTIES, [])
+                if prop.get(PROPERTY) == KEYWORDS and prop.get(FUNCTION_TYPE) == ADD and RECORD in prop)
+        armatures = [self._records[addon[ARMOR_ADDON]].body for addon in body.get(ARMATURES, []) if addon.get(ARMOR_ADDON) in self._records]
+        parts = [omod.body for template in templates for omod in self._omods(template) if omod.body.get(ATTACH_POINT) in self._body_slots]
+        materials = frozenset(material for model in [body, *armatures, *parts] for material in _model_materials(model))
+        return Item(record.form_key, record.editor_id, frozenset(slots), frozenset(keywords), materials)
+
+    def _swaps(self, form_key: object) -> Iterator[Swap]:
+        swap = self._records.get(form_key) if isinstance(form_key, str) else None
+        for substitution in swap.body.get(SUBSTITUTIONS, []) if swap else []:
+            original = substitution.get(ORIGINAL_MATERIAL)
+            if original:
+                remap = substitution.get(COLOR_REMAP)
+                yield Swap(
+                    Material.of_path(original), substitution.get(REPLACEMENT_MATERIAL, '').replace('/', '\\').lower(),
+                    None if remap is None else float(remap))
+
+    def _omods(self, template: JsonRecord) -> Iterator[Record]:
+        for include in template.get(INCLUDES, []):
+            yield from self._expanded(include.get(INCLUDED_MOD), set())
+
+    def _expanded(self, form_key: str | None, seen: set[str]) -> Iterator[Record]:
+        omod = self._records.get(form_key) if form_key else None
+        if omod is None or omod.form_key in seen:
+            return
+        seen.add(omod.form_key)
+        if _is_collection(omod.body):
+            for include in omod.body.get(INCLUDES, []):
+                yield from self._expanded(include.get(INCLUDED_MOD), seen)
+        else:
+            yield omod
+
+    def _load_rank(self, form_key: str) -> int:
+        return self._rank.get(form_key.partition(':')[2].lower(), len(self._rank))
+
+
+def _is_collection(body: JsonRecord) -> bool:
+    return bool(int(body.get(RECORD_FLAGS, 0)) & MOD_COLLECTION or body.get(INCLUDES))
+
+
+def _model_materials(node: object) -> Iterator[Material]:
+    """The materials that each model in a record body names, read from its model data."""
+    if isinstance(node, dict):
+        data = node.get(MODEL_DATA)
+        if MODEL_FILE in node and isinstance(data, str):
+            yield from _data_materials(bytes.fromhex(data.removeprefix('0x')))
+        for value in node.values():
+            yield from _model_materials(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _model_materials(value)
+
+
+def _data_materials(data: bytes) -> Iterator[Material]:
+    if len(data) < _MODEL_HEADER.size:
+        return
+    version, _, _, _, materials = _MODEL_HEADER.unpack_from(data)
+    if version != MODEL_DATA_VERSION:
+        # Some models carry an older version whose layout is unknown. Their materials stay unread, and the item compares all swaps.
+        return
+    for name, extension, folder in _MODEL_ENTRY.iter_unpack(data[len(data) - materials * _MODEL_ENTRY.size:]):
+        if extension in MATERIAL_EXTENSIONS:
+            yield Material(folder, name)
+
+
+def _literal(text: str) -> str:
+    return "'" + text.replace("'", "''") + "'"
+
+
+def _listed(texts: Iterable[str]) -> str:
+    return ', '.join(_literal(text) for text in texts)
+
+
+_WITHOUT_PATCH = f'is_active AND plugin <> {_literal(PLUGIN)}'
+_WINNING = 'QUALIFY row_number() OVER (PARTITION BY form_key ORDER BY load_order_idx DESC) = 1'
+
+
+def read(config: Config) -> World:
+    """The world as the record index holds the load order, without the patch."""
+    return resolve(_winners((OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD)), _placed(), _load_order(), config)
+
+
+def _winners(record_types: Sequence[str]) -> Iterator[Record]:
+    where = f'{_WITHOUT_PATCH} AND record_type IN ({_listed(record_types)})'
+    form_keys = [row['form_key'] for row in medit.select(f'SELECT DISTINCT form_key FROM records WHERE {where}')]
+    for batch in batched(form_keys, BATCH):
+        rows = medit.select(
+            f'SELECT form_key, record_type, editor_id, body FROM records WHERE {where} AND form_key IN ({_listed(batch)}) {_WINNING}')
+        for row in rows:
+            yield Record(row['form_key'], row['record_type'], row['editor_id'] or '', json.loads(row['body']))
+
+
+def _placed() -> frozenset[str]:
+    rows = medit.select(
+        f'WITH winners AS (SELECT form_key, plugin FROM form_lookup WHERE {_WITHOUT_PATCH} {_WINNING}) '
+        'SELECT DISTINCT target_form_key, field_path FROM form_references JOIN winners '
+        'ON winners.form_key = source_form_key AND winners.plugin = source_plugin '
+        f'WHERE is_active AND record_type IN ({_listed(("lvli", "cont", "npc_", "otft", "refr", "qust", COBJ))})')
+    return frozenset(row['target_form_key'] for row in rows if PLACING.search(row['field_path']))
+
+
+def _load_order() -> list[str]:
+    rows = medit.select('SELECT plugin, min(load_order_idx) AS position FROM records WHERE is_active GROUP BY plugin ORDER BY position')
+    return [row['plugin'] for row in rows]

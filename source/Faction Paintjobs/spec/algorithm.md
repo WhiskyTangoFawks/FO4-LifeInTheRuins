@@ -33,7 +33,7 @@ Stages 2 to 5 compute tables and write nothing. Stages 6 and 7 turn the tables i
 
 ### Paintjobs and items
 
-A paintjob is an OMOD whose purpose is to change how an item looks once applied, by material swap or colour remap. An OMOD that also changes a combat stat is not a paintjob, and the patch leaves it alone. The configuration lists the combat stats, such as armor rating, resistances, health and damage. A set bonus is no combat stat. A recipe must make a paintjob. A "no paint" is an OMOD that changes nothing, which clears its slot.
+A paintjob is an OMOD that changes how an item looks only by material swap or colour remap. It attaches no model and changes no combat stat. A recipe makes it. The patch leaves every other OMOD alone. The configuration lists the combat stats, such as armor rating, resistances, health, damage and accuracy. A set bonus is no combat stat. A "no paint" is an OMOD on a paintjob's slot that changes nothing. It clears the slot.
 
 An item is a playable weapon or armor with no template, that something in the game places or crafts.
 
