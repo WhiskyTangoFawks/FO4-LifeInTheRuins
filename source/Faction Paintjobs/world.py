@@ -16,6 +16,7 @@ PLUGIN = 'Faction Paintjobs.esp'
 CONFIG = Path(__file__).with_name('config.toml')
 
 OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD = 'omod', 'mswp', 'weap', 'armo', 'arma', 'cobj', 'kywd'
+OBJECT_TYPE = 'MutagenObjectType'
 PROPERTIES = 'Properties'
 PROPERTY = 'Property'
 RECORD = 'Record'
@@ -34,6 +35,7 @@ MODEL = 'Model'
 MODEL_DATA = 'Data'
 FUNCTION_TYPE = 'FunctionType'
 ADD = 'Add'
+REMOVE = 'Remove'
 VALUE = 'Value'
 DEFAULT = 'Default'
 TEMPLATE = 'Template'
@@ -42,6 +44,7 @@ SUBSTITUTIONS = 'Substitutions'
 ORIGINAL_MATERIAL = 'OriginalMaterial'
 REPLACEMENT_MATERIAL = 'ReplacementMaterial'
 MODEL_FILE = 'File'
+ADDON_INDEX = 'AddonIndex'
 RECORD_FLAGS = 'MajorRecordFlagsRaw'
 MOD_COLLECTION = 0x80
 NON_PLAYABLE_ARMOR = 0x4
@@ -120,12 +123,13 @@ class Item:
 class Config:
     combat_stats: frozenset[str]
     body_slots: frozenset[str]
+    upgrade_slots: frozenset[str]
 
     @classmethod
     def load(cls, path: Path) -> 'Config':
         with path.open('rb') as file:
             data = tomllib.load(file)
-        return cls(frozenset(_strings(path, data, 'combat_stats')), frozenset(_strings(path, data, 'body_slots')))
+        return cls(*(frozenset(_strings(path, data, key)) for key in ('combat_stats', 'body_slots', 'upgrade_slots')))
 
 
 def _strings(path: Path, data: dict[str, object], key: str) -> list[str]:
@@ -185,22 +189,25 @@ class _Reader:
     def __init__(self, records: Mapping[str, Record], config: Config, rank: Mapping[str, int]) -> None:
         self._records = records
         self._combat_stats = config.combat_stats
-        self._body_slots = frozenset(
-            record.form_key for record in records.values() if record.record_type == KYWD and record.editor_id in config.body_slots)
+        keywords = [record for record in records.values() if record.record_type == KYWD]
+        self._body_slots = frozenset(record.form_key for record in keywords if record.editor_id in config.body_slots)
+        self._upgrade_slots = frozenset(record.form_key for record in keywords if record.editor_id in config.upgrade_slots)
         self._rank = rank
 
     def paintjob(self, omod: Record) -> Paintjob | None:
         body = omod.body
         properties: list[JsonRecord] = body.get(PROPERTIES, [])
         names = {prop.get(PROPERTY) for prop in properties}
-        if _is_collection(body) or body.get(MODEL, {}).get(MODEL_FILE) or names & self._combat_stats:
+        attaches_model = body.get(MODEL, {}).get(MODEL_FILE) or ADDON_INDEX in names
+        if _is_collection(body) or attaches_model or names & self._combat_stats or body.get(ATTACH_POINT) in self._upgrade_slots:
             return None
+        swapping = [prop for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS and prop.get(FUNCTION_TYPE) != REMOVE]
         other_effects = frozenset(
-            json.dumps({key: value for key, value in prop.items() if key != 'MutagenObjectType'}, sort_keys=True)
-            for prop in properties if prop.get(PROPERTY) not in (MATERIAL_SWAPS, COLOR_REMAP))
+            json.dumps({key: value for key, value in prop.items() if key != OBJECT_TYPE}, sort_keys=True)
+            for prop in properties if prop not in swapping and prop.get(PROPERTY) != COLOR_REMAP)
         if not names & {MATERIAL_SWAPS, COLOR_REMAP} and other_effects:
             return None
-        swaps = frozenset(swap for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS for swap in self._swaps(prop.get(RECORD)))
+        swaps = frozenset(swap for prop in swapping for swap in self._swaps(prop.get(RECORD)))
         remap = frozenset(float(prop[VALUE]) for prop in properties if prop.get(PROPERTY) == COLOR_REMAP)
         return Paintjob(
             omod.form_key, omod.editor_id, body.get(ATTACH_POINT, ''), frozenset(body.get(TARGET_KEYWORDS, [])),

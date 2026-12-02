@@ -2,6 +2,7 @@ from medit import JsonRecord
 
 from world import (
     ADD,
+    ADDON_INDEX,
     ARMA,
     ARMATURES,
     ARMO,
@@ -9,6 +10,7 @@ from world import (
     ATTACH_PARENT_SLOTS,
     ATTACH_POINT,
     COBJ,
+    COLOR_REMAP,
     CREATED_OBJECT,
     DEFAULT,
     FLAGS,
@@ -29,6 +31,7 @@ from world import (
     PROPERTY,
     RECORD,
     RECORD_FLAGS,
+    REMOVE,
     REPLACEMENT_MATERIAL,
     SUBSTITUTIONS,
     TARGET_KEYWORDS,
@@ -53,7 +56,10 @@ BIRCH = '00000F:LeverActionWoodFinish.esp'
 BIRCH_SWAP = '000003:LeverActionWoodFinish.esp'
 BODY_SLOT = '24A0D9:Fallout4.esm'
 STOCK = 'DLC03\\Weapons\\4570LeverAction\\4570LeverActionStock.BGSM'
-TEST_CONFIG = Config(combat_stats=frozenset({'AttackDamage'}), body_slots=frozenset({BODY_SLOT_NAME}))
+UPGRADE_SLOT_NAME = 'ap_lining'
+UPGRADE_SLOT = '000002:LeverActionWoodFinish.esp'
+TEST_CONFIG = Config(
+    combat_stats=frozenset({'AttackDamage'}), body_slots=frozenset({BODY_SLOT_NAME}), upgrade_slots=frozenset({UPGRADE_SLOT_NAME}))
 
 
 def _omod(form_key: str, slot: str, properties: list[JsonRecord], **fields: object) -> Record:
@@ -75,7 +81,7 @@ def _lever(**fields: object) -> Record:
 
 def _world(*records: Record, placed: frozenset[str] = frozenset({LEVER})) -> World:
     base = [
-        Record(BODY_SLOT, KYWD, BODY_SLOT_NAME, {}),
+        Record(BODY_SLOT, KYWD, BODY_SLOT_NAME, {}), Record(UPGRADE_SLOT, KYWD, UPGRADE_SLOT_NAME, {}),
         Record(BIRCH_SWAP, MSWP, 'WoodFinishBirch', {SUBSTITUTIONS: [{ORIGINAL_MATERIAL: STOCK, REPLACEMENT_MATERIAL: 'Lever_Wood/Birch.BGSM'}]}),
         _omod(BIRCH, FINISH_SLOT, [_swaps(BIRCH_SWAP)]), _recipe(BIRCH)]
     return resolve(base + list(records), placed, ['Fallout4.esm', 'DLCCoast.esm', 'LeverActionWoodFinish.esp'], TEST_CONFIG)
@@ -111,6 +117,23 @@ def test_an_omod_that_attaches_a_model_is_no_paintjob_though_it_swaps_materials(
     world = _world(_omod('X', FINISH_SLOT, [_swaps(BIRCH_SWAP)], Model={MODEL_FILE: 'receiver.nif'}), _recipe('X'))
 
     assert 'X' not in world.paintjobs
+
+
+def test_an_omod_that_switches_the_items_model_is_no_paintjob() -> None:
+    world = _world(_omod('X', FINISH_SLOT, [_swaps(BIRCH_SWAP), {PROPERTY: ADDON_INDEX, VALUE: 1}]), _recipe('X'))
+
+    assert 'X' not in world.paintjobs
+
+
+def test_an_omod_on_a_slot_that_holds_upgrades_is_no_paintjob() -> None:
+    assert 'X' not in _world(_omod('X', UPGRADE_SLOT, [_swaps(BIRCH_SWAP)]), _recipe('X')).paintjobs
+
+
+def test_a_swap_an_omod_removes_is_no_swap_it_makes() -> None:
+    removing = {PROPERTY: MATERIAL_SWAPS, FUNCTION_TYPE: REMOVE, RECORD: BIRCH_SWAP}
+    world = _world(_omod('X', FINISH_SLOT, [removing, {PROPERTY: COLOR_REMAP, VALUE: 0.5}]), _recipe('X'))
+
+    assert world.paintjobs['X'].swaps == frozenset()
 
 
 def test_an_omod_that_swaps_nothing_is_its_slots_no_paint() -> None:

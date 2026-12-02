@@ -3,19 +3,28 @@ import json
 from collections import Counter
 from typing import NamedTuple
 
+import medit
 import pytest
+from medit import JsonRecord
 
+from patch import FORM_KEY, records
 from table import Table, effect, fits_by_author, table
 from world import (
+    ATTACH_POINT,
     COLOR_REMAP,
     CONFIG,
+    FUNCTION_TYPE,
+    KEYWORDS,
     MATERIAL_SWAPS,
+    OMOD,
     ORIGINAL_MATERIAL,
     PROPERTIES,
     PROPERTY,
     RECORD,
+    REMOVE,
     REPLACEMENT_MATERIAL,
     SUBSTITUTIONS,
+    TARGET_KEYWORDS,
     Config,
     Item,
     Material,
@@ -42,6 +51,11 @@ def world() -> World:
 @pytest.fixture(scope='module')
 def chosen(world: World) -> Table:
     return table(world)
+
+
+@pytest.fixture(scope='module')
+def written(world: World, chosen: Table) -> list[JsonRecord | medit.NewRecord]:
+    return records(world, chosen)
 
 
 def _item(world: World, editor_id: str) -> Item:
@@ -78,6 +92,27 @@ def test_lever_action_rifle(world: World, chosen: Table) -> None:
     assert _paintjob(world, 'WoodFinish_mod_LeverGun_Finish_Mahogany').is_no_paint
 
 
+@pytest.mark.parametrize('editor_id', ['PipeGun', 'PipeBoltAction'])
+def test_pipe_guns_take_gunmetals_wood_and_metal_slots_each_with_a_no_paint(world: World, chosen: Table, editor_id: str) -> None:
+    given = [world.paintjobs[key] for key in chosen[_item(world, editor_id).form_key]]
+    slot_names = {world.records[paintjob.slot].editor_id for paintjob in given if paintjob.form_key.endswith(GUNMETAL)}
+    no_paints = Counter(world.records[paintjob.slot].editor_id for paintjob in given if paintjob.is_no_paint)
+
+    assert (slot_names, no_paints) == ({'HARVEST_ap_WoodMaterial', 'ap_WeaponMaterial'}, {'HARVEST_ap_WoodMaterial': 1, 'ap_WeaponMaterial': 1})
+
+
+def test_police_glasses_keep_one_of_clothing_color_varietys_two_slots_and_get_a_made_no_paint(
+        world: World, chosen: Table, written: list[JsonRecord | medit.NewRecord]) -> None:
+    glasses = _item(world, 'ClothesPoliceGlasses')
+    [slot] = {world.paintjobs[key].slot for key in chosen[glasses.form_key]}
+    [no_paint] = [
+        record.document for record in written
+        if isinstance(record, medit.NewRecord) and record.record_type == OMOD and record.document[ATTACH_POINT] == slot]
+    [override] = [record for record in written if isinstance(record, dict) and record.get(FORM_KEY) == glasses.form_key]
+
+    assert set(no_paint[TARGET_KEYWORDS]) <= set(override[KEYWORDS])
+
+
 def test_combat_rifle(world: World, chosen: Table) -> None:
     tenmm = {key for key in world.paintjobs if key.endswith(GUNMETAL) and '10mm' in world.paintjobs[key].editor_id}
 
@@ -102,9 +137,10 @@ def test_hunting_rifle_drops_a_paintjob_another_does_more_than(world: World, cho
 
 
 def test_marine_armor_left_arm(world: World, chosen: Table) -> None:
-    given = _given(world, chosen, 'DLC03_Armor_Marine_ArmLeft')
+    marine = _item(world, 'DLC03_Armor_Marine_ArmLeft')
+    painting = [world.paintjobs[key] for key in chosen[marine.form_key] if not world.paintjobs[key].is_no_paint]
 
-    assert (len(given), {paintjob.plugin for paintjob in given}) == (20, {'CCV-MarineCombatArmor.esp'})
+    assert Counter(paintjob.form_key.partition(':')[2] for paintjob in painting) == {'CCV-MarineCombatArmor.esp': 20}
 
 
 def test_gamma_laser(world: World, chosen: Table) -> None:
@@ -131,7 +167,8 @@ class Look(NamedTuple):
 
 def _look(world: World, item: Item, form_key: str) -> Look:
     properties = world.records[form_key].body.get(PROPERTIES, [])
-    swap_keys = [prop.get(RECORD) for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS]
+    swapping = [prop for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS and prop.get(FUNCTION_TYPE) != REMOVE]
+    swap_keys = [prop.get(RECORD) for prop in swapping]
     substitutions = [
         substitution for key in swap_keys if key in world.records for substitution in world.records[key].body.get(SUBSTITUTIONS, [])]
     replaced = {
@@ -139,7 +176,7 @@ def _look(world: World, item: Item, form_key: str) -> Look:
         for substitution in substitutions if (original := substitution.get(ORIGINAL_MATERIAL))}
     if item.materials:
         replaced = {(material, replacement, remap) for material, replacement, remap in replaced if material in item.materials}
-    others = frozenset(json.dumps(prop, sort_keys=True) for prop in properties if prop.get(PROPERTY) != MATERIAL_SWAPS)
+    others = frozenset(json.dumps(prop, sort_keys=True) for prop in properties if prop not in swapping)
     return Look(frozenset(replaced), others, None if replaced or others else world.paintjobs[form_key].slot)
 
 

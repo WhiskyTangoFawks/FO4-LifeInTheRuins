@@ -1,8 +1,9 @@
-"""For each item, the paintjobs it gets: those that fit it, one per visible result."""
-from collections.abc import Iterable, Mapping
+"""For each item, the paintjobs it gets: those that fit it on one slot per material, one per visible result."""
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from world import Item, Paintjob, Swap, World
+from world import Item, Material, Paintjob, Swap, World
 
 Table = Mapping[str, frozenset[str]]
 
@@ -18,8 +19,35 @@ class Effect:
 
 def table(world: World) -> Table:
     paintjobs = sorted(world.paintjobs.values(), key=lambda paintjob: paintjob.order)
-    chosen = {item.form_key: choose(item, [paintjob for paintjob in paintjobs if fits(paintjob, item)]) for item in world.items.values()}
+    chosen = {item.form_key: choose(item, _offered(item, paintjobs)) for item in world.items.values()}
     return {form_key: given for form_key, given in chosen.items() if given}
+
+
+def _offered(item: Item, paintjobs: Sequence[Paintjob]) -> list[Paintjob]:
+    """The paintjobs that fit the item on the slots it keeps, and each kept slot's "no paint", in the order given."""
+    fitting = [paintjob for paintjob in paintjobs if fits(paintjob, item)]
+    fitting_keys = {paintjob.form_key for paintjob in fitting}
+    slots = _kept_slots(item, fitting)
+    return [paintjob for paintjob in paintjobs if paintjob.slot in slots and (paintjob.form_key in fitting_keys or paintjob.is_no_paint)]
+
+
+def _kept_slots(item: Item, fitting: Sequence[Paintjob]) -> set[str]:
+    """Of two slots that change the same material, the one whose changes its author made fit, else the one with more paintjobs on the item."""
+    changed: dict[str, set[Material]] = {}
+    authored: set[str] = set()
+    for paintjob in fitting:
+        replaced = {swap.original for swap in effect(paintjob, item).replacements}
+        changed.setdefault(paintjob.slot, set()).update(replaced)
+        if replaced and fits_by_author(paintjob, item):
+            authored.add(paintjob.slot)
+    count = Counter(paintjob.slot for paintjob in fitting)
+    kept: set[str] = set()
+    taken: set[Material] = set()
+    for slot in sorted(changed, key=lambda slot: (slot not in authored, -count[slot])):
+        if not changed[slot] & taken:
+            kept.add(slot)
+            taken |= changed[slot]
+    return kept
 
 
 def fits(paintjob: Paintjob, item: Item) -> bool:

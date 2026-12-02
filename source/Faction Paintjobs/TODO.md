@@ -4,4 +4,5 @@
 - Material paths that name no file: research whether they are a problem in game before fixing any.
 - In game: does a material swap need the material's extension to match?
 - In game: does a faction wrapper's keyword reach the items of the list it holds?
+- Power armor, before ticket 7: vanilla puts materials and paints on one slot. A material carries stats, such as Titanium Plating. A paint distributed to a piece takes the place of its material. Paints with combat stats, such as the Enclave, Institute, Military and Children of Atom paints, are no paintjobs, so the patch never distributes them. Decide: keep the vanilla slot, or split materials onto a slot of their own by rule, as Power Armor Materials AND Paints (PAMAP) does.
 - After v1: crafting a faction's paintjob needs a quest stage.
