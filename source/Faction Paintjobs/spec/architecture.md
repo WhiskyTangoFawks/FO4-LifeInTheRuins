@@ -1,0 +1,23 @@
+# Architecture
+
+## Shipped files
+
+`Faction Paintjobs.esp` is the only shipped file. It is required. The build writes the whole plugin from the load order, so it has no plugin source. Its masters are the plugins it overrides. It loads in the LitR - Patches separator, as it edits no cells. It replaces the Faction Paintjob Distributor Patch.
+
+## Code modules
+
+Each module owns stages of the framework in `algorithm.md`.
+
+| Module | Stages | Gives | Owns |
+|---|---|---|---|
+| `world.py` | Read | The world: paintjobs, items, leveled lists, power armor furniture, and the configuration | All reads of the load order. What a paintjob and an item are. Each item's slots, keywords and materials. `config.toml`. |
+| `table.py` | Match, Choose | For each item, its paintjobs per slot | Fit, slots, the "no paint" each slot needs, and choosing by effect. |
+| `claims.py` | Classify | Each paintjob's tier or factions, and each leveled list's and furniture's faction | Faction membership and tiers. |
+| `patch.py` | Key, Distribute, Write | The patch's records | Keywords, templates, mod collections, power armor sets, and the patch's FormKeys. Its entry point writes the plugin and logs the craft-only paintjobs. |
+
+## Rules between modules
+
+- Only `world.py` reads the load order. The other modules are pure, and their tests build a world directly.
+- The world gives each item resolved to its slots, keywords and materials. No other module reads templates or model data.
+- A material is one value: its folder and name, ignoring case. Comparison follows from the value.
+- The examples in `algorithm.md` run against the world `world.py` reads from the live load order.
