@@ -5,7 +5,8 @@ import struct
 import tomllib
 import zlib
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass, field
 from itertools import batched
 from pathlib import Path
 
@@ -18,9 +19,13 @@ FIRST_FORM_ID = 0x800
 LAST_FORM_ID = 0xFFFFFF
 CONFIG = Path(__file__).with_name('config.toml')
 
-OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD = 'omod', 'mswp', 'weap', 'armo', 'arma', 'cobj', 'kywd'
+OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI = 'omod', 'mswp', 'weap', 'armo', 'arma', 'cobj', 'kywd', 'lvli'
 OBJECT_TYPE = 'MutagenObjectType'
 NAME = 'Name'
+TARGET_LANGUAGE = 'TargetLanguage'
+TRANSLATIONS = 'Values'
+LANGUAGE = 'Language'
+TRANSLATION = 'String'
 PROPERTIES = 'Properties'
 PROPERTY = 'Property'
 RECORD = 'Record'
@@ -51,6 +56,9 @@ REPLACEMENT_MATERIAL = 'ReplacementMaterial'
 MODEL_FILE = 'File'
 ADDON_INDEX = 'AddonIndex'
 RECORD_FLAGS = 'MajorRecordFlagsRaw'
+ENTRIES = 'Entries'
+ENTRY = 'Data'
+REFERENCE = 'Reference'
 MOD_COLLECTION = 0x80
 NON_PLAYABLE_ARMOR = 0x4
 NOT_PLAYABLE_WEAPON = 'NotPlayable'
@@ -126,17 +134,46 @@ class Item:
 
 
 @dataclass(frozen=True)
+class LeveledList:
+    """A leveled list, and the items it can spawn, through the lists it holds too."""
+    form_key: str
+    editor_id: str
+    items: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Faction:
+    """A faction, or the epic tier: its keyword's EditorID where the load order has one, and the words in the names of its leveled lists
+    and of the paintjobs it claims."""
+    name: str
+    keyword: str | None
+    list_words: frozenset[str]
+    paintjob_words: frozenset[str]
+
+
+@dataclass(frozen=True)
 class Config:
     combat_stats: frozenset[str]
     body_slots: frozenset[str]
     upgrade_slots: frozenset[str]
     default_words: frozenset[str]
+    epic: Faction
+    factions: tuple[Faction, ...]
 
     @classmethod
     def load(cls, path: Path) -> 'Config':
         with path.open('rb') as file:
             data = tomllib.load(file)
-        return cls(*(frozenset(_strings(path, data, key)) for key in ('combat_stats', 'body_slots', 'upgrade_slots', 'default_words')))
+        return cls(
+            *(frozenset(_strings(path, data, key)) for key in ('combat_stats', 'body_slots', 'upgrade_slots', 'default_words')),
+            _faction(path, data['epic'], 'Epic'), tuple(_faction(path, faction, faction['name']) for faction in data['factions']))
+
+
+def _faction(path: Path, data: dict[str, object], name: object) -> Faction:
+    keyword = data.get('keyword')
+    if not isinstance(name, str) or not isinstance(keyword, str | None):
+        raise TypeError(f"{path}: a faction's name and keyword must be strings.")
+    return Faction(name, keyword, frozenset(_strings(path, data, 'lists')), frozenset(_strings(path, data, 'paintjobs')))
 
 
 def _strings(path: Path, data: dict[str, object], key: str) -> list[str]:
@@ -161,6 +198,7 @@ class World:
     items: Mapping[str, Item]
     recipes: Mapping[str, tuple[str, ...]]
     records: Mapping[str, Record]
+    lists: Mapping[str, LeveledList] = field(default_factory=dict)
 
     def slot_of(self, omod: str | None) -> str | None:
         record = self.records.get(omod) if omod else None
@@ -191,7 +229,21 @@ def resolve(records: Iterable[Record], placed: frozenset[str], load_order: Seque
         record.form_key: reader.item(record)
         for record in of_type.get(WEAP, []) + of_type.get(ARMO, [])
         if record.form_key in placed and _is_playable_untemplated(record)}
-    return World(paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key)
+    return World(paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key, _lists(of_type.get(LVLI, []), items.keys()))
+
+
+def _lists(lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, LeveledList]:
+    entries = {record.form_key: {entry.get(ENTRY, {}).get(REFERENCE) for entry in record.body.get(ENTRIES, [])} for record in lists}
+    reached: dict[str, frozenset[str]] = {}
+
+    def reach(form_key: str) -> frozenset[str]:
+        if form_key not in reached:
+            reached[form_key] = frozenset()
+            held = entries[form_key]
+            reached[form_key] = frozenset(held & items).union(*(reach(nested) for nested in held & entries.keys()))
+        return reached[form_key]
+
+    return {record.form_key: LeveledList(record.form_key, record.editor_id, reach(record.form_key)) for record in lists if reach(record.form_key)}
 
 
 def _is_playable_untemplated(record: Record) -> bool:
@@ -226,7 +278,7 @@ class _Reader:
         swaps = frozenset(swap for prop in swapping for swap in self._swaps(prop.get(RECORD)))
         remap = frozenset(float(prop[VALUE]) for prop in properties if prop.get(PROPERTY) == COLOR_REMAP)
         return Paintjob(
-            omod.form_key, omod.editor_id, body.get(NAME, {}).get(VALUE, ''), body.get(ATTACH_POINT, ''), frozenset(body.get(TARGET_KEYWORDS, [])),
+            omod.form_key, omod.editor_id, _name(body.get(NAME, {})), body.get(ATTACH_POINT, ''), frozenset(body.get(TARGET_KEYWORDS, [])),
             swaps, remap, other_effects, self._load_rank(omod.form_key))
 
     def item(self, record: Record) -> Item:
@@ -274,6 +326,13 @@ class _Reader:
         return self._rank.get(form_key.partition(':')[2].lower(), len(self._rank))
 
 
+def _name(name: JsonRecord) -> str:
+    """A localized plugin gives a name in each language."""
+    target = name.get(TARGET_LANGUAGE)
+    return name.get(VALUE) or next(
+        (translation.get(TRANSLATION, '') for translation in name.get(TRANSLATIONS, []) if translation.get(LANGUAGE) == target), '')
+
+
 def _is_collection(body: JsonRecord) -> bool:
     return bool(int(body.get(RECORD_FLAGS, 0)) & MOD_COLLECTION or body.get(INCLUDES))
 
@@ -317,7 +376,7 @@ _WINNING = 'QUALIFY row_number() OVER (PARTITION BY form_key ORDER BY load_order
 
 def read(config: Config) -> World:
     """The world as the record index holds the load order, without the patch."""
-    return resolve(_winners((OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD)), _placed(), _load_order(), config)
+    return resolve(_winners((OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI)), _placed(), _load_order(), config)
 
 
 def _winners(record_types: Sequence[str]) -> Iterator[Record]:

@@ -7,8 +7,8 @@ import medit
 import pytest
 from medit import JsonRecord
 
-from claims import default_tier
-from patch import FORM_KEY, records
+from claims import Claims, claim
+from patch import EDITOR_ID, FORM_KEY, PARENT_TEMPLATE, records
 from table import Table, effect, fits_by_author, table, with_no_paints
 from world import (
     ARMO,
@@ -16,9 +16,11 @@ from world import (
     COLOR_REMAP,
     CONFIG,
     FUNCTION_TYPE,
+    INCLUDED_MOD,
     INCLUDES,
     KEYWORDS,
     MATERIAL_SWAPS,
+    OBJECT_TEMPLATES,
     OMOD,
     ORIGINAL_MATERIAL,
     PROPERTIES,
@@ -63,8 +65,13 @@ def chosen(world: World) -> Table:
 
 
 @pytest.fixture(scope='module')
-def written(world: World, chosen: Table, config: Config) -> list[JsonRecord | medit.NewRecord]:
-    return records(world, chosen, default_tier(world.paintjobs, config.default_words))
+def claims(world: World, chosen: Table, config: Config) -> Claims:
+    return claim(world, chosen, config)
+
+
+@pytest.fixture(scope='module')
+def written(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | medit.NewRecord]:
+    return records(world, chosen, claims)
 
 
 def _item(world: World, editor_id: str) -> Item:
@@ -170,6 +177,21 @@ def test_t60_torso_gets_each_dc_guard_design_once(world: World, chosen: Table) -
 
 def test_the_patch_makes_no_weapon_or_armor_record(written: list[JsonRecord | medit.NewRecord]) -> None:
     assert [record.document[FORM_KEY] for record in written if isinstance(record, medit.NewRecord) and record.record_type in {WEAP, ARMO}] == []
+
+
+def test_the_handmade_guns_operators_template_takes_the_operators_paintjobs_and_gets_no_copy(
+        world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
+    gun = _item(world, 'DLC04_HandMadeGun')
+    [operators] = [record.form_key for record in world.records.values() if record.editor_id == 'DLC04_if_tmp_Operators_Restricted']
+    [override] = [record for record in written if isinstance(record, dict) and record.get(FORM_KEY) == gun.form_key]
+    tagged = [template for template in override[OBJECT_TEMPLATES] if operators in template.get(KEYWORDS, [])]
+    [collection] = [
+        record.document for record in written if isinstance(record, medit.NewRecord)
+        and record.document[FORM_KEY] in {include[INCLUDED_MOD] for include in tagged[0][INCLUDES]}
+        and record.document[EDITOR_ID].startswith('FPJ_Operators_')]
+
+    assert (len(tagged), PARENT_TEMPLATE in tagged[0]) == (1, False)
+    assert 'Operators Colors' in {world.paintjobs[include[INCLUDED_MOD]].name for include in collection[INCLUDES]}
 
 
 class Look(NamedTuple):

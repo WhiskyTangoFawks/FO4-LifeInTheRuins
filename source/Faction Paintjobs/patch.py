@@ -1,15 +1,17 @@
-"""Makes Faction Paintjobs.esp from the load order without it: each item's paintjobs, through one keyword per group of paintjobs that go to the same items, and its default paintjobs, through mod collections in its base templates."""
+"""Makes Faction Paintjobs.esp from the load order without it: each item's paintjobs, through one keyword per group of paintjobs that go to
+the same items, and the paintjobs it spawns with, through mod collections in its object templates."""
 import logging
 import zlib
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import medit
 from medit import JsonRecord
 
-from claims import default_tier
+from claims import DEFAULT_TIER, Claim, Claims, claim
 from table import Table, table, with_no_paints
 from world import (
     ATTACH_PARENT_SLOTS,
@@ -33,6 +35,7 @@ from world import (
     TARGET_KEYWORDS,
     VALUE,
     Config,
+    Faction,
     Paintjob,
     World,
     patch_form_key,
@@ -49,9 +52,20 @@ COLLECTION_PICKS_ONE = 'DoNotUseAll'
 TEMPLATE_PICKS_ONE = 'DontUseAll'
 # Mutagen names a template's parent template index AddonIndex, and leaves it out of a base template.
 PARENT_TEMPLATE = 'AddonIndex'
-# make_patch_plugin takes a new record as a read gives it, which shows the mod collection flag three ways.
+# make_patch_plugin takes a new record as a read gives it, which shows a record flag three ways.
 COLLECTION_FLAGS: JsonRecord = {
     RECORD_FLAGS: MOD_COLLECTION, 'Fallout4MajorRecordFlags': [hex(MOD_COLLECTION)], 'MajorFlags': [hex(MOD_COLLECTION)]}
+# Vanilla's restricted template keywords, such as if_Epic_Restricted, carry this flag. Its plain ones, such as if_tmp_Pistol, do not.
+RESTRICTED = 0x8000
+RESTRICTED_FLAGS: JsonRecord = {RECORD_FLAGS: RESTRICTED, 'Fallout4MajorRecordFlags': ['VisibleWhenDistant'], 'MajorFlags': [hex(RESTRICTED)]}
+FILTER_KEYWORDS = 'FilterKeywordChances'
+FILTER_KEYWORD = 'FilterKeyword'
+CHANCE = 'Chance'
+# The chance vanilla gives a leveled list's only filter keyword.
+ALWAYS = 2.3283064370807974e-08
+
+# A mod collection by its tier, slot and paintjobs.
+CollectionKey = tuple[str, str, tuple[str, ...]]
 CONDITIONS = 'Conditions'
 
 # A condition no recipe meets: GetRandomPercent gives 0 to 99. Mutagen writes a comparison value of 0 by leaving it out.
@@ -60,6 +74,13 @@ NEVER: JsonRecord = {
     'Data': {OBJECT_TYPE: 'FunctionConditionData', 'Function': 'GetRandomPercent'}}
 
 log = logging.getLogger('faction_paintjobs')
+
+
+class Tagged(NamedTuple):
+    """A faction's or the epic tier's paintjobs on an item, and the keyword whose templates take them."""
+    tier: str
+    keyword: str
+    paintjobs: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -87,8 +108,8 @@ def groups(paintjobs: Mapping[str, Paintjob], chosen: Table) -> list[Group]:
     return made
 
 
-def records(world: World, chosen: Table, defaults: frozenset[str]) -> list[JsonRecord | medit.NewRecord]:
-    """The patch's records, from a world with its "no paints" made, its table, and the paintjobs the default tier claims."""
+def records(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | medit.NewRecord]:
+    """The patch's records, from a world with its "no paints" made, its table, and the tiers' and factions' claims."""
     made = groups(world.paintjobs, chosen)
     keyword_of = {paintjob: group.keyword for group in made for paintjob in group.paintjobs}
     written: list[JsonRecord | medit.NewRecord] = [
@@ -105,20 +126,54 @@ def records(world: World, chosen: Table, defaults: frozenset[str]) -> list[JsonR
     for form_key in world.paintjobs.keys() - keyword_of.keys():
         for recipe in world.recipes[form_key]:
             written.append({**deepcopy(world.records[recipe].body), CONDITIONS: [deepcopy(NEVER)]})
-    held_collections: dict[tuple[str, ...], medit.NewRecord] = {}
+    keyed: list[tuple[Claim, str]] = []
+    for each in claims.tagged:
+        keyword = _tier_keyword(world, each.faction)
+        if keyword not in world.records:
+            written.append(medit.NewRecord(KYWD, {
+                FORM_KEY: keyword, EDITOR_ID: _made_keyword_id(each.faction), **RESTRICTED_FLAGS, 'Color': '#00FFFFFF',
+                'Type': 'InstantiationFilter'}))
+        written += _tagging(world, each.lists, keyword)
+        keyed.append((each, keyword))
+    held: dict[CollectionKey, medit.NewRecord] = {}
     for item, given in chosen.items():
-        item_defaults = given & defaults
-        by_slot = _default_by_slot(world.paintjobs, item_defaults)
-        collections = {slot: _collection(world, slot, keys) for slot, keys in by_slot.items()}
         body = _adding(world.records[item].body, {keyword_of[key] for key in given}, {world.paintjobs[key].slot for key in given})
-        for slot in _distribute(world, body, {slot: collection.document[FORM_KEY] for slot, collection in collections.items()}, item_defaults):
-            held_collections[by_slot[slot]] = collections[slot]
+        held |= _distribute(world, body, given & claims.default, [
+            Tagged(each.faction.name, keyword, given & each.paintjobs) for each, keyword in keyed if item in each.items])
         written.append(body)
-    written += held_collections.values()
+    written += held.values()
     new_keys = Counter(record.document[FORM_KEY] for record in written if isinstance(record, medit.NewRecord))
     if clashing := sorted(key for key, count in new_keys.items() if count > 1):
         raise ValueError(f'The patch makes more than one record with each of the FormKeys {clashing}.')
     return written
+
+
+def _tier_keyword(world: World, faction: Faction) -> str:
+    """The keyword the configuration names, from the load order, else the one the patch makes."""
+    if faction.keyword is None:
+        return patch_form_key(_made_keyword_id(faction))
+    found = [record for record in world.records.values() if record.record_type == KYWD and record.editor_id == faction.keyword]
+    if not found:
+        raise ValueError(f'{faction.name}: the load order has no keyword {faction.keyword}.')
+    if not int(found[0].body.get(RECORD_FLAGS, 0)) & RESTRICTED:
+        raise ValueError(f'{faction.name}: {faction.keyword} is no restricted keyword, so its templates would spawn on any gear.')
+    return found[0].form_key
+
+
+def _made_keyword_id(faction: Faction) -> str:
+    return f'{EDITOR_ID_PREFIX}if_tmp_{faction.name}_Restricted'
+
+
+def _tagging(world: World, lists: frozenset[str], keyword: str) -> list[JsonRecord]:
+    """The leveled lists that lack the keyword, with it."""
+    tagged: list[JsonRecord] = []
+    for form_key in sorted(lists):
+        body = deepcopy(world.records[form_key].body)
+        held: list[JsonRecord] = body.get(FILTER_KEYWORDS, [])
+        if keyword not in {chance.get(FILTER_KEYWORD) for chance in held}:
+            body[FILTER_KEYWORDS] = [*held, {FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]
+            tagged.append(body)
+    return tagged
 
 
 def _no_paint(world: World, no_paint: Paintjob, keyword: str) -> list[medit.NewRecord]:
@@ -136,42 +191,61 @@ def _no_paint(world: World, no_paint: Paintjob, keyword: str) -> list[medit.NewR
             'CreatedObjectCounts': [{'Count': 1}]})]
 
 
-def _default_by_slot(paintjobs: Mapping[str, Paintjob], defaults: frozenset[str]) -> dict[str, tuple[str, ...]]:
-    """By slot, an item's default paintjobs, earliest first, on each slot where one of them changes how it looks."""
-    by_slot: dict[str, list[str]] = {}
-    for key in sorted(defaults, key=lambda key: paintjobs[key].order):
-        by_slot.setdefault(paintjobs[key].slot, []).append(key)
-    return {slot: tuple(keys) for slot, keys in by_slot.items() if not all(paintjobs[key].is_no_paint for key in keys)}
-
-
-def _collection(world: World, slot: str, keys: tuple[str, ...]) -> medit.NewRecord:
-    editor_id = f'{EDITOR_ID_PREFIX}Default_{world.records[slot].editor_id}_{zlib.crc32("|".join(keys).encode()):08X}'
-    return medit.NewRecord(OMOD, {
-        OBJECT_TYPE: COLLECTION_TYPE, FORM_KEY: patch_form_key(editor_id), EDITOR_ID: editor_id, **COLLECTION_FLAGS, ATTACH_POINT: slot,
-        INCLUDES: [{INCLUDED_MOD: key, COLLECTION_PICKS_ONE: True} for key in keys]})
-
-
-def _distribute(world: World, item: JsonRecord, collections: Mapping[str, str], defaults: frozenset[str]) -> set[str]:
-    """Puts each collection in each of the item's base templates, in place of an OMOD on its slot that it holds. Another OMOD there
-    stays. An item with no template gets an empty default one first. Gives the slots whose collections a template holds."""
+def _distribute(
+        world: World, item: JsonRecord, defaults: frozenset[str], tagged: Sequence[Tagged],
+) -> dict[CollectionKey, medit.NewRecord]:
+    """Puts the item's default paintjobs into its base templates. Puts each tagged tier's paintjobs into the item's templates that carry
+    its keyword, else into a new child of each base template that carries it. An item with no template gets an empty default one first.
+    Gives the collections the templates hold."""
     templates: list[JsonRecord] = item.setdefault(OBJECT_TEMPLATES, [])
     if not templates:
         templates.append({DEFAULT: True})
-    placed: set[str] = set()
-    for template in templates:
-        if PARENT_TEMPLATE in template:
+    bases = [index for index, template in enumerate(templates) if PARENT_TEMPLATE not in template]
+    made: dict[CollectionKey, medit.NewRecord] = {}
+    _place(world, DEFAULT_TIER, [templates[index] for index in bases], defaults, made)
+    for name, keyword, keys in tagged:
+        if not keys:
             continue
-        for slot, collection in collections.items():
+        carrying = [template for template in templates if keyword in template.get(KEYWORDS, [])]
+        if not carrying:
+            carrying = [{PARENT_TEMPLATE: index, KEYWORDS: [keyword]} for index in bases]
+            templates += carrying
+        _place(world, name, carrying, keys, made)
+    held = {include.get(INCLUDED_MOD) for template in templates for include in template.get(INCLUDES, [])}
+    return {key: collection for key, collection in made.items() if collection.document[FORM_KEY] in held}
+
+
+def _place(
+        world: World, tier: str, templates: Sequence[JsonRecord], keys: frozenset[str], made: dict[CollectionKey, medit.NewRecord]) -> None:
+    """Puts the tier's collection for each slot into each template, in place of an OMOD on its slot that it holds, or of a collection
+    made before. Another OMOD there stays. Adds the collections to those made."""
+    for slot, slot_keys in _by_slot(world.paintjobs, keys).items():
+        collection = made.setdefault((tier, slot, slot_keys), _collection(world, tier, slot, slot_keys))
+        slot_of = {record.document[FORM_KEY]: record.document[ATTACH_POINT] for record in made.values()}
+        for template in templates:
             includes: list[JsonRecord] = template.get(INCLUDES, [])
-            on_slot = next((include for include in includes if world.slot_of(include.get(INCLUDED_MOD)) == slot), None)
+            on_slot = next((
+                include for include in includes
+                if (world.slot_of(include.get(INCLUDED_MOD)) or slot_of.get(include.get(INCLUDED_MOD))) == slot), None)
             if on_slot is None:
-                template[INCLUDES] = [*includes, {INCLUDED_MOD: collection, TEMPLATE_PICKS_ONE: True}]
-            elif on_slot[INCLUDED_MOD] in defaults:
-                on_slot[INCLUDED_MOD] = collection
-            else:
-                continue
-            placed.add(slot)
-    return placed
+                template[INCLUDES] = [*includes, {INCLUDED_MOD: collection.document[FORM_KEY], TEMPLATE_PICKS_ONE: True}]
+            elif on_slot[INCLUDED_MOD] in keys or on_slot[INCLUDED_MOD] in slot_of:
+                on_slot[INCLUDED_MOD] = collection.document[FORM_KEY]
+
+
+def _by_slot(paintjobs: Mapping[str, Paintjob], keys: frozenset[str]) -> dict[str, tuple[str, ...]]:
+    """By slot, the paintjobs, earliest first, on each slot where one of them changes how an item looks."""
+    by_slot: dict[str, list[str]] = {}
+    for key in sorted(keys, key=lambda key: paintjobs[key].order):
+        by_slot.setdefault(paintjobs[key].slot, []).append(key)
+    return {slot: tuple(slot_keys) for slot, slot_keys in by_slot.items() if not all(paintjobs[key].is_no_paint for key in slot_keys)}
+
+
+def _collection(world: World, tier: str, slot: str, keys: tuple[str, ...]) -> medit.NewRecord:
+    editor_id = f'{EDITOR_ID_PREFIX}{tier}_{world.records[slot].editor_id}_{zlib.crc32("|".join(keys).encode()):08X}'
+    return medit.NewRecord(OMOD, {
+        OBJECT_TYPE: COLLECTION_TYPE, FORM_KEY: patch_form_key(editor_id), EDITOR_ID: editor_id, **COLLECTION_FLAGS, ATTACH_POINT: slot,
+        INCLUDES: [{INCLUDED_MOD: key, COLLECTION_PICKS_ONE: True} for key in keys]})
 
 
 def _adding(item: JsonRecord, keywords: set[str], slots: set[str]) -> JsonRecord:
@@ -183,9 +257,16 @@ def _adding(item: JsonRecord, keywords: set[str], slots: set[str]) -> JsonRecord
     return body
 
 
-def _summary(world: World, chosen: Table) -> Mapping[str, int]:
-    given = {paintjob for paintjobs in chosen.values() for paintjob in paintjobs}
-    return {'items': len(chosen), 'paintjobs given': len(given), 'paintjobs no item gets': len(world.paintjobs) - len(given)}
+def report(world: World, chosen: Table, claims: Claims) -> list[str]:
+    """The build's report: each craft-only paintjob, then the counts."""
+    given = frozenset().union(*chosen.values())
+    craft_only = sorted((world.paintjobs[key] for key in claims.craft_only(chosen)), key=lambda paintjob: paintjob.order)
+    counts = {
+        'items': len(chosen), 'paintjobs given': len(given), 'paintjobs no item gets': len(world.paintjobs) - len(given),
+        'craft only': len(craft_only)}
+    return [
+        *(f'Craft only: {paintjob.editor_id} "{paintjob.name}"' for paintjob in craft_only),
+        f'{PLUGIN}: {", ".join(f"{count} {name}" for name, count in counts.items())}.']
 
 
 def main() -> None:
@@ -193,10 +274,12 @@ def main() -> None:
     config = Config.load(CONFIG)
     world = with_no_paints(read(config))
     chosen = table(world)
-    plugin = medit.make_patch_plugin(PLUGIN, MOD, records(world, chosen, default_tier(world.paintjobs, config.default_words)), flags=[], replace=True)
+    claims = claim(world, chosen, config)
+    plugin = medit.make_patch_plugin(PLUGIN, MOD, records(world, chosen, claims), flags=[], replace=True)
     for diagnostic in plugin.diagnostics:
         log.warning('%s: %s', diagnostic.form_key, diagnostic.message)
-    log.info('%s: %s.', PLUGIN, ', '.join(f'{count} {name}' for name, count in _summary(world, chosen).items()))
+    for line in report(world, chosen, claims):
+        log.info(line)
 
 
 if __name__ == '__main__':

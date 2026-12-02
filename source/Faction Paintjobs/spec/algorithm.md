@@ -64,12 +64,12 @@ A paintjob's target keywords must all be on an item, so one keyword cannot reach
 - The default tier also claims each "no paint", so gear can spawn plain. A faction's words never claim a "no paint".
 - Default paintjobs go into the item's base templates. An OMOD the author put there stays, unless the default paintjobs include it.
 - Faction and epic paintjobs go into a child template of each base template, tagged with the faction's keyword or `if_Epic_Restricted`. A template that already carries that keyword takes them instead.
-- A leveled list that carries a faction's keyword spawns the item with that faction's paintjobs.
+- A leveled list that carries a faction's keyword spawns the item with that faction's paintjobs. A faction's paintjobs go only to items its lists spawn. Epic paintjobs go to every item, as the game gives legendary gear the epic keyword.
 - Each template slot holds a mod collection, from which the game picks one paintjob.
 
 ### Faction membership
 
-A leveled list belongs to the first faction whose words its name holds, and the patch adds that faction's keyword to it. Lists named for unique items get the epic keyword. Power armor furniture belongs to a faction by its name, or its set list's name. A list that belongs to no faction stays default.
+A leveled list named for unique items belongs to the epic tier. Another list belongs to the first faction whose words its name holds. The patch adds the epic or faction keyword to a list only where the list spawns an item with one of that tier's or faction's paintjobs. Power armor furniture belongs to a faction by its name, or its set list's name. A list that belongs to no faction stays default.
 
 A faction's NPCs are those in its game factions, which the configuration lists. When a faction's NPC takes gear from a list that belongs to another faction, as the Nuka-World gangs take raider lists, the patch makes a wrapper: a new list that holds the borrowed list and carries the NPC's faction's keyword. The record that names the borrowed list, an outfit or the NPC, then names the wrapper. Each faction has its own wrapper. An outfit or NPC that several factions share gets a copy per faction.
 
@@ -97,5 +97,6 @@ Cases from the load order, with the result matching must give. Each is a test.
 Seen in game with the old script
 
 - A child template keeps its parent's includes.
+- A child template's include on a slot takes the place of its parent's.
 - A set list's keyword reaches the pieces in it.
 - A spawned item holds the paintjob the game picked, not the mod collection.

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from medit import JsonRecord
 
 from world import (
@@ -13,12 +15,16 @@ from world import (
     COLOR_REMAP,
     CREATED_OBJECT,
     DEFAULT,
+    ENTRIES,
+    ENTRY,
     FLAGS,
     FUNCTION_TYPE,
     INCLUDED_MOD,
     INCLUDES,
     KEYWORDS,
     KYWD,
+    LANGUAGE,
+    LVLI,
     MATERIAL_SWAPS,
     MODEL,
     MODEL_DATA,
@@ -31,14 +37,19 @@ from world import (
     PROPERTY,
     RECORD,
     RECORD_FLAGS,
+    REFERENCE,
     REMOVE,
     REPLACEMENT_MATERIAL,
     SUBSTITUTIONS,
     TARGET_KEYWORDS,
+    TARGET_LANGUAGE,
     TEMPLATE,
+    TRANSLATION,
+    TRANSLATIONS,
     VALUE,
     WEAP,
     Config,
+    Faction,
     Material,
     Record,
     World,
@@ -60,7 +71,7 @@ UPGRADE_SLOT_NAME = 'ap_lining'
 UPGRADE_SLOT = '000002:LeverActionWoodFinish.esp'
 TEST_CONFIG = Config(
     combat_stats=frozenset({'AttackDamage'}), body_slots=frozenset({BODY_SLOT_NAME}), upgrade_slots=frozenset({UPGRADE_SLOT_NAME}),
-    default_words=frozenset())
+    default_words=frozenset(), epic=Faction('Epic', None, frozenset(), frozenset()), factions=())
 
 
 def _omod(form_key: str, slot: str, properties: list[JsonRecord], **fields: object) -> Record:
@@ -106,6 +117,13 @@ def test_a_crafted_omod_that_swaps_materials_is_a_paintjob() -> None:
 
 def test_a_paintjobs_name_is_its_omods() -> None:
     world = _world(_omod('X', FINISH_SLOT, [_swaps(BIRCH_SWAP)], Name={VALUE: 'Birch'}), _recipe('X'))
+
+    assert world.paintjobs['X'].name == 'Birch'
+
+
+def test_a_localized_plugin_gives_a_paintjobs_name_in_its_target_language() -> None:
+    name = {TARGET_LANGUAGE: 'English', TRANSLATIONS: [{LANGUAGE: 'German', TRANSLATION: 'Birke'}, {LANGUAGE: 'English', TRANSLATION: 'Birch'}]}
+    world = _world(_omod('X', FINISH_SLOT, [_swaps(BIRCH_SWAP)], Name=name), _recipe('X'))
 
     assert world.paintjobs['X'].name == 'Birch'
 
@@ -179,3 +197,27 @@ def test_an_items_materials_include_its_armatures_and_the_parts_on_its_body_slot
         placed=frozenset({'A', LEVER}))
 
     assert (material in world.items['A'].materials, material in world.items[LEVER].materials) == (True, True)
+
+
+def _list(form_key: str, *entries: str) -> Record:
+    return Record(form_key, LVLI, form_key, {ENTRIES: [{ENTRY: {REFERENCE: entry}} for entry in entries]})
+
+
+def test_a_leveled_list_spawns_the_items_of_the_lists_it_holds() -> None:
+    world = _world(_lever(), _list('Outer', 'Inner', 'Ammo'), _list('Inner', LEVER), _list('Chems', 'Stimpak'))
+
+    assert {key: leveled_list.items for key, leveled_list in world.lists.items()} == {'Outer': {LEVER}, 'Inner': {LEVER}}
+
+
+def test_the_configuration_gives_the_factions_in_order_each_with_its_keyword_if_it_names_one(tmp_path: Path) -> None:
+    path = tmp_path / 'config.toml'
+    path.write_text(
+        'combat_stats = []\nbody_slots = []\nupgrade_slots = []\ndefault_words = []\n'
+        '[epic]\nkeyword = "if_Epic_Restricted"\nlists = ["CustomItem"]\npaintjobs = ["Gold"]\n'
+        '[[factions]]\nname = "Raiders"\nlists = ["Raider"]\npaintjobs = ["Red"]\n'
+        '[[factions]]\nname = "Operators"\nkeyword = "DLC04_if_tmp_Operators_Restricted"\nlists = []\npaintjobs = []\n')
+    config = Config.load(path)
+
+    assert (config.epic, [(faction.name, faction.keyword) for faction in config.factions]) == (
+        Faction('Epic', 'if_Epic_Restricted', frozenset({'CustomItem'}), frozenset({'Gold'})),
+        [('Raiders', None), ('Operators', 'DLC04_if_tmp_Operators_Restricted')])

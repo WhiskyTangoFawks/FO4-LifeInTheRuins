@@ -1,16 +1,26 @@
+from dataclasses import replace
+
 import medit
+import pytest
 from medit import JsonRecord
 
+from claims import Claim, Claims
 from patch import (
+    ALWAYS,
+    CHANCE,
     CONDITIONS,
     EDITOR_ID,
+    FILTER_KEYWORD,
+    FILTER_KEYWORDS,
     FORM_KEY,
     LOOSE_MOD,
     NEVER,
     PARENT_TEMPLATE,
+    RESTRICTED,
     TEMPLATE_PICKS_ONE,
     groups,
     records,
+    report,
 )
 from world import (
     ATTACH_PARENT_SLOTS,
@@ -22,15 +32,19 @@ from world import (
     INCLUDES,
     KEYWORDS,
     KYWD,
+    LVLI,
     OBJECT_TEMPLATES,
     OBJECT_TYPE,
     OMOD,
+    RECORD_FLAGS,
     TARGET_KEYWORDS,
     WEAP,
+    Faction,
     Item,
     Paintjob,
     Record,
     World,
+    patch_form_key,
 )
 
 SLOT = 'paint'
@@ -39,7 +53,15 @@ MADE = '000A04:Faction Paintjobs.esp'
 AUTHOR_KEYWORD = 'K'
 TABLE = {'X': frozenset({A, B, MADE}), 'Y': frozenset({A, MADE})}
 DEFAULTS = frozenset({A, MADE})
+CLAIMS = Claims(DEFAULTS, ())
 OTHER_SLOT_OMOD = 'O'
+OPERATORS_KEYWORD = 'OK'
+RAIDER_LIST, TAGGED_LIST = 'L1', 'L2'
+RAIDER_KEYWORD = patch_form_key('FPJ_if_tmp_Raiders_Restricted')
+RAIDERS = Claim(
+    Faction('Raiders', None, frozenset(), frozenset()), frozenset({B}), frozenset({RAIDER_LIST, TAGGED_LIST}), frozenset({'X', 'Y'}))
+OPERATORS = Claim(
+    Faction('Operators', 'DLC04_if_tmp_Operators_Restricted', frozenset(), frozenset()), frozenset({B}), frozenset(), frozenset({'X', 'Y'}))
 
 
 def _paintjob(form_key: str, rank: int, editor_id: str, remap: frozenset[float]) -> Paintjob:
@@ -57,27 +79,34 @@ def _world(editor_ids: tuple[str, str, str] = ('mod_A', 'mod_B', 'mod_C'), templ
     bodies += [Record(key, WEAP, '', {FORM_KEY: key, KEYWORDS: [AUTHOR_KEYWORD], **({OBJECT_TEMPLATES: templates} if templates else {})}) for key in items]
     bodies += [
         Record('RC', COBJ, '', {CREATED_OBJECT: C}), Record(SLOT, KYWD, 'ap_paint', {}),
-        Record(OTHER_SLOT_OMOD, OMOD, '', {ATTACH_POINT: 'scope'})]
+        Record(OTHER_SLOT_OMOD, OMOD, '', {ATTACH_POINT: 'scope'}),
+        Record(OPERATORS_KEYWORD, KYWD, 'DLC04_if_tmp_Operators_Restricted', {RECORD_FLAGS: RESTRICTED}), Record(RAIDER_LIST, LVLI, 'LL_Raider', {FORM_KEY: RAIDER_LIST}),
+        Record(TAGGED_LIST, LVLI, 'LL_Raider_Tagged', {FORM_KEY: TAGGED_LIST, FILTER_KEYWORDS: [{FILTER_KEYWORD: RAIDER_KEYWORD}]})]
     return World(paintjobs, items, {A: (), B: (), C: ('RC',), MADE: ()}, {record.form_key: record for record in bodies})
 
 
-def _written(world: World, field: str, defaults: frozenset[str] = DEFAULTS) -> list[JsonRecord]:
-    return [record for record in records(world, TABLE, defaults) if isinstance(record, dict) and field in record]
+def _written(world: World, field: str, claims: Claims = CLAIMS) -> list[JsonRecord]:
+    return [record for record in records(world, TABLE, claims) if isinstance(record, dict) and field in record]
 
 
-def _made(world: World, record_type: str, defaults: frozenset[str] = DEFAULTS) -> list[JsonRecord]:
+def _made(world: World, record_type: str, claims: Claims = CLAIMS) -> list[JsonRecord]:
     return [
-        record.document for record in records(world, TABLE, defaults)
+        record.document for record in records(world, TABLE, claims)
         if isinstance(record, medit.NewRecord) and record.record_type == record_type]
 
 
-def _collections(world: World, defaults: frozenset[str] = DEFAULTS) -> list[JsonRecord]:
-    return [omod for omod in _made(world, OMOD, defaults) if INCLUDES in omod]
+def _collections(world: World, claims: Claims = CLAIMS) -> list[JsonRecord]:
+    return [omod for omod in _made(world, OMOD, claims) if INCLUDES in omod]
 
 
-def _templates(world: World, item: str, defaults: frozenset[str] = DEFAULTS) -> list[JsonRecord]:
-    [body] = [body for body in _written(world, KEYWORDS, defaults) if body[FORM_KEY] == item]
+def _templates(world: World, item: str, claims: Claims = CLAIMS) -> list[JsonRecord]:
+    [body] = [body for body in _written(world, KEYWORDS, claims) if body[FORM_KEY] == item]
     return body[OBJECT_TEMPLATES]
+
+
+def _collection_of(world: World, claims: Claims, editor_id_start: str) -> str:
+    [collection] = [omod[FORM_KEY] for omod in _collections(world, claims) if omod[EDITOR_ID].startswith(editor_id_start)]
+    return collection
 
 
 def test_paintjobs_that_go_to_the_same_items_share_one_keyword_named_for_the_earliest() -> None:
@@ -135,7 +164,9 @@ def test_an_item_with_no_template_gets_a_default_one_with_a_collection_of_its_de
 def test_a_slot_whose_default_paintjobs_change_nothing_gets_no_collection_and_the_item_an_empty_default_template() -> None:
     world = _world()
 
-    assert (_collections(world, frozenset({MADE})), _templates(world, 'X', frozenset({MADE}))) == ([], [{DEFAULT: True}])
+    claims = Claims(frozenset({MADE}), ())
+
+    assert (_collections(world, claims), _templates(world, 'X', claims)) == ([], [{DEFAULT: True}])
 
 
 def test_the_collection_takes_the_place_of_an_omod_on_its_slot_that_it_holds_in_each_base_template() -> None:
@@ -150,3 +181,53 @@ def test_the_collection_takes_the_place_of_an_omod_on_its_slot_that_it_holds_in_
 
 def test_a_collection_no_template_holds_is_not_made() -> None:
     assert _collections(_world(templates=[{INCLUDES: [{INCLUDED_MOD: B}]}])) == []
+
+
+def test_a_factions_paintjobs_go_into_a_new_child_of_each_base_template_tagged_with_its_keyword() -> None:
+    world = _world(templates=[{INCLUDES: [{INCLUDED_MOD: A}]}, {PARENT_TEMPLATE: 0}, {INCLUDES: []}])
+    claims = Claims(DEFAULTS, (RAIDERS,))
+    raiders = {INCLUDES: [{INCLUDED_MOD: _collection_of(world, claims, 'FPJ_Raiders_'), TEMPLATE_PICKS_ONE: True}]}
+
+    assert _templates(world, 'X', claims)[3:] == [
+        {PARENT_TEMPLATE: 0, KEYWORDS: [RAIDER_KEYWORD], **raiders}, {PARENT_TEMPLATE: 2, KEYWORDS: [RAIDER_KEYWORD], **raiders}]
+
+
+def test_a_template_that_carries_a_factions_keyword_takes_its_paintjobs_in_place_of_a_default_collection() -> None:
+    world = _world(templates=[{INCLUDES: []}, {KEYWORDS: [OPERATORS_KEYWORD], INCLUDES: [{INCLUDED_MOD: OTHER_SLOT_OMOD}]}])
+    claims = Claims(DEFAULTS, (OPERATORS,))
+    operators = _collection_of(world, claims, 'FPJ_Operators_')
+
+    assert _templates(world, 'X', claims)[1:] == [
+        {KEYWORDS: [OPERATORS_KEYWORD], INCLUDES: [{INCLUDED_MOD: OTHER_SLOT_OMOD}, {INCLUDED_MOD: operators, TEMPLATE_PICKS_ONE: True}]}]
+
+
+def test_the_patch_makes_a_factions_keyword_restricted_when_the_load_order_has_none() -> None:
+    [keyword] = [keyword for keyword in _made(_world(), KYWD, Claims(DEFAULTS, (RAIDERS, OPERATORS))) if keyword.get(RECORD_FLAGS)]
+
+    assert (keyword[FORM_KEY], keyword[RECORD_FLAGS]) == (RAIDER_KEYWORD, RESTRICTED)
+
+
+def test_a_factions_list_gets_its_keyword_unless_it_carries_it() -> None:
+    lists = [body for body in _written(_world(), FORM_KEY, Claims(DEFAULTS, (RAIDERS,))) if body[FORM_KEY] in {RAIDER_LIST, TAGGED_LIST}]
+
+    assert lists == [{FORM_KEY: RAIDER_LIST, FILTER_KEYWORDS: [{FILTER_KEYWORD: RAIDER_KEYWORD, CHANCE: ALWAYS}]}]
+
+
+def test_a_factions_paintjobs_go_only_to_the_items_its_lists_spawn() -> None:
+    world = _world(templates=[{INCLUDES: []}])
+
+    assert len(_templates(world, 'X', Claims(DEFAULTS, (replace(RAIDERS, items=frozenset({'Y'})),)))) == 1
+
+
+def test_a_configured_keyword_that_is_not_restricted_is_refused() -> None:
+    world = _world()
+    world.records[OPERATORS_KEYWORD].body.pop(RECORD_FLAGS)
+
+    with pytest.raises(ValueError, match='no restricted keyword'):
+        records(world, TABLE, Claims(DEFAULTS, (OPERATORS,)))
+
+
+def test_the_report_lists_each_craft_only_paintjob() -> None:
+    lines = report(_world(), TABLE, CLAIMS)
+
+    assert [line for line in lines if line.startswith('Craft only')] == ['Craft only: mod_B "mod_B"']
