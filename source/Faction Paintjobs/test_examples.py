@@ -7,13 +7,16 @@ import medit
 import pytest
 from medit import JsonRecord
 
+from claims import default_tier
 from patch import FORM_KEY, records
-from table import Table, effect, fits_by_author, table
+from table import Table, effect, fits_by_author, table, with_no_paints
 from world import (
+    ARMO,
     ATTACH_POINT,
     COLOR_REMAP,
     CONFIG,
     FUNCTION_TYPE,
+    INCLUDES,
     KEYWORDS,
     MATERIAL_SWAPS,
     OMOD,
@@ -25,6 +28,7 @@ from world import (
     REPLACEMENT_MATERIAL,
     SUBSTITUTIONS,
     TARGET_KEYWORDS,
+    WEAP,
     Config,
     Item,
     Material,
@@ -44,8 +48,13 @@ class Given(NamedTuple):
 
 
 @pytest.fixture(scope='module')
-def world() -> World:
-    return read(Config.load(CONFIG))
+def config() -> Config:
+    return Config.load(CONFIG)
+
+
+@pytest.fixture(scope='module')
+def world(config: Config) -> World:
+    return with_no_paints(read(config))
 
 
 @pytest.fixture(scope='module')
@@ -54,8 +63,8 @@ def chosen(world: World) -> Table:
 
 
 @pytest.fixture(scope='module')
-def written(world: World, chosen: Table) -> list[JsonRecord | medit.NewRecord]:
-    return records(world, chosen)
+def written(world: World, chosen: Table, config: Config) -> list[JsonRecord | medit.NewRecord]:
+    return records(world, chosen, default_tier(world.paintjobs, config.default_words))
 
 
 def _item(world: World, editor_id: str) -> Item:
@@ -107,7 +116,8 @@ def test_police_glasses_keep_one_of_clothing_color_varietys_two_slots_and_get_a_
     [slot] = {world.paintjobs[key].slot for key in chosen[glasses.form_key]}
     [no_paint] = [
         record.document for record in written
-        if isinstance(record, medit.NewRecord) and record.record_type == OMOD and record.document[ATTACH_POINT] == slot]
+        if isinstance(record, medit.NewRecord) and record.record_type == OMOD and record.document[ATTACH_POINT] == slot
+        and INCLUDES not in record.document]
     [override] = [record for record in written if isinstance(record, dict) and record.get(FORM_KEY) == glasses.form_key]
 
     assert set(no_paint[TARGET_KEYWORDS]) <= set(override[KEYWORDS])
@@ -158,6 +168,10 @@ def test_t60_torso_gets_each_dc_guard_design_once(world: World, chosen: Table) -
     assert designs and set(designs.values()) == {1}
 
 
+def test_the_patch_makes_no_weapon_or_armor_record(written: list[JsonRecord | medit.NewRecord]) -> None:
+    assert [record.document[FORM_KEY] for record in written if isinstance(record, medit.NewRecord) and record.record_type in {WEAP, ARMO}] == []
+
+
 class Look(NamedTuple):
     """How a paintjob leaves an item: each material it replaces, its other properties, and the slot it clears when it changes nothing."""
     replaced: frozenset[tuple[Material, str, float | None]]
@@ -166,7 +180,8 @@ class Look(NamedTuple):
 
 
 def _look(world: World, item: Item, form_key: str) -> Look:
-    properties = world.records[form_key].body.get(PROPERTIES, [])
+    record = world.records.get(form_key)
+    properties = record.body.get(PROPERTIES, []) if record else []
     swapping = [prop for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS and prop.get(FUNCTION_TYPE) != REMOVE]
     swap_keys = [prop.get(RECORD) for prop in swapping]
     substitutions = [

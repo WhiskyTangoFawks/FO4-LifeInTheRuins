@@ -1,5 +1,5 @@
-from table import choose, fits, table
-from world import Item, Material, Paintjob, Swap, World
+from table import choose, fits, table, with_no_paints
+from world import KYWD, Item, Material, Paintjob, Record, Swap, World
 
 WOOD = Material.of_path('wood.bgsm')
 METAL = Material.of_path('metal.bgsm')
@@ -10,7 +10,7 @@ FOREIGN = frozenset({'X'})
 
 def _paintjob(form_key: str, swaps: dict[Material, str], slot: str = SLOT, keywords: frozenset[str] = frozenset({'K'}), rank: int = 0) -> Paintjob:
     return Paintjob(
-        form_key, form_key, slot, keywords, frozenset(Swap(original, replacement, None) for original, replacement in swaps.items()),
+        form_key, form_key, form_key, slot, keywords, frozenset(Swap(original, replacement, None) for original, replacement in swaps.items()),
         frozenset(), frozenset(), rank)
 
 
@@ -59,11 +59,15 @@ def test_a_no_paint_never_goes() -> None:
 
 
 def test_a_paintjob_that_does_nothing_to_the_item_looks_the_same_as_its_slots_no_paint() -> None:
-    assert choose(_item(), [_paintjob('N', {}), _paintjob('A', {OTHER: 'x'})]) == {'N'}
+    assert choose(_item(), [_paintjob('N', {}), _paintjob('A', {OTHER: 'x'}), _paintjob('B', {WOOD: 'oak'})]) == {'N', 'B'}
 
 
 def test_a_no_paint_stays_over_an_earlier_paintjob_that_does_nothing_to_the_item() -> None:
-    assert choose(_item(), [_paintjob('A', {OTHER: 'x'}), _paintjob('N', {})]) == {'N'}
+    assert choose(_item(), [_paintjob('A', {OTHER: 'x'}), _paintjob('N', {}), _paintjob('B', {WOOD: 'oak'})]) == {'N', 'B'}
+
+
+def test_a_slot_where_nothing_chosen_changes_how_the_item_looks_goes_with_its_no_paint() -> None:
+    assert choose(_item(), [_paintjob('A', {WOOD: 'oak'}), _paintjob('B', {WOOD: 'oak'}, slot='other'), _paintjob('N', {}, slot='other')]) == {'A'}
 
 
 def _table(*paintjobs: Paintjob, item: Item | None = None) -> frozenset[str]:
@@ -98,3 +102,12 @@ def test_slots_that_change_different_materials_stack() -> None:
 
 def test_a_no_paint_fits_every_item_that_takes_its_slot() -> None:
     assert _table(_paintjob('A', {WOOD: 'oak'}, slot='other', keywords=FOREIGN), _paintjob('N', {}, slot='other', keywords=FOREIGN)) == {'A', 'N'}
+
+
+def test_a_slot_the_load_order_has_no_no_paint_for_gets_one_made_that_loads_after_all() -> None:
+    paintjobs = [_paintjob('A', {WOOD: 'oak'}, rank=4), _paintjob('B', {WOOD: 'oak'}, slot='other'), _paintjob('N', {}, slot='other')]
+    world = World({paintjob.form_key: paintjob for paintjob in paintjobs}, {}, {}, {SLOT: Record(SLOT, KYWD, 'ap_paint', {})})
+    made = [paintjob for key, paintjob in with_no_paints(world).paintjobs.items() if key not in world.paintjobs]
+
+    assert [(paintjob.slot, paintjob.is_no_paint, paintjob.load_rank) for paintjob in made] == [(SLOT, True, 5)]
+    assert with_no_paints(world).recipes[made[0].form_key] == ()

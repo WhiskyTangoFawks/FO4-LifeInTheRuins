@@ -1,9 +1,19 @@
 """For each item, the paintjobs it gets: those that fit it on one slot per material, one per visible result."""
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from world import Item, Material, Paintjob, Swap, World
+from world import (
+    EDITOR_ID_PREFIX,
+    Item,
+    Material,
+    Paintjob,
+    Swap,
+    World,
+    patch_form_key,
+)
+
+NO_PAINT = 'No Paint'
 
 Table = Mapping[str, frozenset[str]]
 
@@ -15,6 +25,19 @@ class Effect:
     remap: frozenset[float]
     other_effects: frozenset[str]
     clears: str | None
+
+
+def with_no_paints(world: World) -> World:
+    """The world, with a "no paint" made for each slot that paintjobs use and the load order has none for. It loads after all."""
+    slots = {paintjob.slot for paintjob in world.paintjobs.values()} - {
+        paintjob.slot for paintjob in world.paintjobs.values() if paintjob.is_no_paint}
+    after_all = max((paintjob.load_rank for paintjob in world.paintjobs.values()), default=0) + 1
+    made: dict[str, Paintjob] = {}
+    for slot in slots:
+        editor_id = f'{EDITOR_ID_PREFIX}NoPaint_{world.records[slot].editor_id}_{slot.partition(":")[0]}'
+        made[patch_form_key(editor_id)] = Paintjob(
+            patch_form_key(editor_id), editor_id, NO_PAINT, slot, frozenset(), frozenset(), frozenset(), frozenset(), after_all)
+    return replace(world, paintjobs={**world.paintjobs, **made}, recipes={**world.recipes, **dict.fromkeys(made, ())})
 
 
 def table(world: World) -> Table:
@@ -59,16 +82,19 @@ def fits_by_author(paintjob: Paintjob, item: Item) -> bool:
 
 
 def choose(item: Item, fitting: Iterable[Paintjob]) -> frozenset[str]:
-    """One paintjob per effect on the item; then each that another on its slot does more than goes."""
+    """One paintjob per effect on the item; then each that another on its slot does more than goes. A slot where none left changes how
+    the item looks goes, with its "no paint"."""
     by_effect: dict[Effect, Paintjob] = {}
     for paintjob in fitting:
         its_effect = effect(paintjob, item)
         held = by_effect.get(its_effect)
         if held is None or (paintjob.is_no_paint and not held.is_no_paint):
             by_effect[its_effect] = paintjob
-    return frozenset(
-        paintjob.form_key for its_effect, paintjob in by_effect.items()
-        if its_effect.clears or not any(_does_more(other, its_effect, paintjob.slot, by_effect) for other in by_effect))
+    kept = {
+        its_effect: paintjob for its_effect, paintjob in by_effect.items()
+        if its_effect.clears or not any(_does_more(other, its_effect, paintjob.slot, by_effect) for other in by_effect)}
+    painted = {paintjob.slot for its_effect, paintjob in kept.items() if not its_effect.clears}
+    return frozenset(paintjob.form_key for paintjob in kept.values() if paintjob.slot in painted)
 
 
 def effect(paintjob: Paintjob, item: Item) -> Effect:

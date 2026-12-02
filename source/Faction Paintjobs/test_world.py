@@ -59,7 +59,8 @@ STOCK = 'DLC03\\Weapons\\4570LeverAction\\4570LeverActionStock.BGSM'
 UPGRADE_SLOT_NAME = 'ap_lining'
 UPGRADE_SLOT = '000002:LeverActionWoodFinish.esp'
 TEST_CONFIG = Config(
-    combat_stats=frozenset({'AttackDamage'}), body_slots=frozenset({BODY_SLOT_NAME}), upgrade_slots=frozenset({UPGRADE_SLOT_NAME}))
+    combat_stats=frozenset({'AttackDamage'}), body_slots=frozenset({BODY_SLOT_NAME}), upgrade_slots=frozenset({UPGRADE_SLOT_NAME}),
+    default_words=frozenset())
 
 
 def _omod(form_key: str, slot: str, properties: list[JsonRecord], **fields: object) -> Record:
@@ -101,6 +102,12 @@ def test_a_crafted_omod_that_swaps_materials_is_a_paintjob() -> None:
     paintjob = _world().paintjobs[BIRCH]
 
     assert (paintjob.slot, [swap.replacement for swap in paintjob.swaps]) == (FINISH_SLOT, ['lever_wood\\birch.bgsm'])
+
+
+def test_a_paintjobs_name_is_its_omods() -> None:
+    world = _world(_omod('X', FINISH_SLOT, [_swaps(BIRCH_SWAP)], Name={VALUE: 'Birch'}), _recipe('X'))
+
+    assert world.paintjobs['X'].name == 'Birch'
 
 
 def test_an_omod_no_recipe_makes_is_no_paintjob() -> None:

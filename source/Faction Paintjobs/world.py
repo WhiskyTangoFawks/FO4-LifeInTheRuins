@@ -13,10 +13,14 @@ import medit
 from medit import JsonRecord
 
 PLUGIN = 'Faction Paintjobs.esp'
+EDITOR_ID_PREFIX = 'FPJ_'
+FIRST_FORM_ID = 0x800
+LAST_FORM_ID = 0xFFFFFF
 CONFIG = Path(__file__).with_name('config.toml')
 
 OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD = 'omod', 'mswp', 'weap', 'armo', 'arma', 'cobj', 'kywd'
 OBJECT_TYPE = 'MutagenObjectType'
+NAME = 'Name'
 PROPERTIES = 'Properties'
 PROPERTY = 'Property'
 RECORD = 'Record'
@@ -29,6 +33,7 @@ TARGET_KEYWORDS = 'TargetOmodKeywords'
 CREATED_OBJECT = 'CreatedObject'
 INCLUDES = 'Includes'
 INCLUDED_MOD = 'Mod'
+OBJECT_TEMPLATES = 'ObjectTemplates'
 ARMOR_ADDON = 'ArmorAddon'
 ARMATURES = 'Armatures'
 MODEL = 'Model'
@@ -93,6 +98,7 @@ class Swap:
 class Paintjob:
     form_key: str
     editor_id: str
+    name: str
     slot: str
     target_keywords: frozenset[str]
     swaps: frozenset[Swap]
@@ -124,12 +130,13 @@ class Config:
     combat_stats: frozenset[str]
     body_slots: frozenset[str]
     upgrade_slots: frozenset[str]
+    default_words: frozenset[str]
 
     @classmethod
     def load(cls, path: Path) -> 'Config':
         with path.open('rb') as file:
             data = tomllib.load(file)
-        return cls(*(frozenset(_strings(path, data, key)) for key in ('combat_stats', 'body_slots', 'upgrade_slots')))
+        return cls(*(frozenset(_strings(path, data, key)) for key in ('combat_stats', 'body_slots', 'upgrade_slots', 'default_words')))
 
 
 def _strings(path: Path, data: dict[str, object], key: str) -> list[str]:
@@ -154,6 +161,15 @@ class World:
     items: Mapping[str, Item]
     recipes: Mapping[str, tuple[str, ...]]
     records: Mapping[str, Record]
+
+    def slot_of(self, omod: str | None) -> str | None:
+        record = self.records.get(omod) if omod else None
+        return record.body.get(ATTACH_POINT) if record else None
+
+
+def patch_form_key(editor_id: str) -> str:
+    """A FormKey in the patch, the same in each build for the same EditorID."""
+    return f'{FIRST_FORM_ID + zlib.crc32(editor_id.encode()) % (LAST_FORM_ID - FIRST_FORM_ID):06X}:{PLUGIN}'
 
 
 def resolve(records: Iterable[Record], placed: frozenset[str], load_order: Sequence[str], config: Config) -> World:
@@ -210,12 +226,12 @@ class _Reader:
         swaps = frozenset(swap for prop in swapping for swap in self._swaps(prop.get(RECORD)))
         remap = frozenset(float(prop[VALUE]) for prop in properties if prop.get(PROPERTY) == COLOR_REMAP)
         return Paintjob(
-            omod.form_key, omod.editor_id, body.get(ATTACH_POINT, ''), frozenset(body.get(TARGET_KEYWORDS, [])),
+            omod.form_key, omod.editor_id, body.get(NAME, {}).get(VALUE, ''), body.get(ATTACH_POINT, ''), frozenset(body.get(TARGET_KEYWORDS, [])),
             swaps, remap, other_effects, self._load_rank(omod.form_key))
 
     def item(self, record: Record) -> Item:
         body = record.body
-        templates: list[JsonRecord] = body.get('ObjectTemplates', [])
+        templates: list[JsonRecord] = body.get(OBJECT_TEMPLATES, [])
         default = next((template for template in templates if template.get(DEFAULT)), templates[0] if templates else {})
         slots = set(body.get(ATTACH_PARENT_SLOTS, []))
         keywords = set(body.get(KEYWORDS, []))

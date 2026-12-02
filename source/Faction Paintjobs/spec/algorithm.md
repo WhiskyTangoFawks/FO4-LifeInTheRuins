@@ -26,7 +26,7 @@ Stages 2 to 5 compute tables and write nothing. Stages 6 and 7 turn the tables i
 6. On one item, no two slots change the same material.
 7. Distribution goes through each item's object templates. Items are never copied.
 8. A suit of power armor wears one paintjob on every piece, except for factions marked as mixed, such as raiders.
-9. A faction claims paintjobs by words in their names. A paintjob a faction claims is never a default or epic paintjob.
+9. A tier or faction claims paintjobs by words in their names. A paintjob a faction claims is never a default or epic paintjob.
 10. A save keeps only the OMODs attached to an item. Everything the patch makes can change from build to build.
 
 ## Detail
@@ -48,7 +48,7 @@ Materials compare by folder and name, ignoring case.
 
 Separate slots let changes stack, such as a wood paintjob and a metal one. When two slots change the same material on an item, the item keeps one: the slot its author made fit, else the one with more paintjobs on the item. Paintjobs keep their authors' slots.
 
-Each slot an item takes has a "no paint". A "no paint" fits every item that takes its slot. For a slot with none, the patch makes one.
+An item takes a slot only where one of its paintjobs changes how it looks. Each slot an item takes has a "no paint". A "no paint" fits every item that takes its slot. For a slot with none, the patch makes one.
 
 ### Choosing an item's paintjobs (3)
 
@@ -61,6 +61,7 @@ A paintjob's target keywords must all be on an item, so one keyword cannot reach
 ### Templates (7)
 
 - An item with no object template gets an empty default one.
+- The default tier also claims each "no paint", so gear can spawn plain. A faction's words never claim a "no paint".
 - Default paintjobs go into the item's base templates. An OMOD the author put there stays, unless the default paintjobs include it.
 - Faction and epic paintjobs go into a child template of each base template, tagged with the faction's keyword or `if_Epic_Restricted`. A template that already carries that keyword takes them instead.
 - A leveled list that carries a faction's keyword spawns the item with that faction's paintjobs.
