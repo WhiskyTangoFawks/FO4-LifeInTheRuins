@@ -20,26 +20,40 @@ from world import (
     CONFIG,
     CREATED_OBJECT,
     DEFAULT,
+    DEFAULT_OUTFIT,
     EDITOR_ID_PREFIX,
+    ENTRIES,
+    ENTRY,
+    FLAGS,
     INCLUDED_MOD,
     INCLUDES,
+    INVENTORY_TEMPLATE,
+    ITEM,
+    ITEMS,
     KEYWORDS,
     KYWD,
+    LVLI,
+    LVLN,
     MOD_COLLECTION,
     NAME,
     OBJECT_TEMPLATES,
     OBJECT_TYPE,
     OMOD,
+    OTFT,
     PLUGIN,
     RECORD_FLAGS,
+    REFERENCE,
     TARGET_KEYWORDS,
+    TRAIT_TEMPLATES,
     VALUE,
     Config,
     Faction,
     Paintjob,
+    Record,
     World,
     patch_form_key,
     read,
+    trait_template,
 )
 
 MOD = 'Faction Paintjobs'
@@ -61,6 +75,8 @@ RESTRICTED_FLAGS: JsonRecord = {RECORD_FLAGS: RESTRICTED, 'Fallout4MajorRecordFl
 FILTER_KEYWORDS = 'FilterKeywordChances'
 FILTER_KEYWORD = 'FilterKeyword'
 CHANCE = 'Chance'
+LEVEL = 'Level'
+COUNT = 'Count'
 # The chance vanilla gives a leveled list's only filter keyword.
 ALWAYS = 2.3283064370807974e-08
 
@@ -133,7 +149,7 @@ def records(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | me
             written.append(medit.NewRecord(KYWD, {
                 FORM_KEY: keyword, EDITOR_ID: _made_keyword_id(each.faction), **RESTRICTED_FLAGS, 'Color': '#00FFFFFF',
                 'Type': 'InstantiationFilter'}))
-        written += _tagging(world, each.lists, keyword)
+        written += _tagging(world, each.lists, keyword) + _rewired(world, each, keyword)
         keyed.append((each, keyword))
     held: dict[CollectionKey, medit.NewRecord] = {}
     for item, given in chosen.items():
@@ -174,6 +190,49 @@ def _tagging(world: World, lists: frozenset[str], keyword: str) -> list[JsonReco
             body[FILTER_KEYWORDS] = [*held, {FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]
             tagged.append(body)
     return tagged
+
+
+def _rewired(world: World, claim: Claim, keyword: str) -> list[JsonRecord | medit.NewRecord]:
+    """The faction's gear, pointing at its wrapper of each list it borrows and at its copy of each record it shares. A wrapper holds the
+    list it borrows and carries the faction's keyword."""
+    editor_ids = {key: f'{EDITOR_ID_PREFIX}{claim.faction.name}_{world.records[key].editor_id}' for key in claim.borrowed | claim.shared}
+    version = {key: patch_form_key(editor_id) for key, editor_id in editor_ids.items()}
+    written: list[JsonRecord | medit.NewRecord] = []
+    for key in sorted(claim.rewired):
+        record = world.records[key]
+        body = _repointed(record, {named: version[named] for named in world.gear[key] if named in version})
+        written.append(
+            medit.NewRecord(record.record_type, {**body, FORM_KEY: version[key], EDITOR_ID: editor_ids[key]}) if key in claim.shared
+            else body)
+    for key in sorted(claim.borrowed):
+        # The wrapper takes the list's flags, so a count of the wrapper rolls as a count of the list did.
+        flags = world.records[key].body.get(FLAGS)
+        written.append(medit.NewRecord(LVLI, {
+            FORM_KEY: version[key], EDITOR_ID: editor_ids[key], **({FLAGS: flags} if flags else {}),
+            ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: key, COUNT: 1}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]}))
+    return written
+
+
+def _repointed(record: Record, to: Mapping[str, str]) -> JsonRecord:
+    """The record, with its gear pointing at the records `to` gives in place of those it names: a leveled NPC's NPCs, an outfit's items,
+    and an NPC's items, outfit and inventory template. Only its inventory changes template, as a copy has no face of its own."""
+    body = deepcopy(record.body)
+    if record.record_type == LVLN:
+        for entry in body.get(ENTRIES, []):
+            data = entry.get(ENTRY, {})
+            data[REFERENCE] = to.get(data.get(REFERENCE), data.get(REFERENCE))
+    elif record.record_type == OTFT:
+        body[ITEMS] = [to.get(item, item) for item in body.get(ITEMS, [])]
+    else:
+        for entry in body.get(ITEMS, []):
+            item = entry.get(ITEM, {})
+            item[ITEM] = to.get(item.get(ITEM), item.get(ITEM))
+        if DEFAULT_OUTFIT in body:
+            body[DEFAULT_OUTFIT] = to.get(body[DEFAULT_OUTFIT], body[DEFAULT_OUTFIT])
+        template = trait_template(body, INVENTORY_TEMPLATE)
+        if template is not None and template in to:
+            body.setdefault(TRAIT_TEMPLATES, {})[INVENTORY_TEMPLATE] = to[template]
+    return body
 
 
 def _no_paint(world: World, no_paint: Paintjob, keyword: str) -> list[medit.NewRecord]:

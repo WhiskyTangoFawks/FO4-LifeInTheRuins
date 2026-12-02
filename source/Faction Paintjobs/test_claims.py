@@ -1,12 +1,12 @@
 import pytest
 
 from claims import DEFAULT_TIER, Claims, claim, holds
-from world import Config, Faction, Item, LeveledList, Paintjob, World
+from world import LVLN, Config, Faction, Item, LeveledList, Paintjob, Record, World
 
 ITEM = 'I'
 EPIC = Faction('Epic', 'if_Epic_Restricted', frozenset({'CustomItem'}), frozenset({'Gold'}))
-RAIDERS = Faction('Raiders', None, frozenset({'Raider'}), frozenset({'Red', 'Rusted'}))
-GUNNERS = Faction('Gunners', None, frozenset({'Gunner', 'Raider'}), frozenset({'Red'}))
+RAIDERS = Faction('Raiders', None, frozenset({'Raider'}), frozenset({'Red', 'Rusted'}), frozenset({'RaiderFaction'}))
+GUNNERS = Faction('Gunners', None, frozenset({'Gunner', 'Raider'}), frozenset({'Red'}), frozenset({'GunnerFaction'}))
 CONFIG = Config(frozenset(), frozenset(), frozenset(), frozenset({'Standard Paint', 'Rusted'}), EPIC, (RAIDERS, GUNNERS))
 
 
@@ -76,3 +76,64 @@ def test_a_paintjob_that_reaches_no_item_in_the_world_is_craft_only() -> None:
     claims = _claims(['Standard Paint', 'Gold', 'Red', 'Acid Trip'])
 
     assert claims.craft_only({ITEM: frozenset({'Standard Paint', 'Gold', 'Red', 'Acid Trip'})}) == {'Red', 'Acid Trip'}
+
+
+def _borrowing(
+        npc_factions: dict[str, frozenset[str]], gear: dict[str, frozenset[str]], given: frozenset[str] = frozenset({'Red'}),
+        leveled_npcs: tuple[str, ...] = ()) -> Claims:
+    """The claims of a world where a list of each tier spawns an item of its own, named for the list, that gets the given paintjobs."""
+    lists = ('LL_Raider_Guns', 'LL_Gunner_Guns', 'LL_Settler_Guns', 'CustomItem_Guns')
+    world = World(
+        {name: _paintjob(name) for name in ('Red', 'Rusted')}, {name: Item(name, name, frozenset(), frozenset(), frozenset()) for name in lists},
+        {}, {key: Record(key, LVLN, key, {}) for key in leveled_npcs}, {name: LeveledList(name, name, frozenset({name})) for name in lists},
+        npc_factions, gear)
+    return claim(world, dict.fromkeys(lists, given), CONFIG)
+
+
+def _rewired(claims: Claims) -> dict[str, tuple[frozenset[str], frozenset[str]]]:
+    return {each.faction.name: (each.rewired, each.shared) for each in claims.tagged if each.rewired}
+
+
+def test_a_factions_npc_borrows_another_factions_list_that_spawns_an_item_with_one_of_its_paintjobs_and_they_reach_its_items() -> None:
+    claims = _borrowing(
+        {'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'LL_Raider_Guns', 'LL_Settler_Guns', 'CustomItem_Guns'})})
+    [gunners] = [each for each in claims.tagged if each.faction is GUNNERS]
+
+    assert (gunners.borrowed, gunners.items, _rewired(claims)) == (
+        {'LL_Raider_Guns'}, {'LL_Gunner_Guns', 'LL_Raider_Guns'}, {'Gunners': ({'Gunner'}, frozenset())})
+
+
+def test_an_npc_borrows_no_list_that_spawns_none_of_its_factions_paintjobs() -> None:
+    claims = _borrowing({'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'LL_Raider_Guns'})}, given=frozenset({'Rusted'}))
+
+    assert _rewired(claims) == {}
+
+
+def test_an_npc_in_several_factions_game_factions_is_the_first_factions() -> None:
+    claims = _borrowing({'Both': frozenset({'GunnerFaction', 'RaiderFaction'})}, {'Both': frozenset({'LL_Gunner_Guns'})})
+
+    assert _rewired(claims) == {'Raiders': ({'Both'}, frozenset())}
+
+
+def test_the_gear_that_another_factions_npc_or_one_of_no_faction_uses_too_is_shared() -> None:
+    claims = _borrowing(
+        {'Gunner': frozenset({'GunnerFaction'}), 'Raider': frozenset({'RaiderFaction'}), 'Settler': frozenset()},
+        {'Gunner': frozenset({'Template', 'Hat'}), 'Raider': frozenset({'Template'}), 'Template': frozenset({'Outfit'}),
+         'Outfit': frozenset({'LL_Raider_Guns'}), 'Settler': frozenset({'Hat'}), 'Hat': frozenset({'LL_Raider_Guns'})})
+
+    assert _rewired(claims) == {'Gunners': ({'Gunner', 'Template', 'Outfit', 'Hat'}, {'Template', 'Outfit', 'Hat'})}
+
+
+def test_a_leveled_npc_on_the_way_is_shared_though_only_the_faction_uses_it() -> None:
+    claims = _borrowing(
+        {'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'Leveled'}), 'Leveled': frozenset({'LL_Raider_Guns'})},
+        leveled_npcs=('Leveled',))
+
+    assert _rewired(claims) == {'Gunners': ({'Gunner', 'Leveled'}, {'Leveled'})}
+
+
+def test_a_record_on_the_way_that_names_no_wrapper_or_copy_is_not_rewired() -> None:
+    claims = _borrowing(
+        {'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'Template'}), 'Template': frozenset({'LL_Raider_Guns'})})
+
+    assert _rewired(claims) == {'Gunners': ({'Template'}, frozenset())}

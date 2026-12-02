@@ -9,10 +9,12 @@ from patch import (
     ALWAYS,
     CHANCE,
     CONDITIONS,
+    COUNT,
     EDITOR_ID,
     FILTER_KEYWORD,
     FILTER_KEYWORDS,
     FORM_KEY,
+    LEVEL,
     LOOSE_MOD,
     NEVER,
     PARENT_TEMPLATE,
@@ -28,16 +30,30 @@ from world import (
     COBJ,
     CREATED_OBJECT,
     DEFAULT,
+    DEFAULT_OUTFIT,
+    DEFAULT_TEMPLATE,
+    ENTRIES,
+    ENTRY,
+    FLAGS,
     INCLUDED_MOD,
     INCLUDES,
+    INVENTORY_TEMPLATE,
+    ITEM,
+    ITEMS,
     KEYWORDS,
     KYWD,
     LVLI,
+    LVLN,
+    NPC,
     OBJECT_TEMPLATES,
     OBJECT_TYPE,
     OMOD,
+    OTFT,
     RECORD_FLAGS,
+    REFERENCE,
     TARGET_KEYWORDS,
+    TEMPLATE_FLAGS,
+    TRAIT_TEMPLATES,
     WEAP,
     Faction,
     Item,
@@ -231,3 +247,51 @@ def test_the_report_lists_each_craft_only_paintjob() -> None:
     lines = report(_world(), TABLE, CLAIMS)
 
     assert [line for line in lines if line.startswith('Craft only')] == ['Craft only: mod_B "mod_B"']
+
+
+GUNNER_LIST = 'LG'
+BORROWING = Claim(
+    RAIDERS.faction, frozenset({B}), frozenset(), frozenset(), frozenset({GUNNER_LIST}), frozenset({'Leaf', 'Leveled', 'Template', 'Outfit'}),
+    frozenset({'Leveled', 'Template', 'Outfit'}))
+
+
+def _borrowing_world() -> World:
+    """A leaf NPC that takes its inventory from a template, and a leveled NPC that holds the template. The template and its outfit name
+    a gunner list."""
+    world = _world()
+    gear = [
+        Record('Leaf', NPC, 'Leaf', {FORM_KEY: 'Leaf', TEMPLATE_FLAGS: 'Inventory', DEFAULT_TEMPLATE: 'Template'}),
+        Record('Leveled', LVLN, 'Leveled', {FORM_KEY: 'Leveled', ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: 'Template'}}]}),
+        Record('Template', NPC, 'Template', {FORM_KEY: 'Template', ITEMS: [{ITEM: {ITEM: GUNNER_LIST, COUNT: 2}}], DEFAULT_OUTFIT: 'Outfit'}),
+        Record('Outfit', OTFT, 'Outfit', {FORM_KEY: 'Outfit', ITEMS: [GUNNER_LIST, 'Armor']}),
+        Record(GUNNER_LIST, LVLI, 'LL_Gunner', {FORM_KEY: GUNNER_LIST, FLAGS: ['CalculateForEachItemInCount']})]
+    return replace(
+        world, records={**world.records, **{record.form_key: record for record in gear}},
+        gear={'Leaf': frozenset({'Template'}), 'Leveled': frozenset({'Template'}), 'Template': frozenset({GUNNER_LIST, 'Outfit'}),
+              'Outfit': frozenset({GUNNER_LIST, 'Armor'})})
+
+
+def _gear_written(claim: Claim) -> dict[str, JsonRecord]:
+    """The NPCs, leveled NPCs, outfits and leveled lists the patch writes, by EditorID for a new record, else by FormKey."""
+    written = records(_borrowing_world(), TABLE, Claims(DEFAULTS, (claim,)))
+    made = {
+        record.document[EDITOR_ID]: record.document for record in written
+        if isinstance(record, medit.NewRecord) and record.record_type in {NPC, LVLN, OTFT, LVLI}}
+    return made | {record[FORM_KEY]: record for record in written if isinstance(record, dict) and record.get(FORM_KEY) in claim.rewired}
+
+
+def test_a_wrapper_holds_the_list_a_faction_borrows_with_its_flags_and_carries_the_factions_keyword() -> None:
+    assert _gear_written(BORROWING)['FPJ_Raiders_LL_Gunner'] == {
+        FORM_KEY: patch_form_key('FPJ_Raiders_LL_Gunner'), EDITOR_ID: 'FPJ_Raiders_LL_Gunner', FLAGS: ['CalculateForEachItemInCount'],
+        ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: GUNNER_LIST, COUNT: 1}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: RAIDER_KEYWORD, CHANCE: ALWAYS}]}
+
+
+def test_a_factions_gear_names_its_wrappers_and_its_copies_of_shared_records_and_is_otherwise_the_winning_copy() -> None:
+    wrapper, leveled, template, outfit = (patch_form_key(f'FPJ_Raiders_{name}') for name in ('LL_Gunner', 'Leveled', 'Template', 'Outfit'))
+
+    assert {key: body for key, body in _gear_written(BORROWING).items() if key != 'FPJ_Raiders_LL_Gunner'} == {
+        'Leaf': {FORM_KEY: 'Leaf', TEMPLATE_FLAGS: 'Inventory', DEFAULT_TEMPLATE: 'Template', TRAIT_TEMPLATES: {INVENTORY_TEMPLATE: template}},
+        'FPJ_Raiders_Leveled': {FORM_KEY: leveled, EDITOR_ID: 'FPJ_Raiders_Leveled', ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: template}}]},
+        'FPJ_Raiders_Template': {
+            FORM_KEY: template, EDITOR_ID: 'FPJ_Raiders_Template', ITEMS: [{ITEM: {ITEM: wrapper, COUNT: 2}}], DEFAULT_OUTFIT: outfit},
+        'FPJ_Raiders_Outfit': {FORM_KEY: outfit, EDITOR_ID: 'FPJ_Raiders_Outfit', ITEMS: [wrapper, 'Armor']}}

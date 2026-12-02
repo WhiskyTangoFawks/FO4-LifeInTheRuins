@@ -18,8 +18,10 @@ EDITOR_ID_PREFIX = 'FPJ_'
 FIRST_FORM_ID = 0x800
 LAST_FORM_ID = 0xFFFFFF
 CONFIG = Path(__file__).with_name('config.toml')
+GAME_FACTIONS = 'game_factions'
 
 OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI = 'omod', 'mswp', 'weap', 'armo', 'arma', 'cobj', 'kywd', 'lvli'
+NPC, LVLN, OTFT, FACT = 'npc_', 'lvln', 'otft', 'fact'
 OBJECT_TYPE = 'MutagenObjectType'
 NAME = 'Name'
 TARGET_LANGUAGE = 'TargetLanguage'
@@ -59,6 +61,20 @@ RECORD_FLAGS = 'MajorRecordFlagsRaw'
 ENTRIES = 'Entries'
 ENTRY = 'Data'
 REFERENCE = 'Reference'
+FACTIONS = 'Factions'
+FACTION = 'Faction'
+RANK = 'Rank'
+ITEMS = 'Items'
+ITEM = 'Item'
+DEFAULT_OUTFIT = 'DefaultOutfit'
+TEMPLATE_FLAGS = 'UseTemplateActors'
+TRAIT_TEMPLATES = 'TemplateActors'
+DEFAULT_TEMPLATE = 'DefaultTemplate'
+FACTIONS_TEMPLATE = 'FactionsTemplate'
+INVENTORY_TEMPLATE = 'InventoryTemplate'
+USES_FACTIONS, USES_INVENTORY = 0x4, 0x100
+# Mutagen gives an NPC's template flags as the flag's name when it is the only one, else as their sum in decimal.
+TEMPLATE_FLAG_NAMES = {'Factions': USES_FACTIONS, 'Inventory': USES_INVENTORY}
 MOD_COLLECTION = 0x80
 NON_PLAYABLE_ARMOR = 0x4
 NOT_PLAYABLE_WEAPON = 'NotPlayable'
@@ -143,12 +159,13 @@ class LeveledList:
 
 @dataclass(frozen=True)
 class Faction:
-    """A faction, or the epic tier: its keyword's EditorID where the load order has one, and the words in the names of its leveled lists
-    and of the paintjobs it claims."""
+    """A faction, or the epic tier: its keyword's EditorID where the load order has one, the words in the names of its leveled lists
+    and of the paintjobs it claims, and the EditorIDs of its NPCs' game factions."""
     name: str
     keyword: str | None
     list_words: frozenset[str]
     paintjob_words: frozenset[str]
+    game_factions: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -173,7 +190,9 @@ def _faction(path: Path, data: dict[str, object], name: object) -> Faction:
     keyword = data.get('keyword')
     if not isinstance(name, str) or not isinstance(keyword, str | None):
         raise TypeError(f"{path}: a faction's name and keyword must be strings.")
-    return Faction(name, keyword, frozenset(_strings(path, data, 'lists')), frozenset(_strings(path, data, 'paintjobs')))
+    game_factions = _strings(path, data, GAME_FACTIONS) if GAME_FACTIONS in data else []
+    return Faction(
+        name, keyword, frozenset(_strings(path, data, 'lists')), frozenset(_strings(path, data, 'paintjobs')), frozenset(game_factions))
 
 
 def _strings(path: Path, data: dict[str, object], key: str) -> list[str]:
@@ -194,11 +213,15 @@ class Record:
 
 @dataclass(frozen=True)
 class World:
+    """npc_factions gives each NPC's game factions by EditorID. gear gives, for each NPC, leveled NPC and outfit, the records an NPC's gear
+    comes through: leveled lists and items, and other NPCs, leveled NPCs and outfits."""
     paintjobs: Mapping[str, Paintjob]
     items: Mapping[str, Item]
     recipes: Mapping[str, tuple[str, ...]]
     records: Mapping[str, Record]
     lists: Mapping[str, LeveledList] = field(default_factory=dict)
+    npc_factions: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    gear: Mapping[str, frozenset[str]] = field(default_factory=dict)
 
     def slot_of(self, omod: str | None) -> str | None:
         record = self.records.get(omod) if omod else None
@@ -229,11 +252,17 @@ def resolve(records: Iterable[Record], placed: frozenset[str], load_order: Seque
         record.form_key: reader.item(record)
         for record in of_type.get(WEAP, []) + of_type.get(ARMO, [])
         if record.form_key in placed and _is_playable_untemplated(record)}
-    return World(paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key, _lists(of_type.get(LVLI, []), items.keys()))
+    game_factions = {record.editor_id for record in of_type.get(FACT, [])}
+    if missing := sorted(frozenset().union(*(faction.game_factions for faction in config.factions)) - game_factions):
+        raise ValueError(f'The load order has no game factions {missing}.')
+    npcs = of_type.get(NPC, [])
+    return World(
+        paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key, _lists(of_type.get(LVLI, []), items.keys()),
+        _npc_factions(by_key, npcs), {record.form_key: _gear(record) for record in npcs + of_type.get(LVLN, []) + of_type.get(OTFT, [])})
 
 
 def _lists(lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, LeveledList]:
-    entries = {record.form_key: {entry.get(ENTRY, {}).get(REFERENCE) for entry in record.body.get(ENTRIES, [])} for record in lists}
+    entries = {record.form_key: set(_entries(record.body)) for record in lists}
     reached: dict[str, frozenset[str]] = {}
 
     def reach(form_key: str) -> frozenset[str]:
@@ -244,6 +273,59 @@ def _lists(lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, Levele
         return reached[form_key]
 
     return {record.form_key: LeveledList(record.form_key, record.editor_id, reach(record.form_key)) for record in lists if reach(record.form_key)}
+
+
+def _npc_factions(records: Mapping[str, Record], npcs: Sequence[Record]) -> dict[str, frozenset[str]]:
+    """An NPC's game factions are its own, else its template's. A leveled NPC's are its NPCs'. A negative rank keeps an NPC out of a
+    faction."""
+    found: dict[str, frozenset[str]] = {}
+
+    def factions(form_key: str | None) -> frozenset[str]:
+        record = records.get(form_key) if form_key else None
+        if record is None:
+            return frozenset()
+        if record.form_key in found:
+            return found[record.form_key]
+        found[record.form_key] = frozenset()
+        body = record.body
+        if record.record_type == LVLN:
+            held = frozenset().union(*(factions(entry) for entry in _entries(body)))
+        elif _template_flags(body) & USES_FACTIONS:
+            held = factions(trait_template(body, FACTIONS_TEMPLATE))
+        else:
+            held = frozenset(
+                records[entry[FACTION]].editor_id for entry in body.get(FACTIONS, [])
+                if entry.get(FACTION) in records and entry.get(RANK, 0) >= 0)
+        found[record.form_key] = held
+        return held
+
+    return {npc.form_key: factions(npc.form_key) for npc in npcs}
+
+
+def _gear(record: Record) -> frozenset[str]:
+    """What a leveled NPC or outfit holds. An NPC's items and outfit, else its template's."""
+    body = record.body
+    if record.record_type == LVLN:
+        return frozenset(_entries(body))
+    if record.record_type == OTFT:
+        return frozenset(body.get(ITEMS, []))
+    named = [trait_template(body, INVENTORY_TEMPLATE)] if _template_flags(body) & USES_INVENTORY else [
+        *(entry.get(ITEM, {}).get(ITEM) for entry in body.get(ITEMS, [])), body.get(DEFAULT_OUTFIT)]
+    return frozenset(key for key in named if key)
+
+
+def _entries(body: JsonRecord) -> list[str]:
+    return [entry[ENTRY][REFERENCE] for entry in body.get(ENTRIES, []) if REFERENCE in entry.get(ENTRY, {})]
+
+
+def _template_flags(body: JsonRecord) -> int:
+    flags = str(body.get(TEMPLATE_FLAGS, 0))
+    return int(flags) if flags.isdigit() else TEMPLATE_FLAG_NAMES.get(flags, 0)
+
+
+def trait_template(body: JsonRecord, trait: str) -> str | None:
+    """The template an NPC takes the trait from where its template flags say so: the trait's own, else its default template."""
+    return body.get(TRAIT_TEMPLATES, {}).get(trait) or body.get(DEFAULT_TEMPLATE)
 
 
 def _is_playable_untemplated(record: Record) -> bool:
@@ -376,7 +458,7 @@ _WINNING = 'QUALIFY row_number() OVER (PARTITION BY form_key ORDER BY load_order
 
 def read(config: Config) -> World:
     """The world as the record index holds the load order, without the patch."""
-    return resolve(_winners((OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI)), _placed(), _load_order(), config)
+    return resolve(_winners((OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI, NPC, LVLN, OTFT, FACT)), _placed(), _load_order(), config)
 
 
 def _winners(record_types: Sequence[str]) -> Iterator[Record]:

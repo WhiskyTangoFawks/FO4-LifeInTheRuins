@@ -1,5 +1,7 @@
+from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from medit import JsonRecord
 
 from world import (
@@ -15,26 +17,39 @@ from world import (
     COLOR_REMAP,
     CREATED_OBJECT,
     DEFAULT,
+    DEFAULT_OUTFIT,
+    DEFAULT_TEMPLATE,
     ENTRIES,
     ENTRY,
+    FACT,
+    FACTION,
+    FACTIONS,
+    FACTIONS_TEMPLATE,
     FLAGS,
     FUNCTION_TYPE,
     INCLUDED_MOD,
     INCLUDES,
+    INVENTORY_TEMPLATE,
+    ITEM,
+    ITEMS,
     KEYWORDS,
     KYWD,
     LANGUAGE,
     LVLI,
+    LVLN,
     MATERIAL_SWAPS,
     MODEL,
     MODEL_DATA,
     MODEL_FILE,
     MSWP,
     NOT_PLAYABLE_WEAPON,
+    NPC,
     OMOD,
     ORIGINAL_MATERIAL,
+    OTFT,
     PROPERTIES,
     PROPERTY,
+    RANK,
     RECORD,
     RECORD_FLAGS,
     REFERENCE,
@@ -44,8 +59,12 @@ from world import (
     TARGET_KEYWORDS,
     TARGET_LANGUAGE,
     TEMPLATE,
+    TEMPLATE_FLAGS,
+    TRAIT_TEMPLATES,
     TRANSLATION,
     TRANSLATIONS,
+    USES_FACTIONS,
+    USES_INVENTORY,
     VALUE,
     WEAP,
     Config,
@@ -209,15 +228,47 @@ def test_a_leveled_list_spawns_the_items_of_the_lists_it_holds() -> None:
     assert {key: leveled_list.items for key, leveled_list in world.lists.items()} == {'Outer': {LEVER}, 'Inner': {LEVER}}
 
 
-def test_the_configuration_gives_the_factions_in_order_each_with_its_keyword_if_it_names_one(tmp_path: Path) -> None:
+def _npc(form_key: str, body: JsonRecord) -> Record:
+    return Record(form_key, NPC, form_key, body)
+
+
+def test_an_npcs_game_factions_are_its_own_else_its_templates_and_a_leveled_npcs_are_its_npcs() -> None:
+    world = _world(
+        Record('RF', FACT, 'RaiderFaction', {}), Record('GF', FACT, 'GunnerFaction', {}), Record('TF', FACT, 'TrapperFaction', {}),
+        _npc('Raider', {FACTIONS: [{FACTION: 'RF'}, {FACTION: 'GF', RANK: -1}]}), _npc('Gunner', {FACTIONS: [{FACTION: 'GF'}]}),
+        Record('Leveled', LVLN, 'Leveled', {ENTRIES: [{ENTRY: {REFERENCE: 'Raider'}}, {ENTRY: {REFERENCE: 'Gunner'}}]}),
+        _npc('ByTrait', {TEMPLATE_FLAGS: 'Factions', TRAIT_TEMPLATES: {FACTIONS_TEMPLATE: 'Leveled'}, FACTIONS: [{FACTION: 'TF'}]}),
+        _npc('ByDefault', {TEMPLATE_FLAGS: str(USES_FACTIONS | USES_INVENTORY), DEFAULT_TEMPLATE: 'Raider'}))
+
+    assert world.npc_factions == {
+        'Raider': {'RaiderFaction'}, 'Gunner': {'GunnerFaction'}, 'ByTrait': {'RaiderFaction', 'GunnerFaction'}, 'ByDefault': {'RaiderFaction'}}
+
+
+def test_an_npcs_gear_comes_through_its_items_and_outfit_else_its_inventory_template() -> None:
+    world = _world(
+        _npc('Raider', {ITEMS: [{ITEM: {ITEM: 'Guns', 'Count': 1}}], DEFAULT_OUTFIT: 'Outfit'}),
+        _npc('Templated', {TEMPLATE_FLAGS: 'Inventory', TRAIT_TEMPLATES: {INVENTORY_TEMPLATE: 'Leveled'}, ITEMS: [{ITEM: {ITEM: 'Guns'}}]}),
+        Record('Outfit', OTFT, 'Outfit', {ITEMS: ['Armor']}), Record('Leveled', LVLN, 'Leveled', {ENTRIES: [{ENTRY: {REFERENCE: 'Raider'}}]}))
+
+    assert world.gear == {'Raider': {'Guns', 'Outfit'}, 'Templated': {'Leveled'}, 'Outfit': {'Armor'}, 'Leveled': {'Raider'}}
+
+
+def test_a_configured_game_faction_the_load_order_lacks_is_refused() -> None:
+    config = replace(TEST_CONFIG, factions=(Faction('Raiders', None, frozenset(), frozenset(), frozenset({'RaiderFaction'})),))
+
+    with pytest.raises(ValueError, match='RaiderFaction'):
+        resolve([], frozenset(), [], config)
+
+
+def test_the_configuration_gives_the_factions_in_order_each_with_its_keyword_if_it_names_one_and_its_game_factions(tmp_path: Path) -> None:
     path = tmp_path / 'config.toml'
     path.write_text(
         'combat_stats = []\nbody_slots = []\nupgrade_slots = []\ndefault_words = []\n'
         '[epic]\nkeyword = "if_Epic_Restricted"\nlists = ["CustomItem"]\npaintjobs = ["Gold"]\n'
-        '[[factions]]\nname = "Raiders"\nlists = ["Raider"]\npaintjobs = ["Red"]\n'
+        '[[factions]]\nname = "Raiders"\ngame_factions = ["RaiderFaction"]\nlists = ["Raider"]\npaintjobs = ["Red"]\n'
         '[[factions]]\nname = "Operators"\nkeyword = "DLC04_if_tmp_Operators_Restricted"\nlists = []\npaintjobs = []\n')
     config = Config.load(path)
 
-    assert (config.epic, [(faction.name, faction.keyword) for faction in config.factions]) == (
+    assert (config.epic, [(faction.name, faction.keyword, faction.game_factions) for faction in config.factions]) == (
         Faction('Epic', 'if_Epic_Restricted', frozenset({'CustomItem'}), frozenset({'Gold'})),
-        [('Raiders', None), ('Operators', 'DLC04_if_tmp_Operators_Restricted')])
+        [('Raiders', None, {'RaiderFaction'}), ('Operators', 'DLC04_if_tmp_Operators_Restricted', frozenset())])

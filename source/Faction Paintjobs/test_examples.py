@@ -1,6 +1,7 @@
 """The examples in spec/algorithm.md, on the live load order. They need Modbench serving."""
 import json
 from collections import Counter
+from collections.abc import Iterator
 from typing import NamedTuple
 
 import medit
@@ -8,7 +9,14 @@ import pytest
 from medit import JsonRecord
 
 from claims import Claims, claim
-from patch import EDITOR_ID, FORM_KEY, PARENT_TEMPLATE, records
+from patch import (
+    EDITOR_ID,
+    FILTER_KEYWORD,
+    FILTER_KEYWORDS,
+    FORM_KEY,
+    PARENT_TEMPLATE,
+    records,
+)
 from table import Table, effect, fits_by_author, table, with_no_paints
 from world import (
     ARMO,
@@ -18,11 +26,17 @@ from world import (
     FUNCTION_TYPE,
     INCLUDED_MOD,
     INCLUDES,
+    INVENTORY_TEMPLATE,
+    ITEM,
+    ITEMS,
     KEYWORDS,
+    LVLN,
     MATERIAL_SWAPS,
+    NPC,
     OBJECT_TEMPLATES,
     OMOD,
     ORIGINAL_MATERIAL,
+    OTFT,
     PROPERTIES,
     PROPERTY,
     RECORD,
@@ -30,6 +44,7 @@ from world import (
     REPLACEMENT_MATERIAL,
     SUBSTITUTIONS,
     TARGET_KEYWORDS,
+    TRAIT_TEMPLATES,
     WEAP,
     Config,
     Item,
@@ -223,3 +238,40 @@ def test_no_item_gets_two_paintjobs_that_leave_it_looking_the_same(world: World,
         if (count := len(paintjobs) - len({_look(world, world.items[item], key) for key in paintjobs}))}
 
     assert repeated == {}
+
+
+def test_a_disciple_in_raider_gear_takes_it_through_a_list_carrying_the_disciples_keyword_whose_items_take_disciples_paintjobs(
+        world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
+    made = {record.document[EDITOR_ID]: record.document for record in written if isinstance(record, medit.NewRecord)}
+    overrides = {world.records[record[FORM_KEY]].editor_id: record for record in written if isinstance(record, dict)}
+    template, wrapper = made['FPJ_Disciples_EncRaider01Template'], made['FPJ_Disciples_LLI_Raider_Weapons']
+    keyword = wrapper[FILTER_KEYWORDS][0][FILTER_KEYWORD]
+
+    assert (
+        overrides['DLC04_EncRaider07Disciple'][TRAIT_TEMPLATES][INVENTORY_TEMPLATE], wrapper[FORM_KEY] in {entry[ITEM][ITEM] for entry in template[ITEMS]},
+        world.records[keyword].editor_id, any(keyword in each.get(KEYWORDS, []) for each in overrides['Spadey_Weap_PipeCarbine'][OBJECT_TEMPLATES]),
+    ) == (template[FORM_KEY], True, 'DLC04_if_tmp_Disciples_Restricted', True)
+
+
+def _differences(winning: object, patched: object) -> Iterator[object]:
+    """The values the patched copy has in place of the winning copy's."""
+    if isinstance(patched, dict):
+        winning = winning if isinstance(winning, dict) else {}
+        for field in winning.keys() | patched.keys():
+            yield from _differences(winning.get(field), patched.get(field))
+    elif isinstance(winning, list) and isinstance(patched, list) and len(winning) == len(patched):
+        for was, now in zip(winning, patched, strict=True):
+            yield from _differences(was, now)
+    elif winning != patched:
+        yield patched
+
+
+def test_each_npc_outfit_and_leveled_npc_the_patch_overrides_is_the_winning_copy_but_for_the_patchs_records_it_names(
+        world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
+    made = {record.document[FORM_KEY] for record in written if isinstance(record, medit.NewRecord)}
+    overrides = [record for record in written if isinstance(record, dict) and world.records[record[FORM_KEY]].record_type in {NPC, OTFT, LVLN}]
+
+    assert overrides
+    assert [
+        record[FORM_KEY] for record in overrides
+        if any(not (isinstance(value, str) and value in made) for value in _differences(world.records[record[FORM_KEY]].body, record))] == []

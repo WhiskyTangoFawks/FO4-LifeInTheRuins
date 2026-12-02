@@ -71,7 +71,7 @@ A paintjob's target keywords must all be on an item, so one keyword cannot reach
 
 A leveled list named for unique items belongs to the epic tier. Another list belongs to the first faction whose words its name holds. The patch adds the epic or faction keyword to a list only where the list spawns an item with one of that tier's or faction's paintjobs. Power armor furniture belongs to a faction by its name, or its set list's name. A list that belongs to no faction stays default.
 
-A faction's NPCs are those in its game factions, which the configuration lists. When a faction's NPC takes gear from a list that belongs to another faction, as the Nuka-World gangs take raider lists, the patch makes a wrapper: a new list that holds the borrowed list and carries the NPC's faction's keyword. The record that names the borrowed list, an outfit or the NPC, then names the wrapper. Each faction has its own wrapper. An outfit or NPC that several factions share gets a copy per faction.
+A faction's NPCs are those in its game factions, which the configuration lists. An NPC in the game factions of several belongs to the first. When a faction's NPC takes gear from a list that belongs to another faction, as the Nuka-World gangs take raider lists, the patch makes a wrapper: a new list that holds the borrowed list and carries the NPC's faction's keyword. The patch makes a wrapper only where the borrowed list spawns an item with one of the faction's paintjobs, and the faction's paintjobs then go to the items it spawns. The record that names the borrowed list, an outfit or the NPC, then names the wrapper. Each faction has its own wrapper. An outfit or NPC that other NPCs share gets a copy per faction.
 
 ### Power armor (8)
 
