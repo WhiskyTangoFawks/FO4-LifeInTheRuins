@@ -21,3 +21,4 @@ A patch that puts the load order's paintjobs on gear in the world. Paint mods ad
 3. A rebuild to pick up a new paint mod or a new item with no hand edits.
 4. An item that already has a template for a faction to keep it, with the faction's other paintjobs added.
 5. The build to list the paintjobs that only crafting reaches.
+6. The changes other mods make to an NPC or outfit to stay when the patch points it at a faction's list.

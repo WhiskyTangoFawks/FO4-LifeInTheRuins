@@ -11,14 +11,14 @@ One table drives the build: for each item, the paintjobs it gets. Each stage bui
 3. Choose: for each item, one slot per material and one paintjob per visible result. This is the table. (3, 6)
 4. Key: one keyword per group of paintjobs that go to the same items. (4, 5)
 5. Classify: each paintjob's tier or factions. (9)
-6. Distribute: templates and mod collections on items, faction keywords on leveled lists, and power armor sets. (7, 8)
+6. Distribute: templates and mod collections on items, faction keywords on leveled lists, faction wrappers, and power armor sets. (7, 8)
 7. Write: the overrides and the new records. (10)
 
 Stages 2 to 5 compute tables and write nothing. Stages 6 and 7 turn the tables into records.
 
 ## Principles
 
-1. Paint mods are installed as their authors ship them, with no hand cleaning. The patch works out everything else.
+1. The patch assumes each paint mod follows the Creation Club model: paintjobs and their recipes, overriding nothing it does not own. Aligning a mod that deviates is the modlist's work, not the patch's.
 2. A paintjob fits an item if the item takes it the way the author made it, or if the item uses a material the paintjob swaps.
 3. Each item gets one paintjob per visible result. If two paintjobs make the item look the same, it gets one. If one does what another does and more, the lesser one goes.
 4. The workbench and the world draw on the same paintjobs for each item. The world uses those a tier or faction claims; the rest are craft only, and the build lists them.
@@ -68,7 +68,9 @@ A paintjob's target keywords must all be on an item, so one keyword cannot reach
 
 ### Faction membership
 
-A leveled list belongs to the first faction whose words its name holds, and the patch adds that faction's keyword to it. Lists named for unique items get the epic keyword. Power armor furniture belongs to a faction by its name, or its set list's name. NPCs that share a list share its paintjobs, as gangs in raider gear do.
+A leveled list belongs to the first faction whose words its name holds, and the patch adds that faction's keyword to it. Lists named for unique items get the epic keyword. Power armor furniture belongs to a faction by its name, or its set list's name. A list that belongs to no faction stays default.
+
+A faction's NPCs are those in its game factions, which the configuration lists. When a faction's NPC takes gear from a list that belongs to another faction, as the Nuka-World gangs take raider lists, the patch makes a wrapper: a new list that holds the borrowed list and carries the NPC's faction's keyword. The record that names the borrowed list, an outfit or the NPC, then names the wrapper. Each faction has its own wrapper. An outfit or NPC that several factions share gets a copy per faction.
 
 ### Power armor (8)
 
