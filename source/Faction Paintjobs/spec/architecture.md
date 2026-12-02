@@ -18,6 +18,7 @@ Each module owns stages of the framework in `algorithm.md`.
 ## Rules between modules
 
 - Only `world.py` reads the load order. The other modules are pure, and their tests build a world directly.
-- The world gives each item resolved to its slots, keywords and materials. No other module reads templates or model data.
+- The world holds domain values. A paintjob is its slot, target keywords, swaps by material, colour remap, other effects and load rank. An item is its slots, keywords and materials. `table.py` and `claims.py` read no record body. `patch.py` edits the winning bodies the world carries for the records it overrides.
+- `world.py` fetches records, then resolves them to the world in a pure step. Its tests feed that step records captured from the load order.
 - A material is one value: its folder and name, ignoring case. Comparison follows from the value.
-- The examples in `algorithm.md` run against the world `world.py` reads from the live load order.
+- The examples in `algorithm.md` are integration tests: they read the live load order, so they need Modbench serving, and they describe this load order.
