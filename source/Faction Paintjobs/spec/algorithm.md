@@ -1,0 +1,97 @@
+# Algorithm
+
+Each build reads the load order without the patch, and writes the whole patch again.
+
+## Framework
+
+One table drives the build: for each item, the paintjobs it gets. Each stage builds that table or derives from it. Numbers in brackets are the principles each stage serves.
+
+1. Read: the load order without the patch, and the configuration. (1)
+2. Match: for each item, every paintjob that fits it. (2)
+3. Choose: for each item, one slot per material and one paintjob per visible result. This is the table. (3, 6)
+4. Key: one keyword per group of paintjobs that go to the same items. (4, 5)
+5. Classify: each paintjob's tier or factions. (9)
+6. Distribute: templates and mod collections on items, faction keywords on leveled lists, and power armor sets. (7, 8)
+7. Write: the overrides and the new records. (10)
+
+Stages 2 to 5 compute tables and write nothing. Stages 6 and 7 turn the tables into records.
+
+## Principles
+
+1. Paint mods are installed as their authors ship them, with no hand cleaning. The patch works out everything else.
+2. A paintjob fits an item if the item takes it the way the author made it, or if the item uses a material the paintjob swaps.
+3. Each item gets one paintjob per visible result. If two paintjobs make the item look the same, it gets one. If one does what another does and more, the lesser one goes.
+4. The workbench and the world draw on the same paintjobs for each item. The world uses those a tier or faction claims; the rest are craft only, and the build lists them.
+5. Paintjobs that go to exactly the same items share one new keyword. These are the only keywords the patch adds to items, and each unlocks only its own paintjobs.
+6. On one item, no two slots change the same material.
+7. Distribution goes through each item's object templates. Items are never copied.
+8. A suit of power armor wears one paintjob on every piece, except for factions marked as mixed, such as raiders.
+9. A faction claims paintjobs by words in their names. A paintjob a faction claims is never a default or epic paintjob.
+10. A save keeps only the OMODs attached to an item. Everything the patch makes can change from build to build.
+
+## Detail
+
+### Paintjobs and items
+
+A paintjob is an OMOD whose purpose is to change how an item looks once applied, by material swap or colour remap. An OMOD that also changes a combat stat is not a paintjob, and the patch leaves it alone. The configuration lists the combat stats, such as armor rating, resistances, health and damage. A set bonus is no combat stat. A recipe must make a paintjob. A "no paint" is an OMOD with no properties, which clears its slot.
+
+An item is a playable weapon or armor with no template, that something in the game places or crafts.
+
+### Fit (2)
+
+- By author: the item has the paintjob's slot and all of its target keywords. The item's slots and keywords are its own, plus those that the OMODs of its default template add.
+- By material: the item uses a material that the paintjob swaps. The item's materials are those of its own models, armatures included, and of the OMODs on its body slots in any of its templates. The configuration lists the body slots: the item's main parts, such as receiver, barrel and grip.
+
+Materials compare by folder and name, ignoring case.
+
+### Slots (6)
+
+Separate slots let changes stack, such as a wood paintjob and a metal one. When two slots change the same material on an item, the item keeps one: the slot its author made fit, else the one with more paintjobs on the item. Paintjobs keep their authors' slots.
+
+Each slot an item takes has a "no paint". A "no paint" fits every item that takes its slot. For a slot with none, the patch makes one.
+
+### Choosing an item's paintjobs (3)
+
+Compare paintjobs by what they do to this item: their swaps for the materials it has, their colour remap, and their other effects. Replacements compare by path, ignoring case. When two do the same, keep the one that loads earliest, so the same paintjob wins on every item. A paintjob goes when another on the same slot makes the same replacements on this item, and more, with the same other effects. A "no paint" never goes.
+
+### Keywords (5)
+
+A paintjob's target keywords must all be on an item, so one keyword cannot reach only some of the items that carry it. A keyword per group of items solves this. The patch replaces each paintjob's target keywords with its group's keyword, and adds each item's group keywords to it. A paintjob that no item gets has its recipe switched off.
+
+### Templates (7)
+
+- An item with no object template gets an empty default one.
+- Default paintjobs go into the item's base templates. An OMOD the author put there stays, unless the default paintjobs include it.
+- Faction and epic paintjobs go into a child template of each base template, tagged with the faction's keyword or `if_Epic_Restricted`. A template that already carries that keyword takes them instead.
+- A leveled list that carries a faction's keyword spawns the item with that faction's paintjobs.
+- Each template slot holds a mod collection, from which the game picks one paintjob.
+
+### Faction membership
+
+A leveled list belongs to the first faction whose words its name holds, and the patch adds that faction's keyword to it. Lists named for unique items get the epic keyword. Power armor furniture belongs to a faction by its name, or its set list's name. NPCs that share a list share its paintjobs, as gangs in raider gear do.
+
+### Power armor (8)
+
+Each paintjob a suit can wear gets its own keyword. Each piece gets a child template per paintjob, tagged with that keyword. The furniture's set list is replaced by a list that picks one copy of the set, and each copy carries one paintjob's keyword.
+
+### Examples
+
+Cases from the load order, with the result matching must give. Each is a test.
+
+- Laser Musket: its Creation Club Enclave paintjob and its "no paint", as its authors made them, plus America Rising 2's Enclave laser paintjob by material.
+- Pipe guns: two slots, Gunmetal's wood paintjobs and its metal paintjobs, each with a "no paint".
+- Lever-action rifle: the five paintjobs of Wood Finishes for the Lever Action Rifle, by material only, and a "no paint" that the patch makes.
+- Police glasses: Clothing Color Variety paints the rims on the primary slot in one family and on the tertiary slot in another. The glasses keep one of the two slots.
+- Combat Rifle: Gunmetal's 10mm paintjobs do not reach it. They share only scope, muzzle or magazine materials with it.
+- Combat Rifle: Gunmetal ships each colour twice, under the Combat Rifle and the Hunting Rifle keywords, with the same swaps. The rifle offers each colour once.
+- Hunting Rifle: Gunmetal's Combat Gun OG paintjob goes, as another paintjob makes the same replacements on it, and more.
+- Marine armor left arm: the Marine pack's 20 armor and 20 underarmor paintjobs give it 20 paintjobs.
+- T-60 torso: DC Guard Overhaul's paintjobs made for each piece give the torso each one once.
+
+### Assumptions
+
+Seen in game with the old script
+
+- A child template keeps its parent's includes.
+- A set list's keyword reaches the pieces in it.
+- A spawned item holds the paintjob the game picked, not the mod collection.
