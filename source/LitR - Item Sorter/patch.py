@@ -11,7 +11,7 @@ from medit import JsonRecord, NewRecord
 from naming import Naming, base_names, order
 from tagging import CLASSIFICATION, LEADING_LABEL, Rules, Tagging, tag, tagged
 from world import (
-    ARMO,
+    APPAREL,
     INDEX,
     KEYWORDS,
     KYWD,
@@ -62,7 +62,7 @@ def _items(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
     earlier sorter put in its name."""
     for key, item_tag in sorted(tagging.items.items()):
         item = world.items[key]
-        if item.naming_group is not None and item.record_type != ARMO:
+        if item.naming_group is not None and item.kind != APPAREL:
             continue
         body = copy.deepcopy(world.records[key].body)
         if item.naming_group is None:

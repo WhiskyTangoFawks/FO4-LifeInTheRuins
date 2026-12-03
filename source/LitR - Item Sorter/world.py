@@ -1,7 +1,7 @@
 """The load order without the patch, as the items the sorter tags and the naming rule groups that name them."""
 import json
 import tomllib
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import batched
 from pathlib import Path
@@ -14,6 +14,9 @@ SCRIPTED_MERGES = Path(__file__).with_name('merges.toml')
 BATCH = 500
 
 WEAP, ARMO, ARMA, INNR, LVLI, OMOD, KYWD, QUST, MESG = 'weap', 'armo', 'arma', 'innr', 'lvli', 'omod', 'kywd', 'qust', 'mesg'
+ALCH, AMMO, MISC, CMPO = 'alch', 'ammo', 'misc', 'cmpo'
+WEAPON, APPAREL, AID, JUNK, COMPONENT, AMMUNITION = 'weapon', 'apparel', 'aid', 'junk', 'component', 'ammo'
+KINDS = (WEAPON, APPAREL, AID, JUNK, COMPONENT, AMMUNITION)
 NAME = 'Name'
 OVERRIDE_NAME = 'OverrideName'
 VALUE = 'Value'
@@ -39,6 +42,11 @@ REMOVE = 'Remove'
 FLAGS = 'Flags'
 TEMPLATE = 'Template'
 NOT_PLAYABLE = 'NotPlayable'
+AID_FLAGS = frozenset({'NoAutoCalc', 'FoodItem', 'Medicine', 'Poison'})
+MODEL = 'Model'
+COMPONENTS = 'Components'
+COMPONENT_PART = 'Component'
+SCRAP_ITEM = 'ScrapItem'
 MAJOR_FLAGS = 'MajorFlags'
 NON_PLAYABLE = 'NonPlayable'
 BIPED = 'BipedBodyTemplate'
@@ -84,15 +92,16 @@ class Record:
 
 @dataclass(frozen=True)
 class Item:
-    """A weapon or an apparel item. keywords are the item's as it spawns: its own, with those its default object template's mods add or
-    remove. naming_group is the naming rule group the game names it by at runtime, if any. slots are the biped slots an apparel item
-    fills, and wearable is whether one of its armatures fits the player's race."""
+    """An item the player carries, of one of KINDS. keywords are the item's as it spawns: its own, with those its default object
+    template's mods add or remove. naming_group is the naming rule group the game names it by at runtime, if any. flags are an aid
+    item's. slots are the biped slots an apparel item fills, and wearable is whether one of its armatures fits the player's race."""
     form_key: str
-    record_type: str
+    kind: str
     editor_id: str
     name: str
     keywords: frozenset[str]
     naming_group: str | None
+    flags: frozenset[str] = frozenset()
     slots: frozenset[str] = frozenset()
     wearable: bool = True
 
@@ -126,7 +135,8 @@ class NamingGroup:
 @dataclass(frozen=True)
 class NameOverride:
     """A name that replaces a unique item's own: a leveled list's override name, or the display name of a quest alias that creates
-    the item. field is the body's field that holds the name. items are those it names."""
+    the item. field is the body's field that holds the name. items are the weapons and apparel it names, as it replaces an instance's
+    name, and not the ammo a list spawns beside them."""
     form_key: str
     field: str
     name: str
@@ -135,9 +145,9 @@ class NameOverride:
 
 @dataclass(frozen=True)
 class World:
-    """items are the playable weapons and apparel. naming_groups are those a weapon or armor names, playable or not, and the groups
-    merged into them. unplaced holds every other naming rule group. keyword_ids gives each keyword's FormKey by its EditorID. records
-    holds each winning record the patch may override."""
+    """items are those the player carries: weapons, apparel, aid, ammo, junk and the components junk breaks into. naming_groups are
+    those a weapon or armor names, playable or not, and the groups merged into them. unplaced holds every other naming rule group.
+    keyword_ids gives each keyword's FormKey by its EditorID. records holds each winning record the patch may override."""
     items: Mapping[str, Item]
     naming_groups: Mapping[str, NamingGroup]
     unplaced: frozenset[str]
@@ -149,18 +159,20 @@ class World:
 def resolve(records: Iterable[Record], scripted: Iterable[Merge] = ()) -> World:
     """The world, from the winning records and the merges scripts make."""
     by_key = {record.form_key: record for record in records}
-    items = {record.form_key: _item(record, by_key) for record in by_key.values() if _is_playable(record)}
+    scrap_items = _scrap_items(by_key)
+    items = {record.form_key: _item(record, kind, by_key) for record in by_key.values() if (kind := _kind(record, scrap_items))}
     named = {record.body[INSTANCE_NAMING] for record in by_key.values() if record.record_type in (WEAP, ARMO) and record.body.get(INSTANCE_NAMING)}
     sources = _merges(by_key, scripted)
     placed = {key for key in named if _is_group(by_key, key)}
     placed |= {source for key in placed for source in sources.get(key, ())}
     groups = {key: _naming_group(by_key[key], sources.get(key, frozenset())) for key in placed}
     unplaced = frozenset(key for key, record in by_key.items() if record.record_type == INNR and key not in groups)
+    instances = [key for key, item in items.items() if item.kind in (WEAPON, APPAREL)]
     overrides = {
         record.form_key: NameOverride(
-            record.form_key, OVERRIDE_NAME, name_text(record.body[OVERRIDE_NAME]), _spawned(record.form_key, by_key, items.keys()))
+            record.form_key, OVERRIDE_NAME, name_text(record.body[OVERRIDE_NAME]), _spawned(record.form_key, by_key, instances))
         for record in by_key.values() if record.record_type == LVLI and name_text(record.body.get(OVERRIDE_NAME) or {})}
-    overrides |= _alias_names(by_key, items.keys())
+    overrides |= _alias_names(by_key, instances)
     keyword_ids: dict[str, str] = {}
     for record in by_key.values():
         if record.record_type == KYWD and record.editor_id:
@@ -175,21 +187,43 @@ def name_text(name: JsonRecord) -> str:
         (translation.get(TRANSLATION, '') for translation in name.get(TRANSLATIONS, []) if translation.get(LANGUAGE) == target), '')
 
 
-def _is_playable(record: Record) -> bool:
+def _scrap_items(records: Mapping[str, Record]) -> frozenset[str]:
+    """The items the player carries components as: each component's scrap item that breaks into that component, as a mod may name
+    another item, such as a loose mod."""
+    return frozenset(
+        scrap for record in records.values()
+        if record.record_type == CMPO and (scrap := record.body.get(SCRAP_ITEM, '')) in records
+        and any(part.get(COMPONENT_PART) == record.form_key for part in records[scrap].body.get(COMPONENTS) or []))
+
+
+def _kind(record: Record, scrap_items: Collection[str]) -> str | None:
+    """The kind of a record the player can carry. Aid with no model is a survival effect, which no inventory holds. A component's
+    scrap item is the component as the player carries it."""
     body = record.body
     if not name_text(body.get(NAME) or {}):
-        return False
+        return None
+    playable = NON_PLAYABLE not in (body.get(MAJOR_FLAGS) or [])
     if record.record_type == WEAP:
-        return not body.get(TEMPLATE) and NOT_PLAYABLE not in body.get(FLAGS, [])
-    return record.record_type == ARMO and NON_PLAYABLE not in body.get(MAJOR_FLAGS, [])
+        return WEAPON if not body.get(TEMPLATE) and NOT_PLAYABLE not in (body.get(FLAGS) or []) else None
+    if record.record_type == ARMO:
+        return APPAREL if playable else None
+    if record.record_type == AMMO:
+        return AMMUNITION if playable else None
+    if record.record_type == ALCH:
+        return AID if body.get(MODEL) else None
+    if record.record_type == CMPO or record.form_key in scrap_items:
+        return COMPONENT
+    if record.record_type == MISC and body.get(COMPONENTS):
+        return JUNK
+    return None
 
 
-def _item(record: Record, records: Mapping[str, Record]) -> Item:
+def _item(record: Record, kind: str, records: Mapping[str, Record]) -> Item:
     body = record.body
     item = Item(
-        record.form_key, record.record_type, record.editor_id, name_text(body[NAME]), _spawned_keywords(body, records),
-        body.get(INSTANCE_NAMING))
-    if record.record_type != ARMO:
+        record.form_key, kind, record.editor_id, name_text(body[NAME]), _spawned_keywords(body, records), body.get(INSTANCE_NAMING),
+        frozenset(body.get(FLAGS) or []) if kind == AID else frozenset())
+    if kind != APPAREL:
         return item
     armatures = [records[armature].body for entry in body.get(ARMATURES) or [] if (armature := entry.get(ARMATURE)) in records]
     return replace(
@@ -319,7 +353,8 @@ def scripted_merges(path: Path = SCRIPTED_MERGES) -> tuple[Merge, ...]:
 def read(scripted: Iterable[Merge]) -> World:
     """The world as the record index holds the load order, without the patch."""
     quests = f"body::VARCHAR LIKE '%\"{CREATED}\"%' OR body::VARCHAR LIKE '%\"{MERGE_SOURCE}\"%'"
-    return resolve([*_winners((WEAP, ARMO, ARMA, INNR, LVLI, OMOD, KYWD, MESG)), *_winners((QUST,), f'({quests})')], scripted)
+    record_types = (WEAP, ARMO, ALCH, AMMO, MISC, CMPO, ARMA, INNR, LVLI, OMOD, KYWD, MESG)
+    return resolve([*_winners(record_types), *_winners((QUST,), f'({quests})')], scripted)
 
 
 def _literal(text: str) -> str:

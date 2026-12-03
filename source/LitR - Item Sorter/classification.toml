@@ -180,3 +180,65 @@ slots = ["Headband"]
 
 [[apparel]]
 tag = "Accessory"
+
+# Aid takes the tag of the first rule whose keywords and flags it has all of, in the Complex Sorter's order: alcohol over drink,
+# syringer darts and Stealth Boys apart, medicine over food, and addictive chems over the rest.
+
+[[aid]]
+tag = "Liquor"
+keywords = ["ObjectTypeAlcohol"]
+
+[[aid]]
+tag = "SyringerDart"
+keywords = ["ObjectTypeSyringerAmmo"]
+
+[[aid]]
+tag = "StealthBoy"
+keywords = ["ChemTypeStealthBoy"]
+
+[[aid]]
+tag = "Drink"
+keywords = ["ObjectTypeNukaCola"]
+
+[[aid]]
+tag = "Drink"
+keywords = ["ObjectTypeDrink"]
+
+[[aid]]
+tag = "Drink"
+keywords = ["ObjectTypeWater"]
+
+[[aid]]
+tag = "Aid"
+keywords = ["ObjectTypeStimpak"]
+
+[[aid]]
+tag = "Aid"
+flags = ["Medicine"]
+
+[[aid]]
+tag = "Food"
+keywords = ["ObjectTypeFood"]
+
+[[aid]]
+tag = "Chem"
+keywords = ["CA_ObjType_ChemBad"]
+
+[[aid]]
+tag = "Aid"
+keywords = ["ObjectTypeChem"]
+
+# Components, and the scrap items the player carries them as, are resources. Other junk is scrap.
+
+[[component]]
+tag = "Resource"
+
+[[junk]]
+tag = "Scrap"
+
+[[ammo]]
+tag = "FusionCore"
+keywords = ["isPowerArmorBattery"]
+
+[[ammo]]
+tag = "Ammo"

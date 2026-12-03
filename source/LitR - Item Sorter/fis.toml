@@ -1,7 +1,12 @@
 # Tags FIS's own tag configuration gives an icon.
 fis_tags = [
     "Pistol", "Rifle", "MeleeOneHand", "MeleeTwoHand", "Unarmed", "Grenade", "Mine", "Clothes", "Torso", "ArmL", "ArmR", "LegL", "LegR",
-    "PowerHelm", "PowerTorso", "PowerArmL", "PowerArmR", "PowerLegL", "PowerLegR", "NonHuman"]
+    "PowerHelm", "PowerTorso", "PowerArmL", "PowerArmR", "PowerLegL", "PowerLegR", "NonHuman", "Aid", "Chem", "Food", "Drink", "Liquor",
+    "SyringerDart", "StealthBoy", "Resource", "Scrap", "Ammo", "FusionCore"]
+
+# Tags LitR adds no tag group for, as FIS's own categories group the aid, junk and ammo tabs. FIS groups neither StealthBoy nor
+# SyringerDart, so they show under All.
+left_to_fis = ["Aid", "Chem", "Food", "Drink", "Liquor", "SyringerDart", "StealthBoy", "Resource", "Scrap", "Ammo", "FusionCore"]
 
 [icons.Automatic]
 icon = "M8r.WpnRifles.SMG"

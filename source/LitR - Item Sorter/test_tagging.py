@@ -3,7 +3,18 @@ from pathlib import Path
 import pytest
 
 from tagging import CLASSIFICATION, Rules, Tagging, TagRule, tag, tag_set, tagged
-from world import ARMO, WEAP, Item, NameOverride, NamingGroup, World
+from world import (
+    AID,
+    AMMUNITION,
+    APPAREL,
+    COMPONENT,
+    JUNK,
+    WEAPON,
+    Item,
+    NameOverride,
+    NamingGroup,
+    World,
+)
 
 GROUP = 'G:Fallout4.esm'
 KEYWORD_IDS = {
@@ -11,12 +22,15 @@ KEYWORD_IDS = {
     'WeaponTypeRifle': 'A1:Fallout4.esm', 'WeaponTypeMelee2H': 'A5:Fallout4.esm', 'WeaponTypeMelee1H': 'A4:Fallout4.esm',
     'WeaponTypeUnarmed': 'E:Fallout4.esm', 'WeaponTypeMine': 'M:Fallout4.esm', 'AnimsMine': 'AM:Fallout4.esm',
     'WeaponTypeThrown': 'T:Fallout4.esm', 'WeaponTypeExplosive': 'X:Fallout4.esm', 'WeaponTypeGrenade': 'N:Fallout4.esm',
-    'ArmorTypePower': 'PA:Fallout4.esm'}
+    'ArmorTypePower': 'PA:Fallout4.esm', 'ObjectTypeAlcohol': 'AL:Fallout4.esm', 'ObjectTypeSyringerAmmo': 'SY:Fallout4.esm',
+    'ChemTypeStealthBoy': 'SB:Fallout4.esm', 'ObjectTypeNukaCola': 'NC:Fallout4.esm', 'ObjectTypeDrink': 'DR:Fallout4.esm',
+    'ObjectTypeWater': 'WA:Fallout4.esm', 'ObjectTypeStimpak': 'ST:Fallout4.esm', 'ObjectTypeFood': 'FO:Fallout4.esm',
+    'CA_ObjType_ChemBad': 'CB:Fallout4.esm', 'ObjectTypeChem': 'CH:Fallout4.esm', 'isPowerArmorBattery': 'PB:Fallout4.esm'}
 RULES = Rules.load(CLASSIFICATION, KEYWORD_IDS)
 
 
 def weapon(form_key: str, *editor_ids: str, naming_group: str | None = GROUP) -> Item:
-    return Item(form_key, WEAP, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in editor_ids), naming_group)
+    return Item(form_key, WEAPON, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in editor_ids), naming_group)
 
 
 def run(*items: Item, overrides: tuple[NameOverride, ...] = ()) -> Tagging:
@@ -104,16 +118,16 @@ def test_a_rule_with_no_tag_fails_the_tag_set(tmp_path: Path) -> None:
 
 
 def test_the_tag_set_is_every_tag_the_classification_gives() -> None:
-    assert tag_set() == {rule.tag for rule in (*RULES.weapon, *RULES.apparel)} | {RULES.other_race}
+    assert tag_set() == {rule.tag for rules in RULES.by_kind.values() for rule in rules} | {RULES.other_race}
 
 
 def test_a_naming_rule_group_a_weapon_names_takes_the_weapon_tag_rules() -> None:
-    assert run(weapon('W:Mod.esp', 'WeaponTypePistol')).naming_rules == {GROUP: RULES.weapon}
+    assert run(weapon('W:Mod.esp', 'WeaponTypePistol')).naming_rules == {GROUP: RULES.by_kind[WEAPON]}
 
 
 def armor(form_key: str, *slots: str, keywords: tuple[str, ...] = (), wearable: bool = True, naming_group: str | None = None) -> Item:
-    return Item(form_key, ARMO, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in keywords), naming_group,
-                frozenset(slots), wearable)
+    return Item(form_key, APPAREL, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in keywords), naming_group,
+                slots=frozenset(slots), wearable=wearable)
 
 
 @pytest.mark.parametrize(('slots', 'keywords', 'expected'), [
@@ -141,7 +155,7 @@ def test_a_naming_rule_group_apparel_names_takes_a_tag_rule_on_each_keyword_the_
     result = run(armor('A:Mod.esp', 'TorsoArmor', naming_group=GROUP))
 
     assert TagRule('Torso', frozenset({result.keywords['Torso']})) in result.naming_rules[GROUP]
-    assert {rule.tag for rule in result.naming_rules[GROUP]} == result.keywords.keys() == tag_set() - {rule.tag for rule in RULES.weapon}
+    assert {rule.tag for rule in result.naming_rules[GROUP]} == result.keywords.keys() == {rule.tag for rule in RULES.by_kind[APPAREL]} | {RULES.other_race}
     assert len(set(result.keywords.values())) == len(result.keywords)
     assert all(keyword.endswith(':LitR - Item Sorter.esp') for keyword in result.keywords.values())
 
@@ -160,3 +174,44 @@ def test_a_classification_with_no_tag_for_apparel_of_other_races_fails_the_tag_s
 
     with pytest.raises(ValueError, match='other_race'):
         tag_set(path)
+
+
+def carried(kind: str, *keywords: str, flags: tuple[str, ...] = ()) -> Item:
+    return Item('I:Mod.esp', kind, 'I', 'I', frozenset(KEYWORD_IDS[editor_id] for editor_id in keywords), None, flags=frozenset(flags))
+
+
+@pytest.mark.parametrize(('keywords', 'flags', 'expected'), [
+    (('ObjectTypeAlcohol', 'ObjectTypeNukaCola'), (), 'Liquor'),
+    (('ObjectTypeSyringerAmmo',), (), 'SyringerDart'),
+    (('ChemTypeStealthBoy',), ('Medicine',), 'StealthBoy'),
+    (('ObjectTypeWater',), ('Medicine',), 'Drink'),
+    (('ObjectTypeStimpak',), ('Medicine',), 'Aid'),
+    ((), ('Medicine',), 'Aid'),
+    (('ObjectTypeFood',), ('FoodItem',), 'Food'),
+    (('ObjectTypeChem', 'CA_ObjType_ChemBad'), ('FoodItem',), 'Chem'),
+    (('ObjectTypeChem',), (), 'Aid'),
+])
+def test_aid_takes_the_tag_of_the_first_rule_its_keywords_and_flags_match(keywords: tuple[str, ...], flags: tuple[str, ...], expected: str) -> None:
+    assert run(carried(AID, *keywords, flags=flags)).items == {'I:Mod.esp': expected}
+
+
+def test_aid_no_rule_matches_is_untagged() -> None:
+    assert run(carried(AID, flags=('FoodItem',))).untagged == {'I:Mod.esp'}
+
+
+@pytest.mark.parametrize(('item', 'expected'), [
+    (carried(COMPONENT), 'Resource'),
+    (carried(JUNK), 'Scrap'),
+    (carried(AMMUNITION, 'isPowerArmorBattery'), 'FusionCore'),
+    (carried(AMMUNITION), 'Ammo'),
+])
+def test_components_junk_and_ammo_take_their_kind_s_tags(item: Item, expected: str) -> None:
+    assert run(item).items == {'I:Mod.esp': expected}
+
+
+def test_a_rule_that_names_a_flag_its_kind_lacks_fails_the_load(tmp_path: Path) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text('other_race = "NonHuman"\n\n[[ammo]]\ntag = "Ammo"\nflags = ["Medicine"]\n')
+
+    with pytest.raises(ValueError, match='Medicine'):
+        Rules.load(path, KEYWORD_IDS)

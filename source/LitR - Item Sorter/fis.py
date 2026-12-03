@@ -35,9 +35,11 @@ class TagGroup:
 
 @dataclass(frozen=True)
 class Config:
-    """fis_tags are the tags FIS's own configuration gives an icon; icons gives the rest theirs. tabs holds each tab's tag groups, in
-    order, by the tab's name in TABS."""
+    """fis_tags are the tags FIS's own configuration gives an icon; icons gives the rest theirs. left_to_fis are the tags LitR adds no
+    tag group for, as FIS's own categories group them or show them under All. tabs holds each tab's tag groups, in order, by the
+    tab's name in TABS."""
     fis_tags: frozenset[str]
+    left_to_fis: frozenset[str]
     icons: Mapping[str, Icon]
     tabs: Mapping[str, tuple[TagGroup, ...]]
 
@@ -47,6 +49,7 @@ class Config:
             data = tomllib.load(file)
         return cls(
             frozenset(data['fis_tags']),
+            frozenset(data['left_to_fis']),
             {tag: Icon(entry['icon'], entry['colour']) for tag, entry in data.get('icons', {}).items()},
             {tab: tuple(TagGroup(group['id'], group['name'], group['icon_tag'], tuple(group['tags'])) for group in data[tab]) for tab in TABS})
 
@@ -55,7 +58,7 @@ def problems(tags: frozenset[str], config: Config) -> list[str]:
     """Why the add-ons would leave a tag without an icon or a tag group, or name a tag the classification never gives."""
     grouped = [tag for group in _groups(config) for tag in group.tags]
     found = [f'{tag} has no icon' for tag in sorted(tags - config.fis_tags - config.icons.keys())]
-    found += [f'{tag} is in no tag group' for tag in sorted(tags - set(grouped))]
+    found += [f'{tag} is in no tag group' for tag in sorted(tags - set(grouped) - config.left_to_fis)]
     found += [f'{tag} is in a tag group but the classification never gives it' for tag in sorted(set(grouped) - tags)]
     found += [f'{tag} is in more than one tag group' for tag in sorted({tag for tag in grouped if grouped.count(tag) > 1})]
     return found

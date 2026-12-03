@@ -4,6 +4,10 @@ import pytest
 from medit import JsonRecord
 
 from world import (
+    AID,
+    AMMUNITION,
+    COMPONENT,
+    JUNK,
     PLAYER_RACE,
     Merge,
     NameOverride,
@@ -153,3 +157,29 @@ def test_apparel_fills_its_slots_and_the_player_wears_it_when_one_of_its_armatur
 
     assert (set(items), items['V:Mod.esp'].slots, items['V:Mod.esp'].wearable, items['K:Mod.esp'].wearable) == (
         {'V:Mod.esp', 'K:Mod.esp'}, {'TorsoArmor'}, True, False)
+
+
+def test_the_player_carries_aid_with_a_model_playable_ammo_junk_components_and_the_scrap_items_that_break_into_them() -> None:
+    def record(form_key: str, record_type: str, **body: object) -> Record:
+        return Record(form_key, record_type, form_key.partition(':')[0], {'Name': name(form_key), **body})
+
+    world = resolve([
+        record('Stimpak:Mod.esp', 'alch', Model={'File': 'Stimpak.nif'}, Flags=['Medicine']), record('Weary:Mod.esp', 'alch'),
+        record('Round:Mod.esp', 'ammo'), record('Spray:Mod.esp', 'ammo', MajorFlags=['NonPlayable']),
+        record('c_Steel:Mod.esp', 'cmpo', ScrapItem='Steel:Mod.esp'),
+        record('Steel:Mod.esp', 'misc', Components=[{'Component': 'c_Steel:Mod.esp', 'Count': 1}]),
+        record('Can:Mod.esp', 'misc', Components=[{'Component': 'c_Steel:Mod.esp', 'Count': 1}]), record('Key:Mod.esp', 'misc'),
+        record('c_Asbestos:Mod.esp', 'cmpo', ScrapItem='LooseMod:Mod.esp'), record('LooseMod:Mod.esp', 'misc')])
+
+    assert {key: item.kind for key, item in world.items.items()} == {
+        'Stimpak:Mod.esp': AID, 'Round:Mod.esp': AMMUNITION, 'c_Steel:Mod.esp': COMPONENT, 'Steel:Mod.esp': COMPONENT, 'Can:Mod.esp': JUNK,
+        'c_Asbestos:Mod.esp': COMPONENT}
+    assert world.items['Stimpak:Mod.esp'].flags == {'Medicine'}
+
+
+def test_a_leveled_lists_override_name_names_the_weapon_it_spawns_and_not_the_ammo_beside_it() -> None:
+    unique = Record('L:Mod.esp', 'lvli', 'Unique', {
+        'Entries': [{'Data': {'Reference': 'G:Mod.esp'}}, {'Data': {'Reference': 'A:Mod.esp'}}], 'OverrideName': name('The Striker')})
+    ammo = Record('A:Mod.esp', 'ammo', 'Ammo', {'Name': name('Missile')})
+
+    assert resolve([unique, weap('G:Mod.esp'), ammo]).name_overrides['L:Mod.esp'].items == {'G:Mod.esp'}

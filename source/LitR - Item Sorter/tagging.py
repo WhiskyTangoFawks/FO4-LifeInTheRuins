@@ -5,40 +5,50 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from world import ARMO, PLUGIN, SLOT_NAMES, WEAP, Item, World
+from world import (
+    AID,
+    AID_FLAGS,
+    APPAREL,
+    KINDS,
+    PLUGIN,
+    SLOT_NAMES,
+    WEAPON,
+    Item,
+    World,
+)
 
 CLASSIFICATION = Path(__file__).with_name('classification.toml')
-WEAPON, APPAREL = 'weapon', 'apparel'
-KINDS = (WEAPON, APPAREL)
 OTHER_RACE = 'other_race'
 TAG = 'tag'
 KEYWORDS = 'keywords'
 SLOTS = 'slots'
+FLAGS = 'flags'
 FIRST_FORM_ID = 0x800
 LEADING_LABEL = re.compile(r'^\[[^\]]*\]\s*')
 
 
 @dataclass(frozen=True)
 class TagRule:
-    """An item with all of keywords, as FormKeys, and all of slots takes tag."""
+    """An item with all of keywords, as FormKeys, all of flags and all of slots takes tag."""
     tag: str
     keywords: frozenset[str]
+    flags: frozenset[str] = frozenset()
     slots: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
 class Rules:
-    """weapon and apparel are each in order: an item takes the tag of the first rule it matches, as the game picks a name from a rule
-    set. other_race is the tag of apparel the player cannot wear."""
-    weapon: tuple[TagRule, ...]
-    apparel: tuple[TagRule, ...]
+    """by_kind holds each kind's rules in order: an item takes the tag of the first rule of its kind it matches, as the game picks a name
+    from a rule set. other_race is the tag of apparel the player cannot wear."""
+    by_kind: Mapping[str, tuple[TagRule, ...]]
     other_race: str
 
     @classmethod
     def load(cls, path: Path, keyword_ids: Mapping[str, str]) -> 'Rules':
         data = _data(path)
-        weapon, apparel = (tuple(_rule(path, kind, entry, keyword_ids) for entry in _entries(path, data, kind)) for kind in KINDS)
-        return cls(weapon, apparel, _other_race(path, data))
+        return cls(
+            {kind: tuple(_rule(path, kind, entry, keyword_ids) for entry in _entries(path, data, kind)) for kind in KINDS},
+            _other_race(path, data))
 
 
 @dataclass(frozen=True)
@@ -57,7 +67,7 @@ class Tagging:
 def tag(world: World, rules: Rules) -> Tagging:
     keywords = {
         apparel_tag: f'{FIRST_FORM_ID + index:06X}:{PLUGIN}'
-        for index, apparel_tag in enumerate(sorted({rule.tag for rule in rules.apparel} | {rules.other_race}))}
+        for index, apparel_tag in enumerate(sorted({rule.tag for rule in rules.by_kind[APPAREL]} | {rules.other_race}))}
     items = {
         key: item_tag for key, item in world.items.items()
         if (item_tag := _tag_for(rules, item)) is not None and (item.naming_group is None or item.naming_group in world.naming_groups)}
@@ -70,13 +80,13 @@ def tag(world: World, rules: Rules) -> Tagging:
             overrides[override.form_key] = only
         elif override.items:
             untagged.add(override.form_key)
-    record_types: dict[str, set[str]] = {}
+    kinds: dict[str, set[str]] = {}
     for item in world.items.values():
         if item.naming_group is not None and item.naming_group in world.naming_groups:
-            record_types.setdefault(item.naming_group, set()).add(item.record_type)
+            kinds.setdefault(item.naming_group, set()).add(item.kind)
     apparel = tuple(TagRule(apparel_tag, frozenset({keyword})) for apparel_tag, keyword in keywords.items())
     naming_rules = {
-        group: (*(rules.weapon if WEAP in found else ()), *(apparel if ARMO in found else ())) for group, found in record_types.items()}
+        group: (*(rules.by_kind[WEAPON] if WEAPON in found else ()), *(apparel if APPAREL in found else ())) for group, found in kinds.items()}
     return Tagging(naming_rules, items, overrides, frozenset(untagged), keywords)
 
 
@@ -97,10 +107,11 @@ def tag_set(path: Path = CLASSIFICATION) -> frozenset[str]:
 
 
 def _tag_for(rules: Rules, item: Item) -> str | None:
-    if item.record_type == ARMO and not item.wearable:
+    if item.kind == APPAREL and not item.wearable:
         return rules.other_race
-    candidates = rules.apparel if item.record_type == ARMO else rules.weapon
-    return next((rule.tag for rule in candidates if rule.keywords <= item.keywords and rule.slots <= item.slots), None)
+    return next((
+        rule.tag for rule in rules.by_kind[item.kind]
+        if rule.keywords <= item.keywords and rule.flags <= item.flags and rule.slots <= item.slots), None)
 
 
 def _data(path: Path) -> dict[str, object]:
@@ -131,7 +142,7 @@ def _tag_name(path: Path, kind: str, entry: dict[str, object]) -> str:
 
 def _rule(path: Path, kind: str, entry: dict[str, object], keyword_ids: Mapping[str, str]) -> TagRule:
     name = _tag_name(path, kind, entry)
-    editor_ids, slots = (_texts(path, name, entry, field) for field in (KEYWORDS, SLOTS))
+    editor_ids, flags, slots = (_texts(path, name, entry, field) for field in (KEYWORDS, FLAGS, SLOTS))
     if kind == WEAPON and not editor_ids:
         raise ValueError(f'{path}: {name} needs a list of {KEYWORDS} by EditorID.')
     missing = [editor_id for editor_id in editor_ids if editor_id not in keyword_ids]
@@ -140,7 +151,10 @@ def _rule(path: Path, kind: str, entry: dict[str, object], keyword_ids: Mapping[
     unknown = sorted(set(slots) - SLOT_NAMES)
     if unknown:
         raise ValueError(f'{path}: {name} names slots the game lacks: {", ".join(unknown)}.')
-    return TagRule(name, frozenset(keyword_ids[editor_id] for editor_id in editor_ids), frozenset(slots))
+    unknown = sorted(set(flags) - (AID_FLAGS if kind == AID else frozenset()))
+    if unknown:
+        raise ValueError(f'{path}: {name} names flags the {kind} kind lacks: {", ".join(unknown)}.')
+    return TagRule(name, frozenset(keyword_ids[editor_id] for editor_id in editor_ids), frozenset(flags), frozenset(slots))
 
 
 def _texts(path: Path, name: str, entry: dict[str, object], field: str) -> list[str]:
