@@ -261,8 +261,7 @@ def _distribute(
 ) -> dict[CollectionKey, medit.NewRecord]:
     """Puts the item's default paintjobs into its base templates. Puts each tagged tier's paintjobs into the item's templates that carry
     its keyword, else into a new child of each base template that carries it. A child gets none on a slot where its base template sets
-    how the item looks: a keyword picks the template, and it keeps an OMOD its author put there that is no "no paint". An item with no
-    template gets an empty default one first. Gives the collections the templates hold."""
+    how the item looks. An item with no template gets an empty default one first. Gives the collections the templates hold."""
     templates: list[JsonRecord] = item.setdefault(OBJECT_TEMPLATES, [])
     if not templates:
         templates.append({DEFAULT: True})
@@ -286,12 +285,19 @@ def _distribute(
     return {key: collection for key, collection in made.items() if collection.document[FORM_KEY] in held}
 
 
-def _look_slots(world: World, template: JsonRecord, defaults: frozenset[str]) -> set[str | None]:
-    """The slots on which a template a keyword picks keeps an OMOD that is no "no paint", which the default paintjobs leave in place."""
+def _look_slots(world: World, template: JsonRecord, defaults: frozenset[str]) -> set[str]:
+    """The slots on which a template sets how the item looks. A keyword picks such a template. On each such slot it keeps an OMOD its
+    author put there, as the default paintjobs do not include it, and the OMOD is no "no paint"."""
     if not template.get(KEYWORDS):
         return set()
-    kept = (include.get(INCLUDED_MOD) for include in template.get(INCLUDES, []))
-    return {world.slot_of(key) for key in kept if key not in defaults and not (key in world.paintjobs and world.paintjobs[key].is_no_paint)}
+    slots: set[str] = set()
+    for include in template.get(INCLUDES, []):
+        key = include.get(INCLUDED_MOD)
+        paintjob = world.paintjobs.get(key)
+        slot = world.slot_of(key)
+        if slot and key not in defaults and not (paintjob and paintjob.is_no_paint):
+            slots.add(slot)
+    return slots
 
 
 def _place(

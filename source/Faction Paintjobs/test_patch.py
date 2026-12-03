@@ -215,13 +215,13 @@ def test_a_base_template_a_keyword_picks_that_keeps_its_authors_omod_on_a_slot_g
     assert _templates(world, 'X', claims)[2:] == [{PARENT_TEMPLATE: 1, KEYWORDS: [RAIDER_KEYWORD], **raiders}]
 
 
-@pytest.mark.parametrize('template', [
-    {KEYWORDS: [AUTHOR_KEYWORD], INCLUDES: [{INCLUDED_MOD: C}]},
-    {INCLUDES: [{INCLUDED_MOD: B}]},
+@pytest.mark.parametrize(('template', 'no_paints'), [
+    ({KEYWORDS: [AUTHOR_KEYWORD], INCLUDES: [{INCLUDED_MOD: C}]}, frozenset({C})),
+    ({INCLUDES: [{INCLUDED_MOD: B}]}, frozenset()),
 ], ids=['a keyword picks it but its OMOD is a no paint', 'no keyword picks it'])
-def test_a_base_template_that_sets_no_look_gets_a_faction_child(template: JsonRecord) -> None:
+def test_a_base_template_that_sets_no_look_gets_a_faction_child(template: JsonRecord, no_paints: frozenset[str]) -> None:
     world = _world(templates=[template])
-    world = replace(world, paintjobs={**world.paintjobs, C: replace(world.paintjobs[C], remap=frozenset())})
+    world = replace(world, paintjobs={key: replace(paintjob, remap=frozenset()) if key in no_paints else paintjob for key, paintjob in world.paintjobs.items()})
     claims = Claims(DEFAULTS, (RAIDERS,))
 
     assert [child[PARENT_TEMPLATE] for child in _templates(world, 'X', claims) if PARENT_TEMPLATE in child] == [0]
