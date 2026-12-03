@@ -260,7 +260,8 @@ def _distribute(
         world: World, item: JsonRecord, defaults: frozenset[str], tagged: Sequence[Tagged],
 ) -> dict[CollectionKey, medit.NewRecord]:
     """Puts the item's default paintjobs into its base templates. Puts each tagged tier's paintjobs into the item's templates that carry
-    its keyword, else into a new child of each base template that carries it. An item with no template gets an empty default one first.
+    its keyword, else into a new child of each base template that carries it. A child gets none on a slot where its base template keeps
+    the OMOD its author put there, as that template sets how the item looks. An item with no template gets an empty default one first.
     Gives the collections the templates hold."""
     templates: list[JsonRecord] = item.setdefault(OBJECT_TEMPLATES, [])
     if not templates:
@@ -268,14 +269,21 @@ def _distribute(
     bases = [index for index, template in enumerate(templates) if PARENT_TEMPLATE not in template]
     made: dict[CollectionKey, medit.NewRecord] = {}
     _place(world, DEFAULT_TIER, [templates[index] for index in bases], defaults, made)
+    set_slots = {
+        index: {world.slot_of(include.get(INCLUDED_MOD)) for include in templates[index].get(INCLUDES, []) if include.get(INCLUDED_MOD) not in defaults}
+        for index in bases}
     for name, keyword, keys in tagged:
         if not keys:
             continue
         carrying = [template for template in templates if keyword in template.get(KEYWORDS, [])]
-        if not carrying:
-            carrying = [{PARENT_TEMPLATE: index, KEYWORDS: [keyword]} for index in bases]
-            templates += carrying
-        _place(world, name, carrying, keys, made)
+        if carrying:
+            _place(world, name, carrying, keys, made)
+            continue
+        for index in bases:
+            child: JsonRecord = {PARENT_TEMPLATE: index, KEYWORDS: [keyword]}
+            _place(world, name, [child], frozenset(key for key in keys if world.paintjobs[key].slot not in set_slots[index]), made)
+            if INCLUDES in child:
+                templates.append(child)
     held = {include.get(INCLUDED_MOD) for template in templates for include in template.get(INCLUDES, [])}
     return {key: collection for key, collection in made.items() if collection.document[FORM_KEY] in held}
 

@@ -207,6 +207,14 @@ def test_a_factions_paintjobs_go_into_a_new_child_of_each_base_template_tagged_w
         {PARENT_TEMPLATE: 0, KEYWORDS: [RAIDER_KEYWORD], **raiders}, {PARENT_TEMPLATE: 2, KEYWORDS: [RAIDER_KEYWORD], **raiders}]
 
 
+def test_a_base_template_that_keeps_its_authors_omod_on_a_slot_gets_no_faction_paintjobs_there() -> None:
+    world = _world(templates=[{INCLUDES: [{INCLUDED_MOD: B}]}, {INCLUDES: [{INCLUDED_MOD: OTHER_SLOT_OMOD}]}])
+    claims = Claims(DEFAULTS, (RAIDERS,))
+    raiders = {INCLUDES: [{INCLUDED_MOD: _collection_of(world, claims, 'FPJ_Raiders_'), TEMPLATE_PICKS_ONE: True}]}
+
+    assert _templates(world, 'X', claims)[2:] == [{PARENT_TEMPLATE: 1, KEYWORDS: [RAIDER_KEYWORD], **raiders}]
+
+
 def test_a_template_that_carries_a_factions_keyword_takes_its_paintjobs_in_place_of_a_default_collection() -> None:
     world = _world(templates=[{INCLUDES: []}, {KEYWORDS: [OPERATORS_KEYWORD], INCLUDES: [{INCLUDED_MOD: OTHER_SLOT_OMOD}]}])
     claims = Claims(DEFAULTS, (OPERATORS,))

@@ -63,7 +63,7 @@ A paintjob's target keywords must all be on an item, so one keyword cannot reach
 - An item with no object template gets an empty default one.
 - The default tier also claims each "no paint", so gear can spawn plain. A faction's words never claim a "no paint".
 - Default paintjobs go into the item's base templates. An OMOD the author put there stays, unless the default paintjobs include it.
-- Faction and epic paintjobs go into a child template of each base template, tagged with the faction's keyword or `if_Epic_Restricted`. A template that already carries that keyword takes them instead.
+- Faction and epic paintjobs go into a child template of each base template, tagged with the faction's keyword or `if_Epic_Restricted`. A template that already carries that keyword takes them instead. A child never paints over a template whose purpose is to set how the item looks, such as a Brotherhood rank's.
 - A leveled list that carries a faction's keyword spawns the item with that faction's paintjobs. A faction's paintjobs go only to items its lists spawn. Epic paintjobs go to every item, as the game gives legendary gear the epic keyword.
 - Each template slot holds a mod collection, from which the game picks one paintjob.
 
