@@ -2,20 +2,21 @@ from pathlib import Path
 
 import pytest
 
-from tagging import CLASSIFICATION, Rules, Tagging, tag, tag_set, tagged
-from world import Item, NameOverride, NamingGroup, World
+from tagging import CLASSIFICATION, Rules, Tagging, TagRule, tag, tag_set, tagged
+from world import ARMO, WEAP, Item, NameOverride, NamingGroup, World
 
 GROUP = 'G:Fallout4.esm'
 KEYWORD_IDS = {
     'WeaponTypeHeavyGun': 'A3:Fallout4.esm', 'WeaponTypeAutomatic': 'A2:Fallout4.esm', 'WeaponTypePistol': 'A0:Fallout4.esm',
     'WeaponTypeRifle': 'A1:Fallout4.esm', 'WeaponTypeMelee2H': 'A5:Fallout4.esm', 'WeaponTypeMelee1H': 'A4:Fallout4.esm',
     'WeaponTypeUnarmed': 'E:Fallout4.esm', 'WeaponTypeMine': 'M:Fallout4.esm', 'AnimsMine': 'AM:Fallout4.esm',
-    'WeaponTypeThrown': 'T:Fallout4.esm', 'WeaponTypeExplosive': 'X:Fallout4.esm', 'WeaponTypeGrenade': 'N:Fallout4.esm'}
+    'WeaponTypeThrown': 'T:Fallout4.esm', 'WeaponTypeExplosive': 'X:Fallout4.esm', 'WeaponTypeGrenade': 'N:Fallout4.esm',
+    'ArmorTypePower': 'PA:Fallout4.esm'}
 RULES = Rules.load(CLASSIFICATION, KEYWORD_IDS)
 
 
 def weapon(form_key: str, *editor_ids: str, naming_group: str | None = GROUP) -> Item:
-    return Item(form_key, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in editor_ids), naming_group)
+    return Item(form_key, WEAP, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in editor_ids), naming_group)
 
 
 def run(*items: Item, overrides: tuple[NameOverride, ...] = ()) -> Tagging:
@@ -103,8 +104,59 @@ def test_a_rule_with_no_tag_fails_the_tag_set(tmp_path: Path) -> None:
 
 
 def test_the_tag_set_is_every_tag_the_classification_gives() -> None:
-    assert tag_set() == {rule.tag for rule in RULES.weapon}
+    assert tag_set() == {rule.tag for rule in (*RULES.weapon, *RULES.apparel)} | {RULES.other_race}
 
 
 def test_a_naming_rule_group_a_weapon_names_takes_the_weapon_tag_rules() -> None:
     assert run(weapon('W:Mod.esp', 'WeaponTypePistol')).naming_rules == {GROUP: RULES.weapon}
+
+
+def armor(form_key: str, *slots: str, keywords: tuple[str, ...] = (), wearable: bool = True, naming_group: str | None = None) -> Item:
+    return Item(form_key, ARMO, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in keywords), naming_group,
+                frozenset(slots), wearable)
+
+
+@pytest.mark.parametrize(('slots', 'keywords', 'expected'), [
+    (('Body', 'TorsoArmor', 'LeftArmArmor'), (), 'Clothes'),
+    (('TorsoArmor', 'LeftArmArmor', 'RightArmArmor', 'LeftLegArmor', 'RightLegArmor'), (), 'Torso'),
+    (('LeftArmArmor', 'RightArmArmor'), (), 'Arms'),
+    (('RightArmArmor', 'RightHand'), (), 'ArmR'),
+    (('LeftLegArmor',), (), 'LegL'),
+    (('TorsoUnderArmor',), (), 'Clothes'),
+    (('HairTop', 'Headband', 'Eyes'), (), 'Head'),
+    (('Beard', 'Eyes', 'Headband', 'Mouth'), (), 'Face'),
+    (('Headband',), (), 'Head'),
+    (('Unnamed54',), (), 'Accessory'),
+    (('HairTop', 'Eyes', 'Mouth'), ('ArmorTypePower',), 'PowerHelm'),
+])
+def test_apparel_takes_the_tag_of_its_outermost_or_largest_part(slots: tuple[str, ...], keywords: tuple[str, ...], expected: str) -> None:
+    assert run(armor('A:Mod.esp', *slots, keywords=keywords)).items == {'A:Mod.esp': expected}
+
+
+def test_apparel_the_player_cannot_wear_takes_the_other_race_tag() -> None:
+    assert run(armor('K:Mod.esp', 'Body', wearable=False)).items == {'K:Mod.esp': RULES.other_race}
+
+
+def test_a_naming_rule_group_apparel_names_takes_a_tag_rule_on_each_keyword_the_patch_adds() -> None:
+    result = run(armor('A:Mod.esp', 'TorsoArmor', naming_group=GROUP))
+
+    assert TagRule('Torso', frozenset({result.keywords['Torso']})) in result.naming_rules[GROUP]
+    assert {rule.tag for rule in result.naming_rules[GROUP]} == result.keywords.keys() == tag_set() - {rule.tag for rule in RULES.weapon}
+    assert len(set(result.keywords.values())) == len(result.keywords)
+    assert all(keyword.endswith(':LitR - Item Sorter.esp') for keyword in result.keywords.values())
+
+
+def test_a_rule_that_names_a_slot_the_game_lacks_fails_the_load(tmp_path: Path) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text('other_race = "NonHuman"\n\n[[apparel]]\ntag = "Torso"\nslots = ["TorsoAmor"]\n')
+
+    with pytest.raises(ValueError, match='TorsoAmor'):
+        Rules.load(path, KEYWORD_IDS)
+
+
+def test_a_classification_with_no_tag_for_apparel_of_other_races_fails_the_tag_set(tmp_path: Path) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text('[[apparel]]\ntag = "Accessory"\n')
+
+    with pytest.raises(ValueError, match='other_race'):
+        tag_set(path)

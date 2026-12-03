@@ -16,7 +16,7 @@ The build writes the whole patch from the load order, so it has no plugin source
 |---|---|---|
 | `world.py` | The world: the items, as the facts their tags come from, and the naming rule groups | All reads of the load order, and the merges scripts make, as data |
 | `tagging.py` | Each item's tag. For the items the game names at runtime, the keyword rules, and the keywords the patch adds for body parts and exceptions | The tag set, the classification and its exceptions, as data |
-| `naming.py` | Each naming rule group with its tag rules and in naming order, or the reason it cannot be ordered | The naming order |
+| `naming.py` | Each naming rule group with its tag rules and in naming order, or the reason it cannot be ordered | The naming order, and the base names the records cannot show, as data |
 | `patch.py` | The patch and the report of each run | |
 | `fis.py` | The tag configuration and the tag groups | Each tag's tag group, icon and colour |
 
@@ -24,7 +24,7 @@ The build writes the whole patch from the load order, so it has no plugin source
 
 - Only `world.py` reads the load order. It fetches records, then resolves them to the world in a pure step, which its tests feed with captured records. The other modules are pure, and their tests build a world directly.
 - `tagging.py` gives every item's tag through one interface. For an item the game names at runtime, it evaluates the keyword rules as the game does ([design](design.md), Weapons and armor).
-- `naming.py` reads only the naming rule groups and the tagging's keyword rules.
+- `naming.py` reads only the naming rule groups, the tagging's keyword rules, and its base names.
 - `patch.py` reads the world, the tagging and the naming, and nothing else.
 - Nothing imports `fis.py`. It reads only the tag set. The build runs it as a step of its own, so removing FIS removes `fis.py` and its step.
 

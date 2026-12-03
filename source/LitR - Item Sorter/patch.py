@@ -1,18 +1,20 @@
-"""Makes the patch: each item's tag in its name, in its naming rule group, or in its unique name override, each naming rule group in
-naming order, and the report of the run."""
+"""Makes the patch: each item's tag in its name, in its naming rule group, or in its unique name override, the keywords apparel tag
+rules match, each naming rule group in naming order, and the report of the run."""
 import copy
 import logging
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import medit
-from medit import JsonRecord
+from medit import JsonRecord, NewRecord
 
-from naming import Naming, order
-from tagging import CLASSIFICATION, Rules, Tagging, tag, tagged
+from naming import Naming, base_names, order
+from tagging import CLASSIFICATION, LEADING_LABEL, Rules, Tagging, tag, tagged
 from world import (
+    ARMO,
     INDEX,
     KEYWORDS,
+    KYWD,
     NAME,
     NAMES,
     PLUGIN,
@@ -28,12 +30,18 @@ from world import (
 MOD = 'LitR - Item Sorter'
 REPORT = Path(__file__).with_name('report.txt')
 ENGLISH = 'English'
+KEYWORD_PREFIX = 'LitR_ItemSorter_'
 
 log = logging.getLogger('item_sorter')
 
 
-def records(world: World, tagging: Tagging, naming: Naming) -> list[JsonRecord]:
-    return [*_naming_groups(world, naming), *_named_items(world, tagging), *_name_overrides(world, tagging)]
+def records(world: World, tagging: Tagging, naming: Naming) -> list[JsonRecord | NewRecord]:
+    return [*_keywords(tagging), *_naming_groups(world, naming), *_items(world, tagging), *_name_overrides(world, tagging)]
+
+
+def _keywords(tagging: Tagging) -> Iterator[NewRecord]:
+    for item_tag, form_key in sorted(tagging.keywords.items()):
+        yield NewRecord(KYWD, {'FormKey': form_key, 'EditorID': f'{KEYWORD_PREFIX}{item_tag}', 'Color': '#00FFFFFF', 'Type': 'None'})
 
 
 def _naming_groups(world: World, naming: Naming) -> Iterator[JsonRecord]:
@@ -49,13 +57,20 @@ def _rule_sets(group: NamingGroup) -> list[JsonRecord]:
         for rule in rule_set]} for rule_set in group.rule_sets]
 
 
-def _named_items(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
+def _items(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
+    """A runtime-named item's tag is its naming rule group's: apparel carries the keyword its tag rule matches, and drops a label an
+    earlier sorter put in its name."""
     for key, item_tag in sorted(tagging.items.items()):
         item = world.items[key]
+        if item.naming_group is not None and item.record_type != ARMO:
+            continue
+        body = copy.deepcopy(world.records[key].body)
         if item.naming_group is None:
-            body = copy.deepcopy(world.records[key].body)
             body[NAME] = _name(tagged(item_tag, item.name))
-            yield body
+        else:
+            body[KEYWORDS] = sorted({*(body.get(KEYWORDS) or []), tagging.keywords[item_tag]})
+            body[NAME] = _name(LEADING_LABEL.sub('', item.name))
+        yield body
 
 
 def _name_overrides(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
@@ -86,7 +101,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format='%(message)s')
     world = read(scripted_merges())
     tagging = tag(world, Rules.load(CLASSIFICATION, world.keyword_ids))
-    naming = order(world.naming_groups, tagging.naming_rules)
+    naming = order(world.naming_groups, tagging.naming_rules, base_names())
     plugin = medit.make_patch_plugin(PLUGIN, MOD, records(world, tagging, naming), flags=[], replace=True)
     for diagnostic in plugin.diagnostics:
         log.warning('%s: %s', diagnostic.form_key, diagnostic.message)

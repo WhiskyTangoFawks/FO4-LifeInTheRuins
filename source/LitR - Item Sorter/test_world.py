@@ -3,7 +3,15 @@ from pathlib import Path
 import pytest
 from medit import JsonRecord
 
-from world import Merge, NameOverride, NameRule, Record, resolve, scripted_merges
+from world import (
+    PLAYER_RACE,
+    Merge,
+    NameOverride,
+    NameRule,
+    Record,
+    resolve,
+    scripted_merges,
+)
 
 PISTOL, AUTOMATIC = '04A0A0:Fallout4.esm', '04A0A2:Fallout4.esm'
 
@@ -132,3 +140,16 @@ def test_a_merge_with_no_reason_fails_the_read(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match='reason'):
         scripted_merges(path)
 
+
+def test_apparel_fills_its_slots_and_the_player_wears_it_when_one_of_its_armatures_fits_the_players_race() -> None:
+    vest = Record('V:Mod.esp', 'armo', 'Vest', {
+        'Name': name('Vest'), 'BipedBodyTemplate': {'FirstPersonFlags': ['TorsoArmor']}, 'Armatures': [{'ArmorAddon': 'H:Mod.esp'}]})
+    cap = Record('K:Mod.esp', 'armo', 'KidsCap', {'Name': name('Cap'), 'Armatures': [{'ArmorAddon': 'C:Mod.esp'}]})
+    skin = Record('S:Mod.esp', 'armo', 'Skin', {'Name': name('Skin'), 'MajorFlags': ['NonPlayable']})
+    human = Record('H:Mod.esp', 'arma', 'VestAA', {'Race': 'G:Fallout4.esm', 'AdditionalRaces': [PLAYER_RACE]})
+    child = Record('C:Mod.esp', 'arma', 'KidsCapAA', {'Race': 'K:Fallout4.esm'})
+
+    items = resolve([vest, cap, skin, human, child]).items
+
+    assert (set(items), items['V:Mod.esp'].slots, items['V:Mod.esp'].wearable, items['K:Mod.esp'].wearable) == (
+        {'V:Mod.esp', 'K:Mod.esp'}, {'TorsoArmor'}, True, False)

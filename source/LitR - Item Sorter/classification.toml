@@ -1,3 +1,6 @@
+# Apparel none of whose armatures fits the player's race, such as kids' clothes and dog armor, takes this tag.
+other_race = "NonHuman"
+
 # A weapon takes the tag of the first rule whose keywords it has all of. Naming rules cannot test for a keyword's absence, so the
 # order stands in for it: Commando boosts automatic weapons that are not heavy, Gunslinger and Rifleman those that are neither.
 
@@ -48,3 +51,132 @@ keywords = ["WeaponTypeExplosive"]
 [[weapon]]
 tag = "Grenade"
 keywords = ["WeaponTypeThrown"]
+
+# Apparel the player can wear takes the tag of the first rule whose keywords and biped slots it has all of. The order stands in for
+# "outermost or largest part": power armor by part, then the body slot as clothing, then armor over clothing under it, then the head
+# over the face.
+
+[[apparel]]
+tag = "PowerHelm"
+keywords = ["ArmorTypePower"]
+slots = ["HairTop"]
+
+[[apparel]]
+tag = "PowerTorso"
+keywords = ["ArmorTypePower"]
+slots = ["TorsoArmor"]
+
+[[apparel]]
+tag = "PowerArmL"
+keywords = ["ArmorTypePower"]
+slots = ["LeftArmArmor"]
+
+[[apparel]]
+tag = "PowerArmR"
+keywords = ["ArmorTypePower"]
+slots = ["RightArmArmor"]
+
+[[apparel]]
+tag = "PowerLegL"
+keywords = ["ArmorTypePower"]
+slots = ["LeftLegArmor"]
+
+[[apparel]]
+tag = "PowerLegR"
+keywords = ["ArmorTypePower"]
+slots = ["RightLegArmor"]
+
+[[apparel]]
+tag = "Clothes"
+slots = ["Body"]
+
+[[apparel]]
+tag = "Torso"
+slots = ["TorsoArmor"]
+
+[[apparel]]
+tag = "Arms"
+slots = ["LeftArmArmor", "RightArmArmor"]
+
+[[apparel]]
+tag = "ArmL"
+slots = ["LeftArmArmor"]
+
+[[apparel]]
+tag = "ArmR"
+slots = ["RightArmArmor"]
+
+[[apparel]]
+tag = "Arms"
+slots = ["LeftHand", "RightHand"]
+
+[[apparel]]
+tag = "ArmL"
+slots = ["LeftHand"]
+
+[[apparel]]
+tag = "ArmR"
+slots = ["RightHand"]
+
+[[apparel]]
+tag = "Legs"
+slots = ["LeftLegArmor", "RightLegArmor"]
+
+[[apparel]]
+tag = "LegL"
+slots = ["LeftLegArmor"]
+
+[[apparel]]
+tag = "LegR"
+slots = ["RightLegArmor"]
+
+[[apparel]]
+tag = "Clothes"
+slots = ["TorsoUnderArmor"]
+
+[[apparel]]
+tag = "Clothes"
+slots = ["LeftArmUnderArmor"]
+
+[[apparel]]
+tag = "Clothes"
+slots = ["RightArmUnderArmor"]
+
+[[apparel]]
+tag = "Clothes"
+slots = ["LeftLegUnderArmor"]
+
+[[apparel]]
+tag = "Clothes"
+slots = ["RightLegUnderArmor"]
+
+[[apparel]]
+tag = "Head"
+slots = ["HairTop"]
+
+[[apparel]]
+tag = "Head"
+slots = ["HairLong"]
+
+[[apparel]]
+tag = "Head"
+slots = ["Scalp"]
+
+[[apparel]]
+tag = "Face"
+slots = ["Eyes"]
+
+[[apparel]]
+tag = "Face"
+slots = ["Mouth"]
+
+[[apparel]]
+tag = "Face"
+slots = ["Beard"]
+
+[[apparel]]
+tag = "Head"
+slots = ["Headband"]
+
+[[apparel]]
+tag = "Accessory"

@@ -1,14 +1,17 @@
+from medit import NewRecord
+
 from naming import NO_BASE_NAME, order
 from patch import records, report
 from tagging import CLASSIFICATION, Rules, tag
-from world import Record, resolve
+from world import PLAYER_RACE, Record, resolve
 
 PISTOL, THROWN = 'A0:Fallout4.esm', 'T:Fallout4.esm'
 KEYWORD_IDS = {
     'WeaponTypeHeavyGun': 'A3:Fallout4.esm', 'WeaponTypeAutomatic': 'A2:Fallout4.esm', 'WeaponTypePistol': PISTOL,
     'WeaponTypeRifle': 'A1:Fallout4.esm', 'WeaponTypeMelee2H': 'A5:Fallout4.esm', 'WeaponTypeMelee1H': 'A4:Fallout4.esm',
     'WeaponTypeUnarmed': 'E:Fallout4.esm', 'WeaponTypeMine': 'M:Fallout4.esm', 'WeaponTypeThrown': THROWN,
-    'WeaponTypeGrenade': 'N:Fallout4.esm', 'WeaponTypeExplosive': 'X:Fallout4.esm', 'AnimsMine': 'AM:Fallout4.esm'}
+    'WeaponTypeGrenade': 'N:Fallout4.esm', 'WeaponTypeExplosive': 'X:Fallout4.esm', 'AnimsMine': 'AM:Fallout4.esm',
+    'ArmorTypePower': 'PA:Fallout4.esm'}
 
 
 def name(text: str) -> dict[str, str]:
@@ -27,7 +30,7 @@ def test_the_patch_tags_and_orders_a_weapons_naming_rule_group_and_tags_the_name
     ])
 
     tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS))
-    written = {body['FormKey']: body for body in records(world, tagging, order(world.naming_groups, tagging.naming_rules))}
+    written = {body['FormKey']: body for body in records(world, tagging, order(world.naming_groups, tagging.naming_rules, {})) if isinstance(body, dict)}
 
     assert set(written) == {'I:Mod.esp', 'G:Mod.esp', 'L:Mod.esp', 'M:Mod.esp'}
     assert {'Name': name('[Pistol]'), 'Keywords': [PISTOL], 'Index': 0} in written['I:Mod.esp']['RuleSets'][0]['Names']
@@ -45,7 +48,27 @@ def test_the_report_names_what_the_run_could_not_tag_order_or_place() -> None:
     ])
     tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS))
 
-    lines = report(world, tagging, order(world.naming_groups, tagging.naming_rules))
+    lines = report(world, tagging, order(world.naming_groups, tagging.naming_rules, {}))
 
     assert lines[lines.index('# Untagged') + 1:] == [
         'Paddle\tU:Mod.esp', '', '# Unordered', f'dn_PowerArmor\tI:Mod.esp\t{NO_BASE_NAME}', '', '# Unplaced', 'dn_BACKUP\tB:Mod.esp']
+
+
+def test_the_patch_adds_the_tag_keyword_to_apparel_named_at_runtime_and_drops_an_earlier_label_from_its_name() -> None:
+    world = resolve([
+        Record('V:Mod.esp', 'armo', 'Vest', {'FormKey': 'V:Mod.esp', 'Name': name('[Torso] Kevlar Vest'), 'Keywords': ['K:Mod.esp'],
+                                              'BipedBodyTemplate': {'FirstPersonFlags': ['TorsoArmor']}, 'InstanceNaming': 'I:Mod.esp',
+                                              'Armatures': [{'ArmorAddon': 'H:Mod.esp'}]}),
+        Record('H:Mod.esp', 'arma', 'VestAA', {'FormKey': 'H:Mod.esp', 'Race': PLAYER_RACE}),
+        Record('I:Mod.esp', 'innr', 'dn_CommonArmor', {'FormKey': 'I:Mod.esp', 'RuleSets': [{'Names': [{'Name': name('*'), 'Index': 0}]}]}),
+    ])
+    tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS))
+
+    made = records(world, tagging, order(world.naming_groups, tagging.naming_rules, {}))
+
+    torso = tagging.keywords['Torso']
+    written = {body['FormKey']: body for body in made if isinstance(body, dict)}
+    keywords = {record.document['EditorID']: record.document['FormKey'] for record in made if isinstance(record, NewRecord)}
+    assert (written['V:Mod.esp']['Name'], written['V:Mod.esp']['Keywords']) == (name('Kevlar Vest'), sorted(['K:Mod.esp', torso]))
+    assert keywords['LitR_ItemSorter_Torso'] == torso
+    assert {'Name': name('[Torso]'), 'Keywords': [torso], 'Index': 0} in written['I:Mod.esp']['RuleSets'][0]['Names']

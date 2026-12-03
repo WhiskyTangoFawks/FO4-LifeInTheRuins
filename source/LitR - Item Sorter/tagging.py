@@ -5,47 +5,62 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from world import World
+from world import ARMO, PLUGIN, SLOT_NAMES, WEAP, Item, World
 
 CLASSIFICATION = Path(__file__).with_name('classification.toml')
-WEAPON = 'weapon'
+WEAPON, APPAREL = 'weapon', 'apparel'
+KINDS = (WEAPON, APPAREL)
+OTHER_RACE = 'other_race'
 TAG = 'tag'
 KEYWORDS = 'keywords'
+SLOTS = 'slots'
+FIRST_FORM_ID = 0x800
 LEADING_LABEL = re.compile(r'^\[[^\]]*\]\s*')
 
 
 @dataclass(frozen=True)
 class TagRule:
-    """An item with all of keywords, as FormKeys, takes tag."""
+    """An item with all of keywords, as FormKeys, and all of slots takes tag."""
     tag: str
     keywords: frozenset[str]
+    slots: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
 class Rules:
-    """weapon is in order: a weapon takes the tag of the first rule it matches, as the game picks a name from a rule set."""
+    """weapon and apparel are each in order: an item takes the tag of the first rule it matches, as the game picks a name from a rule
+    set. other_race is the tag of apparel the player cannot wear."""
     weapon: tuple[TagRule, ...]
+    apparel: tuple[TagRule, ...]
+    other_race: str
 
     @classmethod
     def load(cls, path: Path, keyword_ids: Mapping[str, str]) -> 'Rules':
-        return cls(tuple(_rule(path, entry, keyword_ids) for entry in _entries(path)))
+        data = _data(path)
+        weapon, apparel = (tuple(_rule(path, kind, entry, keyword_ids) for entry in _entries(path, data, kind)) for kind in KINDS)
+        return cls(weapon, apparel, _other_race(path, data))
 
 
 @dataclass(frozen=True)
 class Tagging:
     """Each item's and name override's tag, by FormKey: an item's as it spawns, a name override's that of the items it names. untagged
     holds the items no rule tags or whose naming rule group the world lacks, and the name overrides whose items do not share one tag.
-    naming_rules holds each naming rule group's tag rules: those of the items it names."""
+    naming_rules holds each naming rule group's tag rules: those of the items it names. keywords holds, by apparel tag, the keyword the
+    patch adds to apparel the game names at runtime, as a FormKey in the patch, as no keyword shows an apparel item's slots."""
     naming_rules: Mapping[str, tuple[TagRule, ...]]
     items: Mapping[str, str]
     name_overrides: Mapping[str, str]
     untagged: frozenset[str]
+    keywords: Mapping[str, str]
 
 
 def tag(world: World, rules: Rules) -> Tagging:
+    keywords = {
+        apparel_tag: f'{FIRST_FORM_ID + index:06X}:{PLUGIN}'
+        for index, apparel_tag in enumerate(sorted({rule.tag for rule in rules.apparel} | {rules.other_race}))}
     items = {
         key: item_tag for key, item in world.items.items()
-        if (item_tag := _tag_for(rules, item.keywords)) is not None and (item.naming_group is None or item.naming_group in world.naming_groups)}
+        if (item_tag := _tag_for(rules, item)) is not None and (item.naming_group is None or item.naming_group in world.naming_groups)}
     overrides: dict[str, str] = {}
     untagged = {key for key in world.items if key not in items}
     for override in world.name_overrides.values():
@@ -55,9 +70,14 @@ def tag(world: World, rules: Rules) -> Tagging:
             overrides[override.form_key] = only
         elif override.items:
             untagged.add(override.form_key)
+    record_types: dict[str, set[str]] = {}
+    for item in world.items.values():
+        if item.naming_group is not None and item.naming_group in world.naming_groups:
+            record_types.setdefault(item.naming_group, set()).add(item.record_type)
+    apparel = tuple(TagRule(apparel_tag, frozenset({keyword})) for apparel_tag, keyword in keywords.items())
     naming_rules = {
-        item.naming_group: rules.weapon for item in world.items.values() if item.naming_group is not None and item.naming_group in world.naming_groups}
-    return Tagging(naming_rules, items, overrides, frozenset(untagged))
+        group: (*(rules.weapon if WEAP in found else ()), *(apparel if ARMO in found else ())) for group, found in record_types.items()}
+    return Tagging(naming_rules, items, overrides, frozenset(untagged), keywords)
 
 
 def label(item_tag: str) -> str:
@@ -72,34 +92,59 @@ def tagged(item_tag: str, name: str) -> str:
 
 def tag_set(path: Path = CLASSIFICATION) -> frozenset[str]:
     """Every tag the classification can give."""
-    return frozenset(_tag_name(path, entry) for entry in _entries(path))
+    data = _data(path)
+    return frozenset(_tag_name(path, kind, entry) for kind in KINDS for entry in _entries(path, data, kind)) | {_other_race(path, data)}
 
 
-def _tag_for(rules: Rules, keywords: frozenset[str]) -> str | None:
-    return next((rule.tag for rule in rules.weapon if rule.keywords <= keywords), None)
+def _tag_for(rules: Rules, item: Item) -> str | None:
+    if item.record_type == ARMO and not item.wearable:
+        return rules.other_race
+    candidates = rules.apparel if item.record_type == ARMO else rules.weapon
+    return next((rule.tag for rule in candidates if rule.keywords <= item.keywords and rule.slots <= item.slots), None)
 
 
-def _entries(path: Path) -> list[dict[str, object]]:
+def _data(path: Path) -> dict[str, object]:
     with path.open('rb') as file:
-        data = tomllib.load(file)
-    entries = data.get(WEAPON, [])
+        return tomllib.load(file)
+
+
+def _entries(path: Path, data: Mapping[str, object], kind: str) -> list[dict[str, object]]:
+    entries = data.get(kind, [])
     if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
-        raise TypeError(f'{path}: {WEAPON} must be a list of tables.')
+        raise TypeError(f'{path}: {kind} must be a list of tables.')
     return entries
 
 
-def _tag_name(path: Path, entry: dict[str, object]) -> str:
-    name = entry.get(TAG)
+def _other_race(path: Path, data: Mapping[str, object]) -> str:
+    name = data.get(OTHER_RACE)
     if not isinstance(name, str) or not name:
-        raise ValueError(f'{path}: each {WEAPON} rule needs a {TAG}.')
+        raise ValueError(f'{path}: {OTHER_RACE} needs a tag.')
     return name
 
 
-def _rule(path: Path, entry: dict[str, object], keyword_ids: Mapping[str, str]) -> TagRule:
-    name, editor_ids = _tag_name(path, entry), entry.get(KEYWORDS)
-    if not isinstance(editor_ids, list) or not editor_ids or not all(isinstance(editor_id, str) for editor_id in editor_ids):
+def _tag_name(path: Path, kind: str, entry: dict[str, object]) -> str:
+    name = entry.get(TAG)
+    if not isinstance(name, str) or not name:
+        raise ValueError(f'{path}: each {kind} rule needs a {TAG}.')
+    return name
+
+
+def _rule(path: Path, kind: str, entry: dict[str, object], keyword_ids: Mapping[str, str]) -> TagRule:
+    name = _tag_name(path, kind, entry)
+    editor_ids, slots = (_texts(path, name, entry, field) for field in (KEYWORDS, SLOTS))
+    if kind == WEAPON and not editor_ids:
         raise ValueError(f'{path}: {name} needs a list of {KEYWORDS} by EditorID.')
     missing = [editor_id for editor_id in editor_ids if editor_id not in keyword_ids]
     if missing:
         raise ValueError(f'{path}: {name} names keywords no plugin holds: {", ".join(missing)}.')
-    return TagRule(name, frozenset(keyword_ids[editor_id] for editor_id in editor_ids))
+    unknown = sorted(set(slots) - SLOT_NAMES)
+    if unknown:
+        raise ValueError(f'{path}: {name} names slots the game lacks: {", ".join(unknown)}.')
+    return TagRule(name, frozenset(keyword_ids[editor_id] for editor_id in editor_ids), frozenset(slots))
+
+
+def _texts(path: Path, name: str, entry: dict[str, object], field: str) -> list[str]:
+    texts = entry.get(field, [])
+    if not isinstance(texts, list) or not all(isinstance(text, str) for text in texts):
+        raise ValueError(f'{path}: {name} needs {field} as a list of names.')
+    return texts

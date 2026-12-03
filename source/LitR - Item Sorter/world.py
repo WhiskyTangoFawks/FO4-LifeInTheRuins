@@ -2,7 +2,7 @@
 import json
 import tomllib
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import batched
 from pathlib import Path
 
@@ -13,7 +13,7 @@ PLUGIN = 'LitR - Item Sorter.esp'
 SCRIPTED_MERGES = Path(__file__).with_name('merges.toml')
 BATCH = 500
 
-WEAP, ARMO, INNR, LVLI, OMOD, KYWD, QUST, MESG = 'weap', 'armo', 'innr', 'lvli', 'omod', 'kywd', 'qust', 'mesg'
+WEAP, ARMO, ARMA, INNR, LVLI, OMOD, KYWD, QUST, MESG = 'weap', 'armo', 'arma', 'innr', 'lvli', 'omod', 'kywd', 'qust', 'mesg'
 NAME = 'Name'
 OVERRIDE_NAME = 'OverrideName'
 VALUE = 'Value'
@@ -39,6 +39,20 @@ REMOVE = 'Remove'
 FLAGS = 'Flags'
 TEMPLATE = 'Template'
 NOT_PLAYABLE = 'NotPlayable'
+MAJOR_FLAGS = 'MajorFlags'
+NON_PLAYABLE = 'NonPlayable'
+BIPED = 'BipedBodyTemplate'
+BIPED_SLOTS = 'FirstPersonFlags'
+SLOT_NAMES = frozenset({
+    'HairTop', 'HairLong', 'FaceGenHead', 'Body', 'LeftHand', 'RightHand', 'TorsoUnderArmor', 'LeftArmUnderArmor',
+    'RightArmUnderArmor', 'LeftLegUnderArmor', 'RightLegUnderArmor', 'TorsoArmor', 'LeftArmArmor', 'RightArmArmor', 'LeftLegArmor',
+    'RightLegArmor', 'Headband', 'Eyes', 'Beard', 'Mouth', 'Neck', 'Ring', 'Scalp', 'Decapitation', 'Unnamed54', 'Unnamed55',
+    'Unnamed56', 'Unnamed57', 'Unnamed58', 'Shield', 'Pipboy', 'FX'})
+ARMATURES = 'Armatures'
+ARMATURE = 'ArmorAddon'
+RACE = 'Race'
+ADDITIONAL_RACES = 'AdditionalRaces'
+PLAYER_RACE = '013746:Fallout4.esm'
 ENTRIES = 'Entries'
 ENTRY = 'Data'
 REFERENCE = 'Reference'
@@ -70,13 +84,17 @@ class Record:
 
 @dataclass(frozen=True)
 class Item:
-    """keywords are the item's as it spawns: its own, with those its default object template's mods add or remove. naming_group is the
-    naming rule group the game names it by at runtime, if any."""
+    """A weapon or an apparel item. keywords are the item's as it spawns: its own, with those its default object template's mods add or
+    remove. naming_group is the naming rule group the game names it by at runtime, if any. slots are the biped slots an apparel item
+    fills, and wearable is whether one of its armatures fits the player's race."""
     form_key: str
+    record_type: str
     editor_id: str
     name: str
     keywords: frozenset[str]
     naming_group: str | None
+    slots: frozenset[str] = frozenset()
+    wearable: bool = True
 
 
 @dataclass(frozen=True)
@@ -117,9 +135,9 @@ class NameOverride:
 
 @dataclass(frozen=True)
 class World:
-    """naming_groups are those a weapon or armor names, playable or not, and the groups merged into them. unplaced holds every other
-    naming rule group. keyword_ids gives each keyword's FormKey by its EditorID. records holds each winning record the patch may
-    override."""
+    """items are the playable weapons and apparel. naming_groups are those a weapon or armor names, playable or not, and the groups
+    merged into them. unplaced holds every other naming rule group. keyword_ids gives each keyword's FormKey by its EditorID. records
+    holds each winning record the patch may override."""
     items: Mapping[str, Item]
     naming_groups: Mapping[str, NamingGroup]
     unplaced: frozenset[str]
@@ -131,7 +149,7 @@ class World:
 def resolve(records: Iterable[Record], scripted: Iterable[Merge] = ()) -> World:
     """The world, from the winning records and the merges scripts make."""
     by_key = {record.form_key: record for record in records}
-    items = {record.form_key: _item(record, by_key) for record in by_key.values() if _is_playable_weapon(record)}
+    items = {record.form_key: _item(record, by_key) for record in by_key.values() if _is_playable(record)}
     named = {record.body[INSTANCE_NAMING] for record in by_key.values() if record.record_type in (WEAP, ARMO) and record.body.get(INSTANCE_NAMING)}
     sources = _merges(by_key, scripted)
     placed = {key for key in named if _is_group(by_key, key)}
@@ -157,16 +175,26 @@ def name_text(name: JsonRecord) -> str:
         (translation.get(TRANSLATION, '') for translation in name.get(TRANSLATIONS, []) if translation.get(LANGUAGE) == target), '')
 
 
-def _is_playable_weapon(record: Record) -> bool:
+def _is_playable(record: Record) -> bool:
     body = record.body
-    return (record.record_type == WEAP and not body.get(TEMPLATE) and NOT_PLAYABLE not in body.get(FLAGS, [])
-            and bool(name_text(body.get(NAME) or {})))
+    if not name_text(body.get(NAME) or {}):
+        return False
+    if record.record_type == WEAP:
+        return not body.get(TEMPLATE) and NOT_PLAYABLE not in body.get(FLAGS, [])
+    return record.record_type == ARMO and NON_PLAYABLE not in body.get(MAJOR_FLAGS, [])
 
 
 def _item(record: Record, records: Mapping[str, Record]) -> Item:
     body = record.body
-    return Item(
-        record.form_key, record.editor_id, name_text(body[NAME]), _spawned_keywords(body, records), body.get(INSTANCE_NAMING))
+    item = Item(
+        record.form_key, record.record_type, record.editor_id, name_text(body[NAME]), _spawned_keywords(body, records),
+        body.get(INSTANCE_NAMING))
+    if record.record_type != ARMO:
+        return item
+    armatures = [records[armature].body for entry in body.get(ARMATURES) or [] if (armature := entry.get(ARMATURE)) in records]
+    return replace(
+        item, slots=frozenset((body.get(BIPED) or {}).get(BIPED_SLOTS) or []),
+        wearable=any(PLAYER_RACE in {armature.get(RACE), *(armature.get(ADDITIONAL_RACES) or [])} for armature in armatures))
 
 
 def _spawned_keywords(body: JsonRecord, records: Mapping[str, Record]) -> frozenset[str]:
@@ -291,7 +319,7 @@ def scripted_merges(path: Path = SCRIPTED_MERGES) -> tuple[Merge, ...]:
 def read(scripted: Iterable[Merge]) -> World:
     """The world as the record index holds the load order, without the patch."""
     quests = f"body::VARCHAR LIKE '%\"{CREATED}\"%' OR body::VARCHAR LIKE '%\"{MERGE_SOURCE}\"%'"
-    return resolve([*_winners((WEAP, ARMO, INNR, LVLI, OMOD, KYWD, MESG)), *_winners((QUST,), f'({quests})')], scripted)
+    return resolve([*_winners((WEAP, ARMO, ARMA, INNR, LVLI, OMOD, KYWD, MESG)), *_winners((QUST,), f'({quests})')], scripted)
 
 
 def _literal(text: str) -> str:
