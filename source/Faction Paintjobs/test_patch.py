@@ -16,6 +16,7 @@ from patch import (
     LOOSE_MOD,
     NEVER,
     PARENT_TEMPLATE,
+    PICKS_ANY_LEVEL,
     RESTRICTED,
     TEMPLATE_PICKS_ONE,
     groups,
@@ -33,6 +34,7 @@ from world import (
     ENTRIES,
     ENTRY,
     FLAGS,
+    FURN,
     INCLUDED_MOD,
     INCLUDES,
     INVENTORY_TEMPLATE,
@@ -47,6 +49,7 @@ from world import (
     OBJECT_TYPE,
     OMOD,
     OTFT,
+    POWER_ARMOR_STAND,
     RECORD_FLAGS,
     REFERENCE,
     TARGET_KEYWORDS,
@@ -344,3 +347,85 @@ def test_a_factions_own_list_that_holds_a_list_it_copies_names_the_copy_and_carr
     assert _gear_written(claim)[OWN_LIST] == {
         FORM_KEY: OWN_LIST, ENTRIES: [{ENTRY: {REFERENCE: patch_form_key('FPJ_Raiders_LL_Gunner')}}],
         FILTER_KEYWORDS: [{FILTER_KEYWORD: RAIDER_KEYWORD, CHANCE: ALWAYS}]}
+
+
+SET, STAND, LINING = 'Set', 'Stand', 'KLining'
+SUITED = replace(RAIDERS, lists=frozenset(), items=frozenset(), rewired=frozenset({STAND, 'Boss'}), suits={STAND: frozenset({B, C})})
+SUIT_TABLE = {'X': frozenset({A, B, C, MADE})}
+
+
+def _suit_world() -> World:
+    """Item X as a power armor piece with a lining template and another, that a set list spawns with the lining's keyword. A stand
+    holds a fusion core, the set list and a list of arms, and a boss NPC uses the stand."""
+    world = _world(templates=[{KEYWORDS: [LINING], INCLUDES: []}, {KEYWORDS: ['KOther'], INCLUDES: []}])
+    suit = [
+        Record(SET, LVLI, 'LL_Set', {FORM_KEY: SET, ENTRIES: [{ENTRY: {REFERENCE: 'X'}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: LINING}]}),
+        Record(STAND, FURN, STAND, {FORM_KEY: STAND, ITEMS: [{ITEM: {ITEM: item, COUNT: 1}} for item in ('Core', SET, 'Arms')]}),
+        Record('Boss', NPC, 'Boss', {FORM_KEY: 'Boss', POWER_ARMOR_STAND: STAND})]
+    return replace(
+        world, items={**world.items, 'X': replace(world.items['X'], is_power_armor=True)},
+        records={**world.records, **{record.form_key: record for record in suit}},
+        lists={SET: LeveledList(SET, 'LL_Set', frozenset({'X'})), 'Arms': LeveledList('Arms', 'LL_Arms', frozenset({'Y'}))},
+        gear={'Boss': frozenset({STAND}), STAND: frozenset({'Core', SET, 'Arms'})})
+
+
+def _suit_written(claim: Claim) -> dict[str, JsonRecord]:
+    """The records the patch writes, by EditorID for a new record, else by FormKey."""
+    written = records(_suit_world(), SUIT_TABLE, Claims(DEFAULTS, (claim,)))
+    return {record.document[EDITOR_ID]: record.document for record in written if isinstance(record, medit.NewRecord)} | {
+        record[FORM_KEY]: record for record in written if isinstance(record, dict) and FORM_KEY in record}
+
+
+def _suit_keyword(paintjob: str) -> str:
+    return patch_form_key(f'FPJ_if_tmp_PA_{_world().paintjobs[paintjob].editor_id}_{paintjob.partition(":")[0]}')
+
+
+def _suit_copy(name: str, key: str) -> str:
+    return f'FPJ_Stand_mod_{name}_{key.partition(":")[0]}'
+
+
+def test_a_factions_stand_names_a_list_that_picks_one_copy_of_its_suit_per_paintjob_in_place_of_its_lists() -> None:
+    written = _suit_written(SUITED)
+
+    assert written[STAND][ITEMS] == [{ITEM: {ITEM: 'Core', COUNT: 1}}, {ITEM: {ITEM: patch_form_key('FPJ_Raiders_Stand_Suits'), COUNT: 1}}]
+    assert written['FPJ_Raiders_Stand_Suits'][FLAGS] == [PICKS_ANY_LEVEL]
+    assert [entry[ENTRY][REFERENCE] for entry in written['FPJ_Raiders_Stand_Suits'][ENTRIES]] == [
+        patch_form_key(_suit_copy(name, key)) for name, key in (('B', B), ('C', C))]
+    assert written['Boss'] == {FORM_KEY: 'Boss', POWER_ARMOR_STAND: STAND}
+
+
+def test_a_copy_of_a_suit_spawns_each_list_its_stand_holds_and_carries_its_paintjobs_suit_keyword() -> None:
+    copy = _suit_written(SUITED)[_suit_copy('B', B)]
+
+    assert (copy[FLAGS], {entry[ENTRY][REFERENCE] for entry in copy[ENTRIES]}, copy[FILTER_KEYWORDS]) == (
+        ['UseAll'], {SET, 'Arms'}, [{FILTER_KEYWORD: _suit_keyword(B), CHANCE: ALWAYS}])
+
+
+def test_a_stand_whose_faction_wears_one_paintjob_names_its_copy() -> None:
+    written = _suit_written(replace(SUITED, suits={STAND: frozenset({B})}))
+
+    assert written[STAND][ITEMS][1][ITEM][ITEM] == patch_form_key(_suit_copy('B', B))
+
+
+def test_a_suit_paintjob_goes_into_a_child_of_each_base_template_its_set_picks_tagged_with_its_restricted_keyword() -> None:
+    written = _suit_written(SUITED)
+
+    assert written['X'][OBJECT_TEMPLATES][2:] == [
+        {PARENT_TEMPLATE: 0, KEYWORDS: [_suit_keyword(key)], INCLUDES: [{INCLUDED_MOD: key, TEMPLATE_PICKS_ONE: True}]} for key in (B, C)]
+    assert written[f'FPJ_if_tmp_PA_mod_B_{B.partition(":")[0]}'][RECORD_FLAGS] == RESTRICTED
+
+
+def test_a_factions_copy_of_a_shared_stand_names_its_list_that_picks_a_copy_of_its_suit() -> None:
+    written = _suit_written(replace(SUITED, shared=frozenset({STAND})))
+
+    assert written['FPJ_Raiders_Stand'][ITEMS][1][ITEM][ITEM] == written['FPJ_Raiders_Stand_Suits'][FORM_KEY]
+
+
+def test_a_stand_whose_wbdt_holds_only_its_bench_type_is_written_without_the_skill_the_record_index_reads_past_it() -> None:
+    world = _suit_world()
+    stand = world.records[STAND]
+    body = {**stand.body, 'BenchType': 'PowerArmor', 'UsesSkill': '88', 'WBDTDataTypeState': ['Break0']}
+    world = replace(world, records={**world.records, STAND: replace(stand, body=body)})
+    written = [record for record in records(world, SUIT_TABLE, Claims(DEFAULTS, (SUITED,))) if isinstance(record, dict) and record.get(FORM_KEY) == STAND]
+
+    assert [('UsesSkill' in record, record['WBDTDataTypeState']) for record in written] == [(False, ['Break0'])]

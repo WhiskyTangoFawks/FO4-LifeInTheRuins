@@ -13,6 +13,7 @@ from patch import (
     EDITOR_ID,
     FORM_KEY,
     PARENT_TEMPLATE,
+    USES_SKILL,
     records,
 )
 from table import Table, effect, fits_by_author, table, with_no_paints
@@ -27,6 +28,7 @@ from world import (
     FILTER_KEYWORD,
     FILTER_KEYWORDS,
     FUNCTION_TYPE,
+    FURN,
     INCLUDED_MOD,
     INCLUDES,
     INVENTORY_TEMPLATE,
@@ -215,20 +217,32 @@ def test_the_handmade_guns_operators_template_takes_the_operators_paintjobs_and_
     assert 'Operators Colors' in {world.paintjobs[include[INCLUDED_MOD]].name for include in collection[INCLUDES]}
 
 
-def test_the_t60_torsos_brotherhood_children_go_under_its_lining_templates_and_none_of_its_rank_templates(
+def test_each_child_template_the_patch_gives_power_armor_carries_a_suit_keyword(
         world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
-    torso = _item(world, 'Armor_Power_T60_Torso')
-    [override] = [record for record in written if isinstance(record, dict) and record.get(FORM_KEY) == torso.form_key]
-    [brotherhood] = [
+    suit_keywords = {
         record.document[FORM_KEY] for record in written
-        if isinstance(record, medit.NewRecord) and record.record_type == KYWD and 'BrotherhoodOfSteel' in record.document[EDITOR_ID]]
-    keyword_of = {record.form_key: record.editor_id for record in world.records.values() if record.record_type == KYWD}
-    templates = override[OBJECT_TEMPLATES]
-    parents = [templates[template[PARENT_TEMPLATE]] for template in templates if brotherhood in template.get(KEYWORDS, [])]
-    painted = {keyword_of[keyword] for parent in parents for keyword in parent.get(KEYWORDS, [])}
+        if isinstance(record, medit.NewRecord) and record.record_type == KYWD and record.document[EDITOR_ID].startswith('FPJ_if_tmp_PA_')}
+    added = [
+        template for record in written if isinstance(record, dict) and (item := world.items.get(record.get(FORM_KEY, ''))) and item.is_power_armor
+        for template in record[OBJECT_TEMPLATES][len(world.records[item.form_key].body.get(OBJECT_TEMPLATES) or [None]):]]
 
-    assert 'if_tmp_PA_Lining_A' in painted
-    assert not painted & {'if_tmp_PA_BOSInitiate', 'if_tmp_PA_BOSKnight', 'if_tmp_PA_BOSElder'}
+    assert suit_keywords
+    assert [template for template in added if not set(template[KEYWORDS]) <= suit_keywords] == []
+
+
+def test_clints_stand_names_one_list_of_its_suit_in_place_of_its_five_piece_lists_and_each_wears_one_suit_keyword(
+        world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
+    [stand] = [record for record in world.records.values() if record.editor_id == 'DN109_PowerArmorClint']
+    [override] = [record for record in written if isinstance(record, dict) and record.get(FORM_KEY) == stand.form_key]
+    made = {record.document[FORM_KEY]: record.document for record in written if isinstance(record, medit.NewRecord)}
+    pieces = [entry[ITEM][ITEM] for entry in stand.body[ITEMS] if entry[ITEM][ITEM] in world.lists]
+    [suit] = [entry[ITEM][ITEM] for entry in override[ITEMS] if entry[ITEM][ITEM] in made]
+    is_copy = FILTER_KEYWORDS in made[suit]
+    copies = [made[suit]] if is_copy else [made[entry[ENTRY][REFERENCE]] for entry in made[suit][ENTRIES]]
+
+    assert len(pieces) == 5
+    assert [entry[ITEM][ITEM] for entry in override[ITEMS] if entry[ITEM][ITEM] in world.lists] == []
+    assert all({entry[ENTRY][REFERENCE] for entry in copy[ENTRIES]} == set(pieces) and len(copy[FILTER_KEYWORDS]) == 1 for copy in copies)
 
 
 class Look(NamedTuple):
@@ -311,12 +325,20 @@ def _differences(winning: object, patched: object) -> Iterator[object]:
         yield patched
 
 
-def test_each_npc_outfit_and_leveled_npc_the_patch_overrides_is_the_winning_copy_but_for_the_patchs_records_it_names(
+def test_each_npc_outfit_leveled_npc_and_furniture_the_patch_overrides_is_the_winning_copy_but_for_the_patchs_records_it_names(
         world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
     made = {record.document[FORM_KEY] for record in written if isinstance(record, medit.NewRecord)}
-    overrides = [record for record in written if isinstance(record, dict) and world.records[record[FORM_KEY]].record_type in {NPC, OTFT, LVLN}]
+    overrides = [
+        record for record in written if isinstance(record, dict) and world.records[record[FORM_KEY]].record_type in {NPC, OTFT, LVLN, FURN}]
+
+    def kept(body: JsonRecord) -> JsonRecord:
+        """A furniture's items but its suit's lists and the list they give way to, and no skill, which the record index misreads."""
+        if body.get(FORM_KEY) not in world.records or world.records[body[FORM_KEY]].record_type != FURN:
+            return body
+        items = [entry for entry in body.get(ITEMS, []) if entry[ITEM][ITEM] not in world.lists.keys() | made]
+        return {**{field: value for field, value in body.items() if field != USES_SKILL}, ITEMS: items}
 
     assert overrides
     assert [
         record[FORM_KEY] for record in overrides
-        if any(not (isinstance(value, str) and value in made) for value in _differences(world.records[record[FORM_KEY]].body, record))] == []
+        if any(not (isinstance(value, str) and value in made) for value in _differences(kept(world.records[record[FORM_KEY]].body), kept(record)))] == []

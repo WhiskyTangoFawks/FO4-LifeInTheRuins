@@ -1,9 +1,33 @@
 from dataclasses import replace
 
 import pytest
+from medit import JsonRecord
 
-from claims import DEFAULT_TIER, Claim, Claims, claim, holds
-from world import LVLN, Config, Faction, Item, LeveledList, Paintjob, Record, World
+from claims import DEFAULT_TIER, Claim, Claims, claim, holds, suit_children
+from world import (
+    ARMO,
+    ATTACH_POINT,
+    ENTRIES,
+    ENTRY,
+    FILTER_KEYWORD,
+    FILTER_KEYWORDS,
+    FURN,
+    INCLUDED_MOD,
+    INCLUDES,
+    KEYWORDS,
+    LVLI,
+    LVLN,
+    OBJECT_TEMPLATES,
+    OMOD,
+    REFERENCE,
+    Config,
+    Faction,
+    Item,
+    LeveledList,
+    Paintjob,
+    Record,
+    World,
+)
 
 ITEM = 'I'
 EPIC = Faction('Epic', 'if_Epic_Restricted', frozenset({'CustomItem'}), frozenset({'Gold'}))
@@ -177,3 +201,53 @@ def test_a_record_on_the_way_that_names_no_copy_is_not_rewired() -> None:
         {'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'Template'}), 'Template': frozenset({'LL_Raider_Guns'})})
 
     assert _rewired(claims) == {'Gunners': ({'Template'}, frozenset())}
+
+
+PIECE, SET, STAND, RANK_PAINT = 'Torso', 'Set', 'Stand', 'RankPaint'
+LINING, RANK = 'KLining', 'KRank'
+
+
+def _suit_world(on_the_way: str = LINING, users: dict[str, frozenset[str]] | None = None) -> World:
+    """A power armor piece with two lining templates and a rank template, whose author's OMOD sets its look. A raider-named set list spawns
+    it with a filter keyword, and is the only list in a stand. A raider NPC uses the stand, and the other users given."""
+    templates: list[JsonRecord] = [
+        {KEYWORDS: [LINING], INCLUDES: []}, {KEYWORDS: [RANK], INCLUDES: [{INCLUDED_MOD: RANK_PAINT}]}, {KEYWORDS: ['KLiningB'], INCLUDES: []}]
+    bodies = [
+        Record(PIECE, ARMO, PIECE, {OBJECT_TEMPLATES: templates}), Record(RANK_PAINT, OMOD, RANK_PAINT, {ATTACH_POINT: 'slot'}),
+        Record(SET, LVLI, 'LL_Raider_Set', {ENTRIES: [{ENTRY: {REFERENCE: PIECE}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: on_the_way}]}),
+        Record(STAND, FURN, STAND, {})]
+    npc_factions = {'Raider': frozenset({'RaiderFaction'})} | (users or {})
+    return World(
+        {'Red': _paintjob('Red')}, {PIECE: Item(PIECE, PIECE, frozenset(), frozenset(), frozenset(), is_power_armor=True)}, {},
+        {record.form_key: record for record in bodies}, {SET: LeveledList(SET, 'LL_Raider_Set', frozenset({PIECE}))}, npc_factions,
+        {npc: frozenset({STAND}) for npc in npc_factions} | {STAND: frozenset({'Core', SET})})
+
+
+def _suit_claim(world: World) -> Claim:
+    [raiders] = [each for each in claim(world, {PIECE: frozenset({'Red'})}, CONFIG).tagged if each.faction is RAIDERS]
+    return raiders
+
+
+def test_a_factions_paintjobs_reach_power_armor_only_through_the_set_lists_of_the_furniture_its_npcs_use() -> None:
+    raiders = _suit_claim(_suit_world())
+
+    assert (raiders.suits, STAND in raiders.rewired, raiders.lists, raiders.items) == ({STAND: {'Red'}}, True, frozenset(), frozenset())
+
+
+def test_furniture_that_another_factions_npc_uses_too_is_shared() -> None:
+    raiders = _suit_claim(_suit_world(users={'Gunner': frozenset({'GunnerFaction'})}))
+
+    assert STAND in raiders.shared
+
+
+def test_furniture_whose_set_picks_only_a_template_that_sets_the_look_gets_no_suit() -> None:
+    raiders = _suit_claim(_suit_world(on_the_way=RANK))
+
+    assert (raiders.suits, raiders.rewired) == ({}, frozenset())
+
+
+@pytest.mark.parametrize(('on_the_way', 'bases'), [(LINING, [0]), ('KOther', [0, 2])], ids=['a keyword picks', 'no keyword picks'])
+def test_a_suits_children_go_under_the_base_templates_its_keywords_pick_else_any_that_sets_no_look(on_the_way: str, bases: list[int]) -> None:
+    children = suit_children(_suit_world(on_the_way), {PIECE: frozenset({'Red'})}, frozenset(), STAND, frozenset({'Red'}))
+
+    assert children == {PIECE: dict.fromkeys(bases, frozenset({'Red'}))}

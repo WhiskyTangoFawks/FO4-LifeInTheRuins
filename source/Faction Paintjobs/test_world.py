@@ -29,6 +29,7 @@ from world import (
     FILTER_KEYWORDS,
     FLAGS,
     FUNCTION_TYPE,
+    FURN,
     INCLUDED_MOD,
     INCLUDES,
     INVENTORY_TEMPLATE,
@@ -49,6 +50,8 @@ from world import (
     OMOD,
     ORIGINAL_MATERIAL,
     OTFT,
+    POWER_ARMOR,
+    POWER_ARMOR_STAND,
     PROPERTIES,
     PROPERTY,
     RANK,
@@ -253,13 +256,31 @@ def test_an_npcs_game_factions_are_its_own_else_its_templates_and_a_leveled_npcs
         'Raider': {'RaiderFaction'}, 'Gunner': {'GunnerFaction'}, 'ByTrait': {'RaiderFaction', 'GunnerFaction'}, 'ByDefault': {'RaiderFaction'}}
 
 
-def test_an_npcs_gear_comes_through_its_items_and_outfit_else_its_inventory_template() -> None:
+def test_an_npcs_gear_comes_through_its_items_outfit_and_power_armor_furniture_else_its_inventory_template() -> None:
     world = _world(
         _npc('Raider', {ITEMS: [{ITEM: {ITEM: 'Guns', 'Count': 1}}], DEFAULT_OUTFIT: 'Outfit'}),
-        _npc('Templated', {TEMPLATE_FLAGS: 'Inventory', TRAIT_TEMPLATES: {INVENTORY_TEMPLATE: 'Leveled'}, ITEMS: [{ITEM: {ITEM: 'Guns'}}]}),
-        Record('Outfit', OTFT, 'Outfit', {ITEMS: ['Armor']}), Record('Leveled', LVLN, 'Leveled', {ENTRIES: [{ENTRY: {REFERENCE: 'Raider'}}]}))
+        _npc('Templated', {
+            TEMPLATE_FLAGS: 'Inventory', TRAIT_TEMPLATES: {INVENTORY_TEMPLATE: 'Leveled'}, ITEMS: [{ITEM: {ITEM: 'Guns'}}],
+            POWER_ARMOR_STAND: 'Stand'}),
+        Record('Outfit', OTFT, 'Outfit', {ITEMS: ['Armor']}), Record('Leveled', LVLN, 'Leveled', {ENTRIES: [{ENTRY: {REFERENCE: 'Raider'}}]}),
+        Record('Stand', FURN, 'Stand', {ITEMS: [{ITEM: {ITEM: 'Core', 'Count': 1}}, {ITEM: {ITEM: 'Set', 'Count': 1}}]}))
 
-    assert world.gear == {'Raider': {'Guns', 'Outfit'}, 'Templated': {'Leveled'}, 'Outfit': {'Armor'}, 'Leveled': {'Raider'}}
+    assert world.gear == {
+        'Raider': {'Guns', 'Outfit'}, 'Templated': {'Leveled', 'Stand'}, 'Outfit': {'Armor'}, 'Leveled': {'Raider'}, 'Stand': {'Core', 'Set'}}
+
+
+def test_an_item_with_the_power_armor_keyword_is_power_armor() -> None:
+    world = _world(Record('KP', KYWD, POWER_ARMOR, {}), Record('T', ARMO, '', {KEYWORDS: ['KP']}), _lever(), placed=frozenset({'T', LEVER}))
+
+    assert (world.items['T'].is_power_armor, world.items[LEVER].is_power_armor) == (True, False)
+
+
+def test_a_list_spawns_each_item_with_the_filter_keywords_of_the_lists_on_each_of_its_ways() -> None:
+    lining_a = Record('A', LVLI, 'A', {ENTRIES: [{ENTRY: {REFERENCE: LEVER}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: 'KA'}]})
+    lining_b = Record('B', LVLI, 'B', {ENTRIES: [{ENTRY: {REFERENCE: LEVER}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: 'KB'}]})
+    outer = Record('Set', LVLI, 'Set', {ENTRIES: [{ENTRY: {REFERENCE: 'A'}}, {ENTRY: {REFERENCE: 'B'}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: 'KS'}]})
+
+    assert _world(_lever(), lining_a, lining_b, outer).spawned_with('Set') == {LEVER: {'KA', 'KB', 'KS'}}
 
 
 def test_a_configured_game_faction_the_load_order_lacks_is_refused() -> None:

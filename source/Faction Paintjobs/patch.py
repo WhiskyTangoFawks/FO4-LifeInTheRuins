@@ -11,7 +11,7 @@ from typing import NamedTuple
 import medit
 from medit import JsonRecord
 
-from claims import DEFAULT_TIER, Claim, Claims, claim
+from claims import DEFAULT_TIER, Claim, Claims, claim, look_slots, suit_children
 from table import Table, table, with_no_paints
 from world import (
     ATTACH_PARENT_SLOTS,
@@ -26,6 +26,7 @@ from world import (
     ENTRY,
     FILTER_KEYWORD,
     FILTER_KEYWORDS,
+    FLAGS,
     INCLUDED_MOD,
     INCLUDES,
     INVENTORY_TEMPLATE,
@@ -41,7 +42,9 @@ from world import (
     OBJECT_TYPE,
     OMOD,
     OTFT,
+    PARENT_TEMPLATE,
     PLUGIN,
+    POWER_ARMOR_STAND,
     RECORD_FLAGS,
     REFERENCE,
     TARGET_KEYWORDS,
@@ -65,8 +68,6 @@ COLLECTION_TYPE = 'ObjectModification'
 # Mutagen names one flag two ways: on a mod collection's includes and on a template's.
 COLLECTION_PICKS_ONE = 'DoNotUseAll'
 TEMPLATE_PICKS_ONE = 'DontUseAll'
-# Mutagen names a template's parent template index AddonIndex, and leaves it out of a base template.
-PARENT_TEMPLATE = 'AddonIndex'
 # make_patch_plugin takes a new record as a read gives it, which shows a record flag three ways.
 COLLECTION_FLAGS: JsonRecord = {
     RECORD_FLAGS: MOD_COLLECTION, 'Fallout4MajorRecordFlags': [hex(MOD_COLLECTION)], 'MajorFlags': [hex(MOD_COLLECTION)]}
@@ -76,6 +77,13 @@ RESTRICTED_FLAGS: JsonRecord = {RECORD_FLAGS: RESTRICTED, 'Fallout4MajorRecordFl
 CHANCE = 'Chance'
 # The chance vanilla gives a leveled list's only filter keyword.
 ALWAYS = 2.3283064370807974e-08
+LEVEL, COUNT = 'Level', 'Count'
+# A leveled list with this flag picks one of its entries at or below the player's level.
+PICKS_ANY_LEVEL = 'CalculateFromAllLevelsLessThanOrEqualPlayer'
+USE_ALL = 'UseAll'
+# The record index reads a furniture's UsesSkill past a WBDT that holds only its bench type, which make_patch_plugin then refuses
+# (Modbench #2427, Mutagen's overlay). The bytes hold no skill.
+USES_SKILL, WBDT_STATE, BENCH_TYPE_ONLY = 'UsesSkill', 'WBDTDataTypeState', 'Break0'
 
 # A mod collection by its tier, slot and paintjobs.
 CollectionKey = tuple[str, str, tuple[str, ...]]
@@ -140,19 +148,27 @@ def records(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | me
         for recipe in world.recipes[form_key]:
             written.append({**deepcopy(world.records[recipe].body), CONDITIONS: [deepcopy(NEVER)]})
     keyed: list[tuple[Claim, str]] = []
+    suit_copies: dict[tuple[str, str], medit.NewRecord] = {}
     for each in claims.tagged:
         keyword = _tier_keyword(world, each.faction)
         if keyword not in world.records:
-            written.append(medit.NewRecord(KYWD, {
-                FORM_KEY: keyword, EDITOR_ID: _made_keyword_id(each.faction), **RESTRICTED_FLAGS, 'Color': '#00FFFFFF',
-                'Type': 'InstantiationFilter'}))
-        written += _tagging(world, each.lists - each.rewired, keyword) + _rewired(world, each, keyword)
+            written.append(_restricted_keyword(keyword, _made_keyword_id(each.faction)))
+        suited, made_suits = _suited(world, each, suit_copies)
+        written += _tagging(world, each.lists - each.rewired, keyword) + _rewired(world, each, keyword, suited) + made_suits
         keyed.append((each, keyword))
+    written += suit_copies.values()
+    worn = _suit_templates(world, chosen, claims)
+    written += [_restricted_keyword(_suit_keyword(world, paintjob), _suit_keyword_id(world, paintjob)) for paintjob in sorted({
+        paintjob for _, paintjob in suit_copies})]
     held: dict[CollectionKey, medit.NewRecord] = {}
     for item, given in chosen.items():
         body = _adding(world.records[item].body, {keyword_of[key] for key in given}, {world.paintjobs[key].slot for key in given})
         held |= _distribute(world, body, given & claims.default, [
             Tagged(each.faction.name, keyword, given & each.paintjobs) for each, keyword in keyed if item in each.items])
+        body[OBJECT_TEMPLATES] += [
+            {PARENT_TEMPLATE: index, KEYWORDS: [_suit_keyword(world, paintjob)], INCLUDES: [{INCLUDED_MOD: paintjob, TEMPLATE_PICKS_ONE: True}]}
+            for index, added in sorted(worn.get(item, {}).items())
+            for paintjob in sorted(added, key=lambda key: world.paintjobs[key].order)]
         written.append(body)
     written += held.values()
     keys = Counter(record.document[FORM_KEY] if isinstance(record, medit.NewRecord) else record.get(FORM_KEY) for record in written)
@@ -177,6 +193,63 @@ def _made_keyword_id(faction: Faction) -> str:
     return f'{EDITOR_ID_PREFIX}if_tmp_{faction.name}_Restricted'
 
 
+def _restricted_keyword(form_key: str, editor_id: str) -> medit.NewRecord:
+    return medit.NewRecord(KYWD, {
+        FORM_KEY: form_key, EDITOR_ID: editor_id, **RESTRICTED_FLAGS, 'Color': '#00FFFFFF', 'Type': 'InstantiationFilter'})
+
+
+def _suit_keyword_id(world: World, paintjob: str) -> str:
+    return f'{EDITOR_ID_PREFIX}if_tmp_PA_{world.paintjobs[paintjob].editor_id}_{paintjob.partition(":")[0]}'
+
+
+def _suit_keyword(world: World, paintjob: str) -> str:
+    return patch_form_key(_suit_keyword_id(world, paintjob))
+
+
+def _suited(
+        world: World, claim: Claim, copies: dict[tuple[str, str], medit.NewRecord]) -> tuple[dict[str, str], list[medit.NewRecord]]:
+    """For each furniture of the faction, the list its suit's lists give way to: the copy of its suit that wears the faction's one
+    paintjob, else a list that picks one of the copies that wear each of them. Adds the copies to those made. Gives the lists that pick."""
+    suited: dict[str, str] = {}
+    pickers: list[medit.NewRecord] = []
+    for stand, paintjobs in sorted(claim.suits.items()):
+        wearing = [_suit_copy(world, stand, paintjob, copies) for paintjob in sorted(paintjobs, key=lambda key: world.paintjobs[key].order)]
+        if len(wearing) == 1:
+            suited[stand] = wearing[0]
+            continue
+        editor_id = f'{EDITOR_ID_PREFIX}{claim.faction.name}_{world.records[stand].editor_id}_Suits'
+        suited[stand] = patch_form_key(editor_id)
+        pickers.append(medit.NewRecord(LVLI, {
+            FORM_KEY: suited[stand], EDITOR_ID: editor_id, FLAGS: [PICKS_ANY_LEVEL],
+            ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: copy, COUNT: 1}} for copy in wearing]}))
+    return suited, pickers
+
+
+def _suit_copy(world: World, stand: str, paintjob: str, copies: dict[tuple[str, str], medit.NewRecord]) -> str:
+    """A list that spawns every list the furniture holds, carrying the paintjob's suit keyword, made once."""
+    if (stand, paintjob) not in copies:
+        editor_id = f'{EDITOR_ID_PREFIX}{world.records[stand].editor_id}_{world.paintjobs[paintjob].editor_id}_{paintjob.partition(":")[0]}'
+        copies[stand, paintjob] = medit.NewRecord(LVLI, {
+            FORM_KEY: patch_form_key(editor_id), EDITOR_ID: editor_id, FLAGS: [USE_ALL],
+            ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: key, COUNT: 1}} for key in sorted(world.gear[stand] & world.lists.keys())],
+            FILTER_KEYWORDS: [{FILTER_KEYWORD: _suit_keyword(world, paintjob), CHANCE: ALWAYS}]})
+    return copies[stand, paintjob].document[FORM_KEY]
+
+
+def _suit_templates(world: World, chosen: Table, claims: Claims) -> dict[str, dict[int, set[str]]]:
+    """For each power armor piece, by base template, the paintjobs a child of it takes, tagged with their suit keywords."""
+    wearing: dict[str, set[str]] = {}
+    for each in claims.tagged:
+        for stand, paintjobs in each.suits.items():
+            wearing.setdefault(stand, set()).update(paintjobs)
+    worn: dict[str, dict[int, set[str]]] = {}
+    for stand, paintjobs in wearing.items():
+        for piece, by_base in suit_children(world, chosen, claims.default, stand, frozenset(paintjobs)).items():
+            for index, added in by_base.items():
+                worn.setdefault(piece, {}).setdefault(index, set()).update(added)
+    return worn
+
+
 def _tagging(world: World, lists: frozenset[str], keyword: str) -> list[JsonRecord]:
     """The leveled lists that lack the keyword, with it."""
     tagged: list[JsonRecord] = []
@@ -194,9 +267,10 @@ def _with_keyword(chances: list[JsonRecord], keyword: str) -> list[JsonRecord]:
     return chances if keyword in {chance.get(FILTER_KEYWORD) for chance in chances} else [*chances, {FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]
 
 
-def _rewired(world: World, claim: Claim, keyword: str) -> list[JsonRecord | medit.NewRecord]:
-    """The faction's own lists and gear, pointing at its copy of each list and record it copies, and those copies. A copy of a list
-    drops the other factions' keywords. A copy of a borrowed list, and each of its own lists, carries the faction's."""
+def _rewired(world: World, claim: Claim, keyword: str, suited: Mapping[str, str]) -> list[JsonRecord | medit.NewRecord]:
+    """The faction's own lists and gear, pointing at its copy of each list and record it copies, and its furniture at the list its suit's
+    lists give way to, and those copies. A copy of a list drops the other factions' keywords. A copy of a borrowed list, and each of its
+    own lists, carries the faction's."""
     editor_ids = {key: f'{EDITOR_ID_PREFIX}{claim.faction.name}_{world.records[key].editor_id}' for key in claim.copied | claim.shared}
     version = {key: patch_form_key(editor_id) for key, editor_id in editor_ids.items()}
     written: list[JsonRecord | medit.NewRecord] = []
@@ -204,6 +278,11 @@ def _rewired(world: World, claim: Claim, keyword: str) -> list[JsonRecord | medi
         record = world.records[key]
         named = world.gear[key] if key in world.gear else world.lists[key].held
         body = _repointed(record, {name: version[name] for name in named if name in version})
+        if BENCH_TYPE_ONLY in body.get(WBDT_STATE, []):
+            body.pop(USES_SKILL, None)
+        if key in suited:
+            body[ITEMS] = [entry for entry in body.get(ITEMS, []) if entry.get(ITEM, {}).get(ITEM) not in world.lists] + [
+                {ITEM: {ITEM: suited[key], COUNT: 1}}]
         if record.record_type == LVLI:
             chances: list[JsonRecord] = body.get(FILTER_KEYWORDS, [])
             if key in version:
@@ -220,8 +299,8 @@ def _rewired(world: World, claim: Claim, keyword: str) -> list[JsonRecord | medi
 
 def _repointed(record: Record, to: Mapping[str, str]) -> JsonRecord:
     """The record, with its gear pointing at the records `to` gives in place of those it names: a leveled list's or leveled NPC's
-    entries, an outfit's items, and an NPC's items, outfit and inventory template. Only its inventory changes template, as a copy has no
-    face of its own."""
+    entries, an outfit's items, an NPC's items, outfit, power armor furniture and inventory template, and a furniture's items. Only its
+    inventory changes template, as a copy has no face of its own."""
     body = deepcopy(record.body)
     if record.record_type in (LVLI, LVLN):
         for entry in body.get(ENTRIES, []):
@@ -233,8 +312,9 @@ def _repointed(record: Record, to: Mapping[str, str]) -> JsonRecord:
         for entry in body.get(ITEMS, []):
             item = entry.get(ITEM, {})
             item[ITEM] = to.get(item.get(ITEM), item.get(ITEM))
-        if DEFAULT_OUTFIT in body:
-            body[DEFAULT_OUTFIT] = to.get(body[DEFAULT_OUTFIT], body[DEFAULT_OUTFIT])
+        for field in (DEFAULT_OUTFIT, POWER_ARMOR_STAND):
+            if field in body:
+                body[field] = to.get(body[field], body[field])
         template = trait_template(body, INVENTORY_TEMPLATE)
         if template is not None and template in to:
             body.setdefault(TRAIT_TEMPLATES, {})[INVENTORY_TEMPLATE] = to[template]
@@ -266,7 +346,7 @@ def _distribute(
     if not templates:
         templates.append({DEFAULT: True})
     bases = [index for index, template in enumerate(templates) if PARENT_TEMPLATE not in template]
-    look_slots = {index: _look_slots(world, templates[index], defaults) for index in bases}
+    looks = {index: look_slots(world, templates[index], defaults) for index in bases}
     made: dict[CollectionKey, medit.NewRecord] = {}
     _place(world, DEFAULT_TIER, [templates[index] for index in bases], defaults, made)
     for name, keyword, keys in tagged:
@@ -278,26 +358,11 @@ def _distribute(
             continue
         for index in bases:
             child: JsonRecord = {PARENT_TEMPLATE: index, KEYWORDS: [keyword]}
-            _place(world, name, [child], frozenset(key for key in keys if world.paintjobs[key].slot not in look_slots[index]), made)
+            _place(world, name, [child], frozenset(key for key in keys if world.paintjobs[key].slot not in looks[index]), made)
             if child.get(INCLUDES):
                 templates.append(child)
     held = {include.get(INCLUDED_MOD) for template in templates for include in template.get(INCLUDES, [])}
     return {key: collection for key, collection in made.items() if collection.document[FORM_KEY] in held}
-
-
-def _look_slots(world: World, template: JsonRecord, defaults: frozenset[str]) -> set[str]:
-    """The slots on which a template sets how the item looks. A keyword picks such a template. On each such slot it keeps an OMOD its
-    author put there, as the default paintjobs do not include it, and the OMOD is no "no paint"."""
-    if not template.get(KEYWORDS):
-        return set()
-    slots: set[str] = set()
-    for include in template.get(INCLUDES, []):
-        key = include.get(INCLUDED_MOD)
-        paintjob = world.paintjobs.get(key)
-        slot = world.slot_of(key)
-        if slot and key not in defaults and not (paintjob and paintjob.is_no_paint):
-            slots.add(slot)
-    return slots
 
 
 def _place(

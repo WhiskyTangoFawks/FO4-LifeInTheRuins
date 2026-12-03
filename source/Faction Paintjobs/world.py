@@ -21,7 +21,7 @@ CONFIG = Path(__file__).with_name('config.toml')
 GAME_FACTIONS = 'game_factions'
 
 OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI = 'omod', 'mswp', 'weap', 'armo', 'arma', 'cobj', 'kywd', 'lvli'
-NPC, LVLN, OTFT, FACT = 'npc_', 'lvln', 'otft', 'fact'
+NPC, LVLN, OTFT, FACT, FURN = 'npc_', 'lvln', 'otft', 'fact', 'furn'
 OBJECT_TYPE = 'MutagenObjectType'
 NAME = 'Name'
 TARGET_LANGUAGE = 'TargetLanguage'
@@ -57,6 +57,8 @@ ORIGINAL_MATERIAL = 'OriginalMaterial'
 REPLACEMENT_MATERIAL = 'ReplacementMaterial'
 MODEL_FILE = 'File'
 ADDON_INDEX = 'AddonIndex'
+# Mutagen names a template's parent template index AddonIndex too, and leaves it out of a base template.
+PARENT_TEMPLATE = ADDON_INDEX
 RECORD_FLAGS = 'MajorRecordFlagsRaw'
 ENTRIES = 'Entries'
 ENTRY = 'Data'
@@ -69,6 +71,8 @@ RANK = 'Rank'
 ITEMS = 'Items'
 ITEM = 'Item'
 DEFAULT_OUTFIT = 'DefaultOutfit'
+POWER_ARMOR_STAND = 'PowerArmorStand'
+POWER_ARMOR = 'ArmorTypePower'
 TEMPLATE_FLAGS = 'UseTemplateActors'
 TRAIT_TEMPLATES = 'TemplateActors'
 DEFAULT_TEMPLATE = 'DefaultTemplate'
@@ -149,6 +153,7 @@ class Item:
     slots: frozenset[str]
     keywords: frozenset[str]
     materials: frozenset[Material]
+    is_power_armor: bool = False
 
 
 @dataclass(frozen=True)
@@ -218,8 +223,8 @@ class Record:
 
 @dataclass(frozen=True)
 class World:
-    """npc_factions gives each NPC's game factions by EditorID. gear gives, for each NPC, leveled NPC and outfit, the records an NPC's gear
-    comes through: leveled lists and items, and other NPCs, leveled NPCs and outfits."""
+    """npc_factions gives each NPC's game factions by EditorID. gear gives, for each NPC, leveled NPC, outfit and furniture, the records
+    an NPC's gear comes through: leveled lists and items, and other NPCs, leveled NPCs, outfits and the furniture of its power armor."""
     paintjobs: Mapping[str, Paintjob]
     items: Mapping[str, Item]
     recipes: Mapping[str, tuple[str, ...]]
@@ -231,6 +236,24 @@ class World:
     def slot_of(self, omod: str | None) -> str | None:
         record = self.records.get(omod) if omod else None
         return record.body.get(ATTACH_POINT) if record else None
+
+    def spawned_with(self, form_key: str) -> dict[str, frozenset[str]]:
+        """The items a leveled list spawns, each with the filter keywords of the lists on its way."""
+        found: dict[str, frozenset[str]] = {}
+
+        def walk(key: str, keywords: frozenset[str], seen: frozenset[str]) -> None:
+            if key in self.items:
+                found[key] = found.get(key, frozenset()) | keywords
+                return
+            record = self.records.get(key)
+            if record is None or record.record_type != LVLI or key in seen:
+                return
+            held = keywords | {chance[FILTER_KEYWORD] for chance in record.body.get(FILTER_KEYWORDS, []) if FILTER_KEYWORD in chance}
+            for entry in _entries(record.body):
+                walk(entry, held, seen | {key})
+
+        walk(form_key, frozenset(), frozenset())
+        return found
 
 
 def patch_form_key(editor_id: str) -> str:
@@ -261,9 +284,10 @@ def resolve(records: Iterable[Record], placed: frozenset[str], load_order: Seque
     if missing := sorted(frozenset().union(*(faction.game_factions for faction in config.factions)) - game_factions):
         raise ValueError(f'The load order has no game factions {missing}.')
     npcs = of_type.get(NPC, [])
+    gear = npcs + of_type.get(LVLN, []) + of_type.get(OTFT, []) + of_type.get(FURN, [])
     return World(
         paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key, _lists(by_key, of_type.get(LVLI, []), items.keys()),
-        _npc_factions(by_key, npcs), {record.form_key: _gear(record) for record in npcs + of_type.get(LVLN, []) + of_type.get(OTFT, [])})
+        _npc_factions(by_key, npcs), {record.form_key: _gear(record) for record in gear})
 
 
 def _lists(records: Mapping[str, Record], lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, LeveledList]:
@@ -318,7 +342,7 @@ def _npc_factions(records: Mapping[str, Record], npcs: Sequence[Record]) -> dict
 
 
 def _gear(record: Record) -> frozenset[str]:
-    """What a leveled NPC or outfit holds. An NPC's items and outfit, else its template's."""
+    """What a leveled NPC, outfit or furniture holds. An NPC's items and outfit, else its template's, and its power armor's furniture."""
     body = record.body
     if record.record_type == LVLN:
         return frozenset(_entries(body))
@@ -326,7 +350,7 @@ def _gear(record: Record) -> frozenset[str]:
         return frozenset(body.get(ITEMS, []))
     named = [trait_template(body, INVENTORY_TEMPLATE)] if _template_flags(body) & USES_INVENTORY else [
         *(entry.get(ITEM, {}).get(ITEM) for entry in body.get(ITEMS, [])), body.get(DEFAULT_OUTFIT)]
-    return frozenset(key for key in named if key)
+    return frozenset(key for key in [*named, body.get(POWER_ARMOR_STAND)] if key)
 
 
 def _entries(body: JsonRecord) -> list[str]:
@@ -357,6 +381,7 @@ class _Reader:
         keywords = [record for record in records.values() if record.record_type == KYWD]
         self._body_slots = frozenset(record.form_key for record in keywords if record.editor_id in config.body_slots)
         self._upgrade_slots = frozenset(record.form_key for record in keywords if record.editor_id in config.upgrade_slots)
+        self._power_armor = frozenset(record.form_key for record in keywords if record.editor_id == POWER_ARMOR)
         self._rank = rank
 
     def paintjob(self, omod: Record) -> Paintjob | None:
@@ -392,7 +417,7 @@ class _Reader:
         armatures = [self._records[addon[ARMOR_ADDON]].body for addon in body.get(ARMATURES, []) if addon.get(ARMOR_ADDON) in self._records]
         parts = [omod.body for template in templates for omod in self._omods(template) if omod.body.get(ATTACH_POINT) in self._body_slots]
         materials = frozenset(material for model in [body, *armatures, *parts] for material in _model_materials(model))
-        return Item(record.form_key, record.editor_id, frozenset(slots), frozenset(keywords), materials)
+        return Item(record.form_key, record.editor_id, frozenset(slots), frozenset(keywords), materials, bool(keywords & self._power_armor))
 
     def _swaps(self, form_key: object) -> Iterator[Swap]:
         swap = self._records.get(form_key) if isinstance(form_key, str) else None
@@ -473,7 +498,7 @@ _WINNING = 'QUALIFY row_number() OVER (PARTITION BY form_key ORDER BY load_order
 
 def read(config: Config) -> World:
     """The world as the record index holds the load order, without the patch."""
-    return resolve(_winners((OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI, NPC, LVLN, OTFT, FACT)), _placed(), _load_order(), config)
+    return resolve(_winners((OMOD, MSWP, WEAP, ARMO, ARMA, COBJ, KYWD, LVLI, NPC, LVLN, OTFT, FACT, FURN)), _placed(), _load_order(), config)
 
 
 def _winners(record_types: Sequence[str]) -> Iterator[Record]:
