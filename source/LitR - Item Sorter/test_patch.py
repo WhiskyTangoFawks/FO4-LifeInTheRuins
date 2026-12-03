@@ -1,0 +1,33 @@
+from patch import records
+from tagging import CLASSIFICATION, Rules, tag
+from world import Record, resolve
+
+PISTOL, THROWN = 'A0:Fallout4.esm', 'T:Fallout4.esm'
+KEYWORD_IDS = {
+    'WeaponTypeHeavyGun': 'A3:Fallout4.esm', 'WeaponTypeAutomatic': 'A2:Fallout4.esm', 'WeaponTypePistol': PISTOL,
+    'WeaponTypeRifle': 'A1:Fallout4.esm', 'WeaponTypeMelee2H': 'A5:Fallout4.esm', 'WeaponTypeMelee1H': 'A4:Fallout4.esm',
+    'WeaponTypeUnarmed': 'E:Fallout4.esm', 'WeaponTypeMine': 'M:Fallout4.esm', 'WeaponTypeThrown': THROWN,
+    'WeaponTypeGrenade': 'N:Fallout4.esm', 'WeaponTypeExplosive': 'X:Fallout4.esm', 'AnimsMine': 'AM:Fallout4.esm'}
+
+
+def name(text: str) -> dict[str, str]:
+    return {'TargetLanguage': 'English', 'Value': text}
+
+
+def test_the_patch_tags_a_weapons_naming_rule_group_the_name_of_one_named_once_and_each_unique_name() -> None:
+    world = resolve([
+        Record('P:Mod.esp', 'weap', 'Pistol10mm', {'FormKey': 'P:Mod.esp', 'Name': name('10mm'), 'Keywords': [PISTOL], 'InstanceNaming': 'I:Mod.esp'}),
+        Record('G:Mod.esp', 'weap', 'Frag', {'FormKey': 'G:Mod.esp', 'Name': name('Frag Grenade'), 'Keywords': [THROWN]}),
+        Record('I:Mod.esp', 'innr', 'dn_CommonGun', {'FormKey': 'I:Mod.esp', 'RuleSets': [{'Names': [{'Name': name('Violent'), 'Index': 1000}]}]}),
+        Record('L:Mod.esp', 'lvli', 'Unique', {'FormKey': 'L:Mod.esp', 'Entries': [{'Data': {'Reference': 'P:Mod.esp'}}], 'OverrideName': name("Kellogg's Pistol")}),
+        Record('M:Mod.esp', 'mesg', 'UniqueName', {'FormKey': 'M:Mod.esp', 'Name': name('Ashmaker')}),
+        Record('Q:Mod.esp', 'qust', 'Quest', {'FormKey': 'Q:Mod.esp', 'Aliases': [{'DisplayName': 'M:Mod.esp', 'CreateReferenceToObject': {'Object': 'G:Mod.esp'}}]}),
+    ])
+
+    written = {body['FormKey']: body for body in records(world, tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS)))}
+
+    assert set(written) == {'I:Mod.esp', 'G:Mod.esp', 'L:Mod.esp', 'M:Mod.esp'}
+    assert {'Name': name('[Pistol]'), 'Keywords': [PISTOL], 'Index': 0} in written['I:Mod.esp']['RuleSets'][0]['Names']
+    assert written['I:Mod.esp']['RuleSets'][1] == {'Names': [{'Name': name('Violent'), 'Index': 1000}]}
+    assert (written['G:Mod.esp']['Name'], written['L:Mod.esp']['OverrideName'], written['M:Mod.esp']['Name']) == (
+        name('[Grenade] Frag Grenade'), name("[Pistol] Kellogg's Pistol"), name('[Grenade] Ashmaker'))

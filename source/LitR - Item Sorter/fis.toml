@@ -1,0 +1,53 @@
+# Tags FIS's own tag configuration gives an icon.
+fis_tags = ["Pistol", "Rifle", "MeleeOneHand", "MeleeTwoHand", "Unarmed", "Grenade", "Mine"]
+
+[icons.Automatic]
+icon = "M8r.WpnRifles.SMG"
+colour = "WeaponRifles"
+
+[icons.Heavy]
+icon = "M8r.WpnHeavy.Minigun"
+colour = "WeaponHeavy"
+
+# The weapon tab's tag groups, in FIS's order. A name in «${...}» is one FIS translates.
+[[weapons]]
+id = "litr_explosives"
+name = "«${Explosives}»"
+icon_tag = "Grenade"
+tags = ["Grenade", "Mine"]
+
+[[weapons]]
+id = "litr_melee"
+name = "«${M8r_Melee}»"
+icon_tag = "MeleeOneHand"
+tags = ["MeleeOneHand", "MeleeTwoHand"]
+
+[[weapons]]
+id = "litr_unarmed"
+name = "«${Fist_weapons}»"
+icon_tag = "Unarmed"
+tags = ["Unarmed"]
+
+[[weapons]]
+id = "litr_pistols"
+name = "«${Pistols}»"
+icon_tag = "Pistol"
+tags = ["Pistol"]
+
+[[weapons]]
+id = "litr_rifles"
+name = "«${Rifles}»"
+icon_tag = "Rifle"
+tags = ["Rifle"]
+
+[[weapons]]
+id = "litr_automatics"
+name = "Automatic"
+icon_tag = "Automatic"
+tags = ["Automatic"]
+
+[[weapons]]
+id = "litr_heavies"
+name = "«${Heavy_guns}»"
+icon_tag = "Heavy"
+tags = ["Heavy"]

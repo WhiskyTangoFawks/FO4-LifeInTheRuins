@@ -1,0 +1,92 @@
+"""Makes the patch: each item's tag in its name, in its naming rule group, or in its unique name override, and the report of the run."""
+import copy
+import logging
+from collections.abc import Iterator, Mapping
+from pathlib import Path
+
+import medit
+from medit import JsonRecord
+
+from naming import with_tags
+from tagging import CLASSIFICATION, Rules, Tagging, tag, tagged
+from world import (
+    INDEX,
+    KEYWORDS,
+    NAME,
+    NAMES,
+    PLUGIN,
+    RULE_SETS,
+    TARGET_LANGUAGE,
+    VALUE,
+    NamingGroup,
+    World,
+    read,
+)
+
+MOD = 'LitR - Item Sorter'
+REPORT = Path(__file__).with_name('report.txt')
+ENGLISH = 'English'
+
+log = logging.getLogger('item_sorter')
+
+
+def records(world: World, tagging: Tagging) -> list[JsonRecord]:
+    return [*_naming_groups(world, tagging), *_named_items(world, tagging), *_name_overrides(world, tagging)]
+
+
+def _naming_groups(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
+    for key in sorted(world.naming_groups):
+        body = copy.deepcopy(world.records[key].body)
+        body[RULE_SETS] = _rule_sets(with_tags(world.naming_groups[key], tagging.rules.weapon))
+        yield body
+
+
+def _rule_sets(group: NamingGroup) -> list[JsonRecord]:
+    return [{NAMES: [
+        {NAME: _name(rule.text), **({KEYWORDS: sorted(rule.keywords)} if rule.keywords else {}), INDEX: rule.index}
+        for rule in rule_set]} for rule_set in group.rule_sets]
+
+
+def _named_items(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
+    for key, item_tag in sorted(tagging.items.items()):
+        item = world.items[key]
+        if item.naming_group is None:
+            body = copy.deepcopy(world.records[key].body)
+            body[NAME] = _name(tagged(item_tag, item.name))
+            yield body
+
+
+def _name_overrides(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
+    for key, item_tag in sorted(tagging.name_overrides.items()):
+        override = world.name_overrides[key]
+        body = copy.deepcopy(world.records[key].body)
+        body[override.field] = _name(tagged(item_tag, override.name))
+        yield body
+
+
+def _name(text: str) -> JsonRecord:
+    return {TARGET_LANGUAGE: ENGLISH, VALUE: text}
+
+
+def report(world: World, tagging: Tagging) -> list[str]:
+    """Each item's and name override's tag, then what the run could not tag."""
+    names = {**{key: item.editor_id for key, item in world.items.items()}, **{key: world.records[key].editor_id for key in world.name_overrides}}
+    tags: Mapping[str, str] = {**tagging.items, **tagging.name_overrides}
+    lines = ['# Tags', *sorted(f'{item_tag}\t{names[key]}\t{key}' for key, item_tag in tags.items())]
+    lines += ['', '# Untagged', *sorted(f'{names[key]}\t{key}' for key in tagging.untagged)]
+    return lines
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format='%(message)s')
+    world = read()
+    tagging = tag(world, Rules.load(CLASSIFICATION, world.keyword_ids))
+    plugin = medit.make_patch_plugin(PLUGIN, MOD, records(world, tagging), flags=[], replace=True)
+    for diagnostic in plugin.diagnostics:
+        log.warning('%s: %s', diagnostic.form_key, diagnostic.message)
+    REPORT.write_text('\n'.join(report(world, tagging)) + '\n', encoding='utf-8')
+    log.info('%d tagged, %d untagged', len(tagging.items) + len(tagging.name_overrides), len(tagging.untagged))
+
+
+if __name__ == '__main__':
+    main()

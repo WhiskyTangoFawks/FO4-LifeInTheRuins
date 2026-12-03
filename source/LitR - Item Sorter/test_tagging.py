@@ -1,0 +1,106 @@
+from pathlib import Path
+
+import pytest
+
+from tagging import CLASSIFICATION, Rules, Tagging, tag, tag_set, tagged
+from world import Item, NameOverride, NamingGroup, World
+
+GROUP = 'G:Fallout4.esm'
+KEYWORD_IDS = {
+    'WeaponTypeHeavyGun': 'A3:Fallout4.esm', 'WeaponTypeAutomatic': 'A2:Fallout4.esm', 'WeaponTypePistol': 'A0:Fallout4.esm',
+    'WeaponTypeRifle': 'A1:Fallout4.esm', 'WeaponTypeMelee2H': 'A5:Fallout4.esm', 'WeaponTypeMelee1H': 'A4:Fallout4.esm',
+    'WeaponTypeUnarmed': 'E:Fallout4.esm', 'WeaponTypeMine': 'M:Fallout4.esm', 'AnimsMine': 'AM:Fallout4.esm',
+    'WeaponTypeThrown': 'T:Fallout4.esm', 'WeaponTypeExplosive': 'X:Fallout4.esm', 'WeaponTypeGrenade': 'N:Fallout4.esm'}
+RULES = Rules.load(CLASSIFICATION, KEYWORD_IDS)
+
+
+def weapon(form_key: str, *editor_ids: str, naming_group: str | None = GROUP) -> Item:
+    return Item(form_key, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in editor_ids), naming_group)
+
+
+def run(*items: Item, overrides: tuple[NameOverride, ...] = ()) -> Tagging:
+    world = World(
+        {item.form_key: item for item in items}, {GROUP: NamingGroup(GROUP, 'dn_CommonGun', ())},
+        {override.form_key: override for override in overrides}, KEYWORD_IDS, {})
+    return tag(world, RULES)
+
+
+@pytest.mark.parametrize(('editor_ids', 'expected'), [
+    (('WeaponTypePistol',), 'Pistol'),
+    (('WeaponTypeRifle',), 'Rifle'),
+    (('WeaponTypePistol', 'WeaponTypeAutomatic'), 'Automatic'),
+    (('WeaponTypeRifle', 'WeaponTypeAutomatic'), 'Automatic'),
+    (('WeaponTypeHeavyGun', 'WeaponTypeAutomatic'), 'Heavy'),
+    (('WeaponTypeHeavyGun', 'WeaponTypeExplosive'), 'Heavy'),
+    (('WeaponTypeMelee1H',), 'MeleeOneHand'),
+    (('WeaponTypeMelee2H',), 'MeleeTwoHand'),
+    (('WeaponTypeUnarmed',), 'Unarmed'),
+    (('WeaponTypeThrown', 'WeaponTypeMine'), 'Mine'),
+    (('AnimsMine', 'WeaponTypeThrown', 'WeaponTypeExplosive'), 'Mine'),
+    (('WeaponTypeGrenade', 'WeaponTypeExplosive'), 'Grenade'),
+    (('WeaponTypeExplosive',), 'Grenade'),
+    (('WeaponTypeThrown',), 'Grenade'),
+    (('WeaponTypeRifle', 'WeaponTypeExplosive'), 'Rifle'),
+])
+def test_a_weapon_takes_the_tag_of_the_perk_that_boosts_it(editor_ids: tuple[str, ...], expected: str) -> None:
+    assert run(weapon('W:Mod.esp', *editor_ids)).items == {'W:Mod.esp': expected}
+
+
+def test_a_receiver_that_makes_a_rifle_automatic_moves_its_tag() -> None:
+    result = run(weapon('R:Mod.esp', 'WeaponTypeRifle'), weapon('A:Mod.esp', 'WeaponTypeRifle', 'WeaponTypeAutomatic'))
+
+    assert result.items == {'R:Mod.esp': 'Rifle', 'A:Mod.esp': 'Automatic'}
+
+
+def test_a_weapon_named_once_takes_its_tag_as_one_named_at_runtime_does() -> None:
+    assert run(weapon('O:Mod.esp', 'WeaponTypeThrown', naming_group=None)).items == {'O:Mod.esp': 'Grenade'}
+
+
+def test_a_weapon_no_rule_matches_is_untagged() -> None:
+    result = run(weapon('W:Mod.esp'))
+
+    assert (result.items, result.untagged) == ({}, frozenset({'W:Mod.esp'}))
+
+
+def test_a_weapon_whose_naming_rule_group_the_world_lacks_is_untagged() -> None:
+    result = run(weapon('W:Mod.esp', 'WeaponTypePistol', naming_group='Missing:Mod.esp'))
+
+    assert (result.items, result.untagged) == ({}, frozenset({'W:Mod.esp'}))
+
+
+def test_a_name_override_takes_the_tag_of_the_weapon_it_spawns() -> None:
+    result = run(weapon('W:Mod.esp', 'WeaponTypeRifle'), overrides=(NameOverride('L:Mod.esp', 'OverrideName', 'Unique', frozenset({'W:Mod.esp'})),))
+
+    assert result.name_overrides == {'L:Mod.esp': 'Rifle'}
+
+
+def test_a_name_override_over_weapons_of_two_tags_is_untagged() -> None:
+    result = run(
+        weapon('P:Mod.esp', 'WeaponTypePistol'), weapon('R:Mod.esp', 'WeaponTypeRifle'),
+        overrides=(NameOverride('L:Mod.esp', 'OverrideName', 'Unique', frozenset({'P:Mod.esp', 'R:Mod.esp'})),))
+
+    assert ('L:Mod.esp' in result.untagged, result.name_overrides) == (True, {})
+
+
+def test_tagged_replaces_an_earlier_tag() -> None:
+    assert (tagged('Pistol', '10mm'), tagged('Pistol', '[10mm] 10mm')) == ('[Pistol] 10mm', '[Pistol] 10mm')
+
+
+def test_a_rule_that_names_a_keyword_no_plugin_holds_fails_the_load(tmp_path: Path) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text('[[weapon]]\ntag = "Pistol"\nkeywords = ["NoSuchKeyword"]\n')
+
+    with pytest.raises(ValueError, match='NoSuchKeyword'):
+        Rules.load(path, KEYWORD_IDS)
+
+
+def test_a_rule_with_no_tag_fails_the_tag_set(tmp_path: Path) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text('[[weapon]]\nkeywords = ["WeaponTypePistol"]\n')
+
+    with pytest.raises(ValueError, match='needs a tag'):
+        tag_set(path)
+
+
+def test_the_tag_set_is_every_tag_the_classification_gives() -> None:
+    assert tag_set() == {rule.tag for rule in RULES.weapon}
