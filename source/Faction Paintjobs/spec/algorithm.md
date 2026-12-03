@@ -75,7 +75,7 @@ A faction's NPCs are those in its game factions, which the configuration lists. 
 
 ### Power armor (8)
 
-Each paintjob a suit can wear gets its own keyword. Each piece gets a child template per paintjob, tagged with that keyword. The furniture's set list is replaced by a list that picks one copy of the set, and each copy carries one paintjob's keyword.
+Each paintjob a suit can wear gets its own keyword. Each piece gets a child template per paintjob, tagged with that keyword. The furniture's set list is replaced by a list that picks one copy of the set, and each copy carries one paintjob's keyword. A power armor piece takes faction and epic paintjobs only through its suit.
 
 ### Examples
 
