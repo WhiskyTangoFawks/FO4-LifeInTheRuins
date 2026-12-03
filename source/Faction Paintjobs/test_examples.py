@@ -2,6 +2,7 @@
 import json
 from collections import Counter
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import NamedTuple
 
 import medit
@@ -59,7 +60,9 @@ from world import (
     Item,
     Material,
     Paintjob,
+    Record,
     World,
+    gear_of,
     read,
 )
 
@@ -324,6 +327,41 @@ def test_no_list_spawns_an_item_through_two_factions_keywords(
 
     assert faction_keywords <= set(editor_ids.values())
     assert {editor_ids[key] for key in lists for path in paths(key, frozenset()) if len(path) > 1} == set()
+
+
+def test_no_factions_npc_takes_gear_through_another_factions_keyword(
+        world: World, config: Config, written: list[JsonRecord | medit.NewRecord]) -> None:
+    records = dict(world.records)
+    records |= {record[FORM_KEY]: replace(records[record[FORM_KEY]], body=record) for record in written if isinstance(record, dict) and record.get(FORM_KEY) in records}
+    records |= {
+        record.document[FORM_KEY]: Record(record.document[FORM_KEY], record.record_type, record.document[EDITOR_ID], record.document)
+        for record in written if isinstance(record, medit.NewRecord)}
+    keyword_of = {faction.name: faction.keyword or f'{EDITOR_ID_PREFIX}if_tmp_{faction.name}_Restricted' for faction in config.factions}
+    reached: dict[str, frozenset[str]] = {}
+
+    def keywords(key: str) -> frozenset[str]:
+        """The EditorIDs of the filter keywords on the way from the record to the items it gives."""
+        record = records.get(key)
+        if key in reached or record is None or record.record_type not in {LVLI, NPC, OTFT, LVLN, FURN}:
+            return reached.get(key, frozenset())
+        reached[key] = frozenset()
+        if record.record_type == LVLI:
+            here = frozenset(records[chance[FILTER_KEYWORD]].editor_id for chance in record.body.get(FILTER_KEYWORDS, []) if chance.get(FILTER_KEYWORD) in records)
+            named = [entry.get(ENTRY, {}).get(REFERENCE, '') for entry in record.body.get(ENTRIES, [])]
+        else:
+            here, named = frozenset(), list(gear_of(record))
+        reached[key] = here.union(*(keywords(inner) for inner in named))
+        return reached[key]
+
+    # Nuka-World's gang templates take raiders' factions, but only the gangs' NPCs, which have their own, take their inventory.
+    templates = frozenset().union(*(gear for key, gear in world.gear.items() if world.records[key].record_type == NPC))
+    taking = {
+        world.records[npc].editor_id: sorted(rivals)
+        for npc, game_factions in world.npc_factions.items() if world.records[npc].record_type == NPC and npc not in templates
+        and (faction := next((each for each in config.factions if each.game_factions & game_factions), None))
+        and (rivals := keywords(npc) & {keyword for name, keyword in keyword_of.items() if name != faction.name})}
+
+    assert taking == {}
 
 
 def _differences(winning: object, patched: object) -> Iterator[object]:

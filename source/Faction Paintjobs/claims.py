@@ -25,9 +25,10 @@ class Claim:
     paintjobs reach: those its lists spawn, or for the epic tier each item, as the game gives legendary gear the epic keyword. Power armor
     is no such item: it wears its paintjobs through suits, which gives each furniture its NPCs use its suit.
 
-    borrowed holds the other factions' lists its NPCs' gear comes through to that can spawn an item with one of its paintjobs. Its
-    paintjobs reach their items too. copied holds the lists it gets a copy of: each borrowed list, each list in its own lists that
-    leads to another faction's list, and each list in those that carries another faction's keyword or holds such a list. rivals holds
+    copied holds the lists it gets a copy of: each list its NPCs' gear names that leads to another faction's list or keyword, or that is
+    another faction's list that can spawn an item with one of its paintjobs, each list in its own lists that leads to another faction's
+    list, and each list in those that carries another faction's keyword or holds such a list. borrowed holds those its NPCs' gear names
+    that can spawn an item with one of its paintjobs, whose copies carry its keyword. Its paintjobs reach their items too. rivals holds
     the other factions' keywords the load order names, which its copies drop. rewired holds its own lists, NPCs, leveled NPCs and
     outfits that come to name a copy, and its furniture, and shared those of them that the faction gets a copy of."""
     faction: Faction
@@ -93,22 +94,25 @@ def claim(world: World, chosen: Table, config: Config) -> Claims:
     tagged: list[Claim] = []
     for faction, paintjobs in claimed.items():
         lists = lists_of[faction]
-        borrowable = frozenset(key for key in spawning[faction] if owner[key] not in (None, faction, config.epic))
-        stands = {key for key, its_users in users.items() if faction in its_users and key in furniture}
-        suits = {stand: suit for stand in sorted(stands) if (suit := _suit(world, chosen, default, stand, paintjobs))}
-        suited = frozenset(suits)
-        leads_to_borrowable = _leading(world.gear, borrowable | suited)
-        reaching = {key for key, its_users in users.items() if faction in its_users and leads_to_borrowable(key)}
-        borrowed = borrowable & frozenset().union(*(world.gear[key] for key in reaching))
-        # A leveled NPC gets a copy whoever uses it, as an NPC may take its face from it, and a copied NPC has none.
-        shared = frozenset(key for key in reaching if users[key] != {faction} or key in leveled_npcs)
-        rewired = frozenset(key for key in reaching if key in shared | suited or world.gear[key] & (borrowed | shared))
         rivals = frozenset(other.keyword for other in config.factions if other is not faction and other.keyword)
         keyed = frozenset().union(*(its_lists for other, its_lists in lists_of.items() if other not in (faction, config.epic))) | {
             key for key, leveled_list in world.lists.items() if leveled_list.keywords & rivals}
         own = lists | {key for key, leveled_list in world.lists.items() if faction.keyword in leveled_list.keywords}
         leads_to_keyed = _leading(held, keyed, own)
-        copied = _copied(held, borrowed | {inner for key in own for inner in held[key] if leads_to_keyed(inner)}, leads_to_keyed)
+        copyable = frozenset(
+            key for key in world.lists if key not in own
+            and (leads_to_keyed(key) or key in spawning[faction] and owner[key] not in (None, faction, config.epic)))
+        stands = {key for key, its_users in users.items() if faction in its_users and key in furniture}
+        suits = {stand: suit for stand in sorted(stands) if (suit := _suit(world, chosen, default, stand, paintjobs))}
+        suited = frozenset(suits)
+        leads_to_copyable = _leading(world.gear, copyable | suited)
+        reaching = {key for key, its_users in users.items() if faction in its_users and leads_to_copyable(key)}
+        named = copyable & frozenset().union(*(world.gear[key] for key in reaching))
+        borrowed = named & spawning[faction]
+        # A leveled NPC gets a copy whoever uses it, as an NPC may take its face from it, and a copied NPC has none.
+        shared = frozenset(key for key in reaching if users[key] != {faction} or key in leveled_npcs)
+        rewired = frozenset(key for key in reaching if key in shared | suited or world.gear[key] & (named | shared))
+        copied = _copied(held, named | {inner for key in own for inner in held[key] if leads_to_keyed(inner)}, leads_to_keyed)
         tagged.append(Claim(
             faction=faction, paintjobs=paintjobs, lists=lists,
             items=(frozenset(world.items) if faction is config.epic else frozenset().union(*(world.lists[key].items for key in lists | borrowed)))

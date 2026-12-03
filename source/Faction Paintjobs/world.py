@@ -321,7 +321,7 @@ def resolve(records: Iterable[Record], placed: frozenset[str], load_order: Seque
     gear = npcs + of_type.get(LVLN, []) + of_type.get(OTFT, []) + of_type.get(FURN, [])
     return World(
         paintjobs, items, {key: tuple(recipes[key]) for key in paintjobs}, by_key, _lists(by_key, of_type.get(LVLI, []), items.keys()),
-        _npc_factions(by_key, npcs), {record.form_key: _gear(record) for record in gear})
+        _npc_factions(by_key, npcs), {record.form_key: gear_of(record) for record in gear})
 
 
 def _lists(records: Mapping[str, Record], lists: Sequence[Record], items: AbstractSet[str]) -> dict[str, LeveledList]:
@@ -375,7 +375,7 @@ def _npc_factions(records: Mapping[str, Record], npcs: Sequence[Record]) -> dict
     return {npc.form_key: factions(npc.form_key) for npc in npcs}
 
 
-def _gear(record: Record) -> frozenset[str]:
+def gear_of(record: Record) -> frozenset[str]:
     """What a leveled NPC, outfit or furniture holds. An NPC's items and outfit, else its template's, and its power armor's furniture."""
     body = record.body
     if record.record_type == LVLN:

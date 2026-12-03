@@ -138,10 +138,18 @@ def test_a_factions_npc_borrows_another_factions_list_that_spawns_an_item_with_o
         {'LL_Raider_Guns'}, {'LL_Gunner_Guns', 'LL_Raider_Guns'}, {'Gunners': ({'Gunner'}, frozenset())})
 
 
-def test_an_npc_borrows_no_list_that_spawns_none_of_its_factions_paintjobs() -> None:
+def test_an_npc_borrows_no_list_that_spawns_none_of_its_factions_paintjobs_but_its_faction_copies_it_without_the_others_keyword() -> None:
     claims = _borrowing({'Gunner': frozenset({'GunnerFaction'})}, {'Gunner': frozenset({'LL_Raider_Guns'})}, given=frozenset({'Rusted'}))
+    [gunners] = [each for each in claims.tagged if each.faction is GUNNERS]
 
-    assert _rewired(claims) == {}
+    assert (gunners.borrowed, gunners.copied, _rewired(claims)) == (frozenset(), {'LL_Raider_Guns'}, {'Gunners': ({'Gunner'}, frozenset())})
+
+
+def test_a_list_of_no_faction_that_holds_another_factions_list_is_copied_too() -> None:
+    gunners = _list_claims(
+        {'LL_Hostile': {'LL_Raider_Guns'}, 'LL_Raider_Guns': set()}, {'Gunner': frozenset({'LL_Hostile'})})
+
+    assert (gunners.borrowed, gunners.copied, gunners.rewired) == ({'LL_Hostile'}, {'LL_Hostile', 'LL_Raider_Guns'}, {'Gunner'})
 
 
 def test_an_npc_in_several_factions_game_factions_is_the_first_factions() -> None:
