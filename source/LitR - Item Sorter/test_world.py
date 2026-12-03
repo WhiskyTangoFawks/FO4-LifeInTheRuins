@@ -1,6 +1,9 @@
+from pathlib import Path
+
+import pytest
 from medit import JsonRecord
 
-from world import NameOverride, NameRule, Record, resolve
+from world import Merge, NameOverride, NameRule, Record, resolve, scripted_merges
 
 PISTOL, AUTOMATIC = '04A0A0:Fallout4.esm', '04A0A2:Fallout4.esm'
 
@@ -49,15 +52,18 @@ def test_unplayable_templated_and_unnamed_weapons_are_no_items() -> None:
     assert set(resolve(records).items) == {'G:Mod.esp'}
 
 
-def test_the_naming_rule_groups_are_those_a_weapon_names() -> None:
+def test_the_naming_rule_groups_are_those_a_weapon_or_armor_names() -> None:
     gun = weap('G:Mod.esp', InstanceNaming='I:Fallout4.esm')
+    armor = Record('R:Mod.esp', 'armo', 'Armor', {'InstanceNaming': 'C:Fallout4.esm'})
+    clothes = Record('C:Fallout4.esm', 'innr', 'dn_Clothes', {'RuleSets': []})
     group = Record('I:Fallout4.esm', 'innr', 'dn_CommonGun', {'RuleSets': [{'Names': [
         {'Name': name('Violent'), 'Keywords': ['V:Fallout4.esm'], 'Index': 1000}]}, {'Names': []}]})
     unnamed = Record('A:Fallout4.esm', 'innr', 'dn_CommonArmor', {'RuleSets': []})
 
-    world = resolve([gun, group, unnamed])
+    world = resolve([gun, group, armor, clothes, unnamed])
 
-    assert (world.items['G:Mod.esp'].naming_group, set(world.naming_groups)) == ('I:Fallout4.esm', {'I:Fallout4.esm'})
+    assert (world.items['G:Mod.esp'].naming_group, set(world.naming_groups)) == ('I:Fallout4.esm', {'I:Fallout4.esm', 'C:Fallout4.esm'})
+    assert world.unplaced == {'A:Fallout4.esm'}
     assert world.naming_groups['I:Fallout4.esm'].rule_sets == ((NameRule('Violent', frozenset({'V:Fallout4.esm'}), 1000),), ())
 
 
@@ -80,3 +86,49 @@ def test_a_quest_alias_that_creates_a_weapon_names_it_by_its_display_name() -> N
     world = resolve([weap('G:Mod.esp'), message, quest])
 
     assert world.name_overrides['M:Fallout4.esm'] == NameOverride('M:Fallout4.esm', 'Name', 'Ashmaker', frozenset({'G:Mod.esp'}))
+
+
+def test_a_group_a_quest_script_merges_into_a_named_group_is_its_source() -> None:
+    merge = {'Members': [{'Name': 'RulesetDestination', 'Object': 'I:Fallout4.esm'}, {'Name': 'RulesetSource', 'Object': 'U:DLC.esm'}]}
+    stray = {'Members': [{'Name': 'RulesetDestination', 'Object': 'I:Fallout4.esm'}, {'Name': 'RulesetSource', 'Object': 'L:Mod.esp'}]}
+    quest = Record('Q:DLC.esm', 'qust', 'InstanceNamingRulesManager', {'VirtualMachineAdapter': {'Scripts': [
+        {'Properties': [{'Name': 'InstanceNameRulesMergeData', 'Structs': [merge, stray]}]}]}})
+    records = [
+        weap('G:Mod.esp', InstanceNaming='I:Fallout4.esm'), quest, Record('L:Mod.esp', 'ligh', 'Light', {}),
+        Record('I:Fallout4.esm', 'innr', 'dn_CommonGun', {'RuleSets': []}), Record('U:DLC.esm', 'innr', 'Update', {'RuleSets': []})]
+
+    world = resolve(records)
+
+    assert (world.naming_groups['I:Fallout4.esm'].sources, set(world.naming_groups)) == (
+        frozenset({'U:DLC.esm'}), {'I:Fallout4.esm', 'U:DLC.esm'})
+
+
+def test_a_merge_a_script_makes_places_its_source() -> None:
+    records = [
+        weap('G:Mod.esp', InstanceNaming='I:Fallout4.esm'), Record('I:Fallout4.esm', 'innr', 'dn_CommonGun', {'RuleSets': []}),
+        Record('A:Mod.esp', 'innr', 'Atom', {'RuleSets': []})]
+
+    world = resolve(records, [Merge('Atom', 'dn_CommonGun')])
+
+    assert (world.naming_groups['I:Fallout4.esm'].sources, world.unplaced) == (frozenset({'A:Mod.esp'}), frozenset())
+
+
+def test_a_merge_a_script_makes_between_groups_no_plugin_holds_fails_the_run() -> None:
+    with pytest.raises(ValueError, match='NoSuchGroup'):
+        resolve([Record('I:Fallout4.esm', 'innr', 'dn_CommonGun', {'RuleSets': []})], [Merge('NoSuchGroup', 'dn_CommonGun')])
+
+
+def test_the_merges_scripts_make_are_read_with_their_reasons(tmp_path: Path) -> None:
+    path = tmp_path / 'merges.toml'
+    path.write_text('[[merge]]\nsource = "Atom"\ndestination = "dn_CommonArmor"\nreason = "Its script merges it."\n')
+
+    assert scripted_merges(path) == (Merge('Atom', 'dn_CommonArmor'),)
+
+
+def test_a_merge_with_no_reason_fails_the_read(tmp_path: Path) -> None:
+    path = tmp_path / 'merges.toml'
+    path.write_text('[[merge]]\nsource = "Atom"\ndestination = "dn_CommonArmor"\n')
+
+    with pytest.raises(ValueError, match='reason'):
+        scripted_merges(path)
+

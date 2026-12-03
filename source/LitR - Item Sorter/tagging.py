@@ -11,8 +11,7 @@ CLASSIFICATION = Path(__file__).with_name('classification.toml')
 WEAPON = 'weapon'
 TAG = 'tag'
 KEYWORDS = 'keywords'
-LABEL = re.compile(r'\[[^\]]*\]')
-LEADING_LABEL = re.compile(rf'^{LABEL.pattern}\s*')
+LEADING_LABEL = re.compile(r'^\[[^\]]*\]\s*')
 
 
 @dataclass(frozen=True)
@@ -35,8 +34,9 @@ class Rules:
 @dataclass(frozen=True)
 class Tagging:
     """Each item's and name override's tag, by FormKey: an item's as it spawns, a name override's that of the items it names. untagged
-    holds the items no rule tags or whose naming rule group the world lacks, and the name overrides whose items do not share one tag."""
-    rules: Rules
+    holds the items no rule tags or whose naming rule group the world lacks, and the name overrides whose items do not share one tag.
+    naming_rules holds each naming rule group's tag rules: those of the items it names."""
+    naming_rules: Mapping[str, tuple[TagRule, ...]]
     items: Mapping[str, str]
     name_overrides: Mapping[str, str]
     untagged: frozenset[str]
@@ -55,16 +55,14 @@ def tag(world: World, rules: Rules) -> Tagging:
             overrides[override.form_key] = only
         elif override.items:
             untagged.add(override.form_key)
-    return Tagging(rules, items, overrides, frozenset(untagged))
+    naming_rules = {
+        item.naming_group: rules.weapon for item in world.items.values() if item.naming_group is not None and item.naming_group in world.naming_groups}
+    return Tagging(naming_rules, items, overrides, frozenset(untagged))
 
 
 def label(item_tag: str) -> str:
     """A tag as a name shows it."""
     return f'[{item_tag}]'
-
-
-def is_label(text: str) -> bool:
-    return LABEL.fullmatch(text) is not None
 
 
 def tagged(item_tag: str, name: str) -> str:

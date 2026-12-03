@@ -1,4 +1,5 @@
-from patch import records
+from naming import NO_BASE_NAME, order
+from patch import records, report
 from tagging import CLASSIFICATION, Rules, tag
 from world import Record, resolve
 
@@ -14,20 +15,37 @@ def name(text: str) -> dict[str, str]:
     return {'TargetLanguage': 'English', 'Value': text}
 
 
-def test_the_patch_tags_a_weapons_naming_rule_group_the_name_of_one_named_once_and_each_unique_name() -> None:
+def test_the_patch_tags_and_orders_a_weapons_naming_rule_group_and_tags_the_name_of_one_named_once_and_each_unique_name() -> None:
     world = resolve([
         Record('P:Mod.esp', 'weap', 'Pistol10mm', {'FormKey': 'P:Mod.esp', 'Name': name('10mm'), 'Keywords': [PISTOL], 'InstanceNaming': 'I:Mod.esp'}),
         Record('G:Mod.esp', 'weap', 'Frag', {'FormKey': 'G:Mod.esp', 'Name': name('Frag Grenade'), 'Keywords': [THROWN]}),
-        Record('I:Mod.esp', 'innr', 'dn_CommonGun', {'FormKey': 'I:Mod.esp', 'RuleSets': [{'Names': [{'Name': name('Violent'), 'Index': 1000}]}]}),
+        Record('I:Mod.esp', 'innr', 'dn_CommonGun', {'FormKey': 'I:Mod.esp', 'RuleSets': [
+            {'Names': [{'Name': name('Violent'), 'Index': 1000}]}, {'Names': [{'Name': name('*'), 'Index': 10000}]}]}),
         Record('L:Mod.esp', 'lvli', 'Unique', {'FormKey': 'L:Mod.esp', 'Entries': [{'Data': {'Reference': 'P:Mod.esp'}}], 'OverrideName': name("Kellogg's Pistol")}),
         Record('M:Mod.esp', 'mesg', 'UniqueName', {'FormKey': 'M:Mod.esp', 'Name': name('Ashmaker')}),
         Record('Q:Mod.esp', 'qust', 'Quest', {'FormKey': 'Q:Mod.esp', 'Aliases': [{'DisplayName': 'M:Mod.esp', 'CreateReferenceToObject': {'Object': 'G:Mod.esp'}}]}),
     ])
 
-    written = {body['FormKey']: body for body in records(world, tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS)))}
+    tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS))
+    written = {body['FormKey']: body for body in records(world, tagging, order(world.naming_groups, tagging.naming_rules))}
 
     assert set(written) == {'I:Mod.esp', 'G:Mod.esp', 'L:Mod.esp', 'M:Mod.esp'}
     assert {'Name': name('[Pistol]'), 'Keywords': [PISTOL], 'Index': 0} in written['I:Mod.esp']['RuleSets'][0]['Names']
-    assert written['I:Mod.esp']['RuleSets'][1] == {'Names': [{'Name': name('Violent'), 'Index': 1000}]}
+    assert written['I:Mod.esp']['RuleSets'][1:] == [
+        {'Names': [{'Name': name('*'), 'Index': 10000}]}, {'Names': [{'Name': name('| Violent'), 'Index': 1000}]}]
     assert (written['G:Mod.esp']['Name'], written['L:Mod.esp']['OverrideName'], written['M:Mod.esp']['Name']) == (
         name('[Grenade] Frag Grenade'), name("[Pistol] Kellogg's Pistol"), name('[Grenade] Ashmaker'))
+
+
+def test_the_report_names_what_the_run_could_not_tag_order_or_place() -> None:
+    world = resolve([
+        Record('U:Mod.esp', 'weap', 'Paddle', {'FormKey': 'U:Mod.esp', 'Name': name('Paddle Ball'), 'InstanceNaming': 'I:Mod.esp'}),
+        Record('I:Mod.esp', 'innr', 'dn_PowerArmor', {'FormKey': 'I:Mod.esp', 'RuleSets': [{'Names': [{'Name': name('Helmet'), 'Index': 0}]}]}),
+        Record('B:Mod.esp', 'innr', 'dn_BACKUP', {'FormKey': 'B:Mod.esp', 'RuleSets': []}),
+    ])
+    tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS))
+
+    lines = report(world, tagging, order(world.naming_groups, tagging.naming_rules))
+
+    assert lines[lines.index('# Untagged') + 1:] == [
+        'Paddle\tU:Mod.esp', '', '# Unordered', f'dn_PowerArmor\tI:Mod.esp\t{NO_BASE_NAME}', '', '# Unplaced', 'dn_BACKUP\tB:Mod.esp']

@@ -1,16 +1,19 @@
 """The load order without the patch, as the items the sorter tags and the naming rule groups that name them."""
 import json
+import tomllib
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import batched
+from pathlib import Path
 
 import medit
 from medit import JsonRecord
 
 PLUGIN = 'LitR - Item Sorter.esp'
+SCRIPTED_MERGES = Path(__file__).with_name('merges.toml')
 BATCH = 500
 
-WEAP, INNR, LVLI, OMOD, KYWD, QUST, MESG = 'weap', 'innr', 'lvli', 'omod', 'kywd', 'qust', 'mesg'
+WEAP, ARMO, INNR, LVLI, OMOD, KYWD, QUST, MESG = 'weap', 'armo', 'innr', 'lvli', 'omod', 'kywd', 'qust', 'mesg'
 NAME = 'Name'
 OVERRIDE_NAME = 'OverrideName'
 VALUE = 'Value'
@@ -44,6 +47,15 @@ ALIASES = 'Aliases'
 DISPLAY_NAME = 'DisplayName'
 CREATED = 'CreateReferenceToObject'
 OBJECT = 'Object'
+SCRIPTS = 'Scripts'
+VIRTUAL_MACHINE = 'VirtualMachineAdapter'
+STRUCTS = 'Structs'
+MEMBERS = 'Members'
+MEMBER_NAME = 'Name'
+MERGE_SOURCE = 'RulesetSource'
+MERGE_DESTINATION = 'RulesetDestination'
+MERGE = 'merge'
+SOURCE, DESTINATION, REASON = 'source', 'destination', 'reason'
 MOD_COLLECTION = 0x80
 
 
@@ -68,17 +80,29 @@ class Item:
 
 
 @dataclass(frozen=True)
+class Merge:
+    """A script's merge of one naming rule group into another, by EditorID, which the records cannot show."""
+    source: str
+    destination: str
+
+
+@dataclass(frozen=True)
 class NameRule:
     text: str
     keywords: frozenset[str]
     index: int
 
 
+RuleSet = tuple[NameRule, ...]
+
+
 @dataclass(frozen=True)
 class NamingGroup:
+    """sources are the groups a quest's script merges into this one, each rule set into the rule set at its position."""
     form_key: str
     editor_id: str
-    rule_sets: tuple[tuple[NameRule, ...], ...]
+    rule_sets: tuple[RuleSet, ...]
+    sources: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -93,21 +117,27 @@ class NameOverride:
 
 @dataclass(frozen=True)
 class World:
-    """naming_groups are those a weapon names, playable or not. keyword_ids gives each keyword's FormKey by its EditorID. records holds
-    each winning record the patch may override."""
+    """naming_groups are those a weapon or armor names, playable or not, and the groups merged into them. unplaced holds every other
+    naming rule group. keyword_ids gives each keyword's FormKey by its EditorID. records holds each winning record the patch may
+    override."""
     items: Mapping[str, Item]
     naming_groups: Mapping[str, NamingGroup]
+    unplaced: frozenset[str]
     name_overrides: Mapping[str, NameOverride]
     keyword_ids: Mapping[str, str]
     records: Mapping[str, Record]
 
 
-def resolve(records: Iterable[Record]) -> World:
-    """The world, from the winning records."""
+def resolve(records: Iterable[Record], scripted: Iterable[Merge] = ()) -> World:
+    """The world, from the winning records and the merges scripts make."""
     by_key = {record.form_key: record for record in records}
     items = {record.form_key: _item(record, by_key) for record in by_key.values() if _is_playable_weapon(record)}
-    named = {record.body.get(INSTANCE_NAMING) for record in by_key.values() if record.record_type == WEAP}
-    groups = {key: _naming_group(by_key[key]) for key in named if key in by_key and by_key[key].record_type == INNR}
+    named = {record.body[INSTANCE_NAMING] for record in by_key.values() if record.record_type in (WEAP, ARMO) and record.body.get(INSTANCE_NAMING)}
+    sources = _merges(by_key, scripted)
+    placed = {key for key in named if _is_group(by_key, key)}
+    placed |= {source for key in placed for source in sources.get(key, ())}
+    groups = {key: _naming_group(by_key[key], sources.get(key, frozenset())) for key in placed}
+    unplaced = frozenset(key for key, record in by_key.items() if record.record_type == INNR and key not in groups)
     overrides = {
         record.form_key: NameOverride(
             record.form_key, OVERRIDE_NAME, name_text(record.body[OVERRIDE_NAME]), _spawned(record.form_key, by_key, items.keys()))
@@ -117,7 +147,7 @@ def resolve(records: Iterable[Record]) -> World:
     for record in by_key.values():
         if record.record_type == KYWD and record.editor_id:
             keyword_ids.setdefault(record.editor_id, record.form_key)
-    return World(items, groups, overrides, keyword_ids, by_key)
+    return World(items, groups, unplaced, overrides, keyword_ids, by_key)
 
 
 def name_text(name: JsonRecord) -> str:
@@ -174,11 +204,38 @@ def _expanded(form_key: str | None, records: Mapping[str, Record], seen: set[str
         yield omod
 
 
-def _naming_group(record: Record) -> NamingGroup:
+def _is_group(records: Mapping[str, Record], form_key: str) -> bool:
+    record = records.get(form_key)
+    return record is not None and record.record_type == INNR
+
+
+def _naming_group(record: Record, sources: frozenset[str]) -> NamingGroup:
     return NamingGroup(record.form_key, record.editor_id, tuple(
         tuple(NameRule(name_text(name.get(NAME) or {}), frozenset(name.get(KEYWORDS) or []), int(name.get(INDEX, 0)))
               for name in rule_set.get(NAMES, []))
-        for rule_set in record.body.get(RULE_SETS, [])))
+        for rule_set in record.body.get(RULE_SETS, [])), sources)
+
+
+def _merges(records: Mapping[str, Record], scripted: Iterable[Merge]) -> dict[str, frozenset[str]]:
+    """Each group's sources, from the merge lists in quest scripts and the merges scripts make."""
+    group_ids = {record.editor_id: key for key, record in records.items() if record.record_type == INNR}
+    sources: dict[str, set[str]] = {}
+    for merge in scripted:
+        missing = [editor_id for editor_id in (merge.source, merge.destination) if editor_id not in group_ids]
+        if missing:
+            raise ValueError(f'{SCRIPTED_MERGES}: no plugin holds the naming rule groups {", ".join(missing)}.')
+        sources.setdefault(group_ids[merge.destination], set()).add(group_ids[merge.source])
+    for record in records.values():
+        if record.record_type != QUST:
+            continue
+        for script in (record.body.get(VIRTUAL_MACHINE) or {}).get(SCRIPTS, []):
+            for script_property in script.get(PROPERTIES, []):
+                for struct in script_property.get(STRUCTS) or []:
+                    members = {member.get(MEMBER_NAME): member.get(OBJECT) for member in struct.get(MEMBERS, [])}
+                    source, destination = members.get(MERGE_SOURCE), members.get(MERGE_DESTINATION)
+                    if source and destination and _is_group(records, source) and _is_group(records, destination):
+                        sources.setdefault(destination, set()).add(source)
+    return {key: frozenset(found) for key, found in sources.items()}
 
 
 def _alias_names(records: Mapping[str, Record], items: Iterable[str]) -> dict[str, NameOverride]:
@@ -221,9 +278,20 @@ def _spawned(form_key: str, records: Mapping[str, Record], items: Iterable[str])
     return frozenset(found)
 
 
-def read() -> World:
+def scripted_merges(path: Path = SCRIPTED_MERGES) -> tuple[Merge, ...]:
+    with path.open('rb') as file:
+        entries = tomllib.load(file).get(MERGE, [])
+    if not isinstance(entries, list) or not all(
+            isinstance(entry, dict) and all(isinstance(entry.get(field), str) and entry[field] for field in (SOURCE, DESTINATION, REASON))
+            for entry in entries):
+        raise ValueError(f'{path}: each {MERGE} needs a {SOURCE}, a {DESTINATION} and a {REASON}.')
+    return tuple(Merge(entry[SOURCE], entry[DESTINATION]) for entry in entries)
+
+
+def read(scripted: Iterable[Merge]) -> World:
     """The world as the record index holds the load order, without the patch."""
-    return resolve([*_winners((WEAP, INNR, LVLI, OMOD, KYWD, MESG)), *_winners((QUST,), f"body::VARCHAR LIKE '%\"{CREATED}\"%'")])
+    quests = f"body::VARCHAR LIKE '%\"{CREATED}\"%' OR body::VARCHAR LIKE '%\"{MERGE_SOURCE}\"%'"
+    return resolve([*_winners((WEAP, ARMO, INNR, LVLI, OMOD, KYWD, MESG)), *_winners((QUST,), f'({quests})')], scripted)
 
 
 def _literal(text: str) -> str:

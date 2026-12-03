@@ -14,7 +14,7 @@ The build writes the whole patch from the load order, so it has no plugin source
 
 | Module | Gives | Owns |
 |---|---|---|
-| `world.py` | The world: the items, as the facts their tags come from, and the naming rule groups | All reads of the load order |
+| `world.py` | The world: the items, as the facts their tags come from, and the naming rule groups | All reads of the load order, and the merges scripts make, as data |
 | `tagging.py` | Each item's tag. For the items the game names at runtime, the keyword rules, and the keywords the patch adds for body parts and exceptions | The tag set, the classification and its exceptions, as data |
 | `naming.py` | Each naming rule group with its tag rules and in naming order, or the reason it cannot be ordered | The naming order |
 | `patch.py` | The patch and the report of each run | |

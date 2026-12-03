@@ -20,7 +20,7 @@ def weapon(form_key: str, *editor_ids: str, naming_group: str | None = GROUP) ->
 
 def run(*items: Item, overrides: tuple[NameOverride, ...] = ()) -> Tagging:
     world = World(
-        {item.form_key: item for item in items}, {GROUP: NamingGroup(GROUP, 'dn_CommonGun', ())},
+        {item.form_key: item for item in items}, {GROUP: NamingGroup(GROUP, 'dn_CommonGun', ())}, frozenset(),
         {override.form_key: override for override in overrides}, KEYWORD_IDS, {})
     return tag(world, RULES)
 
@@ -104,3 +104,7 @@ def test_a_rule_with_no_tag_fails_the_tag_set(tmp_path: Path) -> None:
 
 def test_the_tag_set_is_every_tag_the_classification_gives() -> None:
     assert tag_set() == {rule.tag for rule in RULES.weapon}
+
+
+def test_a_naming_rule_group_a_weapon_names_takes_the_weapon_tag_rules() -> None:
+    assert run(weapon('W:Mod.esp', 'WeaponTypePistol')).naming_rules == {GROUP: RULES.weapon}

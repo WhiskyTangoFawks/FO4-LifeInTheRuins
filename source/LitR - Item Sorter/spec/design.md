@@ -29,3 +29,5 @@ A weapon's or armor's name is built in game from its mods by the naming rule gro
 ## Naming order
 
 In each naming rule group, the base name comes first, after the tag. Each descriptor follows after a pipe, so FallUI shows it on the subtitle line.
+
+A group the game merges into others at runtime takes their order. Groups that share such a group are ordered together, or the run names them.

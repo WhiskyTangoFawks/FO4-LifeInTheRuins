@@ -1,4 +1,5 @@
-"""Makes the patch: each item's tag in its name, in its naming rule group, or in its unique name override, and the report of the run."""
+"""Makes the patch: each item's tag in its name, in its naming rule group, or in its unique name override, each naming rule group in
+naming order, and the report of the run."""
 import copy
 import logging
 from collections.abc import Iterator, Mapping
@@ -7,7 +8,7 @@ from pathlib import Path
 import medit
 from medit import JsonRecord
 
-from naming import with_tags
+from naming import Naming, order
 from tagging import CLASSIFICATION, Rules, Tagging, tag, tagged
 from world import (
     INDEX,
@@ -21,6 +22,7 @@ from world import (
     NamingGroup,
     World,
     read,
+    scripted_merges,
 )
 
 MOD = 'LitR - Item Sorter'
@@ -30,14 +32,14 @@ ENGLISH = 'English'
 log = logging.getLogger('item_sorter')
 
 
-def records(world: World, tagging: Tagging) -> list[JsonRecord]:
-    return [*_naming_groups(world, tagging), *_named_items(world, tagging), *_name_overrides(world, tagging)]
+def records(world: World, tagging: Tagging, naming: Naming) -> list[JsonRecord]:
+    return [*_naming_groups(world, naming), *_named_items(world, tagging), *_name_overrides(world, tagging)]
 
 
-def _naming_groups(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
-    for key in sorted(world.naming_groups):
+def _naming_groups(world: World, naming: Naming) -> Iterator[JsonRecord]:
+    for key, group in sorted(naming.groups.items()):
         body = copy.deepcopy(world.records[key].body)
-        body[RULE_SETS] = _rule_sets(with_tags(world.naming_groups[key], tagging.rules.weapon))
+        body[RULE_SETS] = _rule_sets(group)
         yield body
 
 
@@ -68,24 +70,29 @@ def _name(text: str) -> JsonRecord:
     return {TARGET_LANGUAGE: ENGLISH, VALUE: text}
 
 
-def report(world: World, tagging: Tagging) -> list[str]:
-    """Each item's and name override's tag, then what the run could not tag."""
+def report(world: World, tagging: Tagging, naming: Naming) -> list[str]:
+    """Each item's and name override's tag, then what the run could not tag, then the naming rule groups it could not order, and
+    those no item names and no merge places."""
     names = {**{key: item.editor_id for key, item in world.items.items()}, **{key: world.records[key].editor_id for key in world.name_overrides}}
     tags: Mapping[str, str] = {**tagging.items, **tagging.name_overrides}
     lines = ['# Tags', *sorted(f'{item_tag}\t{names[key]}\t{key}' for key, item_tag in tags.items())]
     lines += ['', '# Untagged', *sorted(f'{names[key]}\t{key}' for key in tagging.untagged)]
+    lines += ['', '# Unordered', *sorted(f'{naming.groups[key].editor_id}\t{key}\t{reason}' for key, reason in naming.unordered.items())]
+    lines += ['', '# Unplaced', *sorted(f'{world.records[key].editor_id}\t{key}' for key in world.unplaced)]
     return lines
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format='%(message)s')
-    world = read()
+    world = read(scripted_merges())
     tagging = tag(world, Rules.load(CLASSIFICATION, world.keyword_ids))
-    plugin = medit.make_patch_plugin(PLUGIN, MOD, records(world, tagging), flags=[], replace=True)
+    naming = order(world.naming_groups, tagging.naming_rules)
+    plugin = medit.make_patch_plugin(PLUGIN, MOD, records(world, tagging, naming), flags=[], replace=True)
     for diagnostic in plugin.diagnostics:
         log.warning('%s: %s', diagnostic.form_key, diagnostic.message)
-    REPORT.write_text('\n'.join(report(world, tagging)) + '\n', encoding='utf-8')
-    log.info('%d tagged, %d untagged', len(tagging.items) + len(tagging.name_overrides), len(tagging.untagged))
+    REPORT.write_text('\n'.join(report(world, tagging, naming)) + '\n', encoding='utf-8')
+    log.info('%d tagged, %d untagged, %d naming rule groups unordered', len(tagging.items) + len(tagging.name_overrides), len(tagging.untagged),
+             len(naming.unordered))
 
 
 if __name__ == '__main__':
