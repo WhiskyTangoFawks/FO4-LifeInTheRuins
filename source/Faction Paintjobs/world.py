@@ -135,10 +135,11 @@ class Paintjob:
     remap: frozenset[float]
     other_effects: frozenset[str]
     load_rank: int
+    removals: frozenset[Swap] = frozenset()
 
     @property
     def is_no_paint(self) -> bool:
-        return not (self.swaps or self.remap or self.other_effects)
+        return not (self.swaps or self.removals or self.remap or self.other_effects)
 
     @property
     def order(self) -> tuple[int, str]:
@@ -433,16 +434,18 @@ class _Reader:
         if _is_collection(body) or attaches_model or names & self._combat_stats or body.get(ATTACH_POINT) in self._upgrade_slots:
             return None
         swapping = [prop for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS and prop.get(FUNCTION_TYPE) != REMOVE]
+        removing = [prop for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS and prop.get(FUNCTION_TYPE) == REMOVE]
         other_effects = frozenset(
             json.dumps({key: value for key, value in prop.items() if key != OBJECT_TYPE}, sort_keys=True)
-            for prop in properties if prop not in swapping and prop.get(PROPERTY) != COLOR_REMAP)
+            for prop in properties if prop.get(PROPERTY) not in (MATERIAL_SWAPS, COLOR_REMAP))
         if not names & {MATERIAL_SWAPS, COLOR_REMAP} and other_effects:
             return None
         swaps = frozenset(swap for prop in swapping for swap in self._swaps(prop.get(RECORD)))
+        removals = frozenset(swap for prop in removing for swap in self._swaps(prop.get(RECORD)))
         remap = frozenset(float(prop[VALUE]) for prop in properties if prop.get(PROPERTY) == COLOR_REMAP)
         return Paintjob(
             omod.form_key, omod.editor_id, _name(body.get(NAME, {})), body.get(ATTACH_POINT, ''), frozenset(body.get(TARGET_KEYWORDS, [])),
-            swaps, remap, other_effects, self._load_rank(omod.form_key))
+            swaps, remap, other_effects, self._load_rank(omod.form_key), removals)
 
     def item(self, record: Record) -> Item:
         body = record.body

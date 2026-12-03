@@ -12,6 +12,7 @@ from claims import Claims, claim
 from patch import (
     EDITOR_ID,
     FORM_KEY,
+    LOOSE_MOD,
     PARENT_TEMPLATE,
     USES_SKILL,
     records,
@@ -247,8 +248,10 @@ def test_clints_stand_names_one_list_of_its_suit_in_place_of_its_five_piece_list
 
 
 class Look(NamedTuple):
-    """How a paintjob leaves an item: each material it replaces, its other properties, and the slot it clears when it changes nothing."""
+    """How a paintjob leaves an item: each material it replaces, each swap it removes, its other properties, and the slot it clears when it
+    changes nothing."""
     replaced: frozenset[tuple[Material, str, float | None]]
+    removed: frozenset[tuple[Material, str, float | None]]
     others: frozenset[str]
     clears: str | None
 
@@ -256,17 +259,27 @@ class Look(NamedTuple):
 def _look(world: World, item: Item, form_key: str) -> Look:
     record = world.records.get(form_key)
     properties = record.body.get(PROPERTIES, []) if record else []
-    swapping = [prop for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS and prop.get(FUNCTION_TYPE) != REMOVE]
-    swap_keys = [prop.get(RECORD) for prop in swapping]
-    substitutions = [
-        substitution for key in swap_keys if key in world.records for substitution in world.records[key].body.get(SUBSTITUTIONS, [])]
-    replaced = {
-        (Material.of_path(original), substitution.get(REPLACEMENT_MATERIAL, '').lower().replace('/', '\\'), substitution.get(COLOR_REMAP))
-        for substitution in substitutions if (original := substitution.get(ORIGINAL_MATERIAL))}
-    if item.materials:
-        replaced = {(material, replacement, remap) for material, replacement, remap in replaced if material in item.materials}
-    others = frozenset(json.dumps(prop, sort_keys=True) for prop in properties if prop not in swapping)
-    return Look(frozenset(replaced), others, None if replaced or others else world.paintjobs[form_key].slot)
+
+    def substituted(removing: bool) -> frozenset[tuple[Material, str, float | None]]:
+        swap_keys = [prop.get(RECORD) for prop in properties if prop.get(PROPERTY) == MATERIAL_SWAPS and (prop.get(FUNCTION_TYPE) == REMOVE) is removing]
+        substitutions = [
+            substitution for key in swap_keys if key in world.records for substitution in world.records[key].body.get(SUBSTITUTIONS, [])]
+        swaps = {
+            (Material.of_path(original), substitution.get(REPLACEMENT_MATERIAL, '').lower().replace('/', '\\'), substitution.get(COLOR_REMAP))
+            for substitution in substitutions if (original := substitution.get(ORIGINAL_MATERIAL))}
+        return frozenset(swap for swap in swaps if not item.materials or swap[0] in item.materials)
+
+    replaced, removed = substituted(removing=False), substituted(removing=True)
+    others = frozenset(json.dumps(prop, sort_keys=True) for prop in properties if prop.get(PROPERTY) != MATERIAL_SWAPS)
+    return Look(replaced, removed, others, None if replaced or removed or others else world.paintjobs[form_key].slot)
+
+
+def test_no_paintjob_keeps_its_loose_mod(world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
+    overrides = {record[FORM_KEY]: record for record in written if isinstance(record, dict) and FORM_KEY in record}
+    loose = [key for key in world.paintjobs if key in world.records and LOOSE_MOD in world.records[key].body]
+
+    assert loose
+    assert [world.paintjobs[key].editor_id for key in loose if LOOSE_MOD in overrides.get(key, world.records[key].body)] == []
 
 
 def test_no_item_gets_two_paintjobs_that_leave_it_looking_the_same(world: World, chosen: Table) -> None:

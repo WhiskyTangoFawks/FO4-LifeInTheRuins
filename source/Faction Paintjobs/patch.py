@@ -153,6 +153,9 @@ def records(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | me
     for form_key in world.paintjobs.keys() - keyword_of.keys():
         for recipe in world.recipes[form_key]:
             written.append({**deepcopy(world.records[recipe].body), CONDITIONS: [deepcopy(NEVER)]})
+        # An item's own templates can attach a paintjob the patch gives no item.
+        if form_key in world.records and LOOSE_MOD in world.records[form_key].body:
+            written.append({key: value for key, value in deepcopy(world.records[form_key].body).items() if key != LOOSE_MOD})
     keyed: list[tuple[Claim, str]] = []
     suit_copies: dict[tuple[str, str], medit.NewRecord] = {}
     for each in claims.tagged:

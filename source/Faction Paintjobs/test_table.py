@@ -8,10 +8,14 @@ SLOT = 'paint'
 FOREIGN = frozenset({'X'})
 
 
-def _paintjob(form_key: str, swaps: dict[Material, str], slot: str = SLOT, keywords: frozenset[str] = frozenset({'K'}), rank: int = 0) -> Paintjob:
-    return Paintjob(
-        form_key, form_key, form_key, slot, keywords, frozenset(Swap(original, replacement, None) for original, replacement in swaps.items()),
-        frozenset(), frozenset(), rank)
+def _swaps(swaps: dict[Material, str]) -> frozenset[Swap]:
+    return frozenset(Swap(original, replacement, None) for original, replacement in swaps.items())
+
+
+def _paintjob(
+        form_key: str, swaps: dict[Material, str], slot: str = SLOT, keywords: frozenset[str] = frozenset({'K'}), rank: int = 0,
+        removals: dict[Material, str] | None = None) -> Paintjob:
+    return Paintjob(form_key, form_key, form_key, slot, keywords, _swaps(swaps), frozenset(), frozenset(), rank, _swaps(removals or {}))
 
 
 def _item(materials: frozenset[Material] = frozenset({WOOD, METAL}), keywords: frozenset[str] = frozenset({'K'})) -> Item:
@@ -38,6 +42,14 @@ def test_two_paintjobs_that_look_the_same_on_different_slots_are_one() -> None:
 
 def test_swaps_for_materials_the_item_lacks_make_no_difference() -> None:
     assert choose(_item(), [_paintjob('A', {WOOD: 'oak'}), _paintjob('B', {WOOD: 'oak', OTHER: 'x'})]) == {'A'}
+
+
+def test_removals_of_swaps_for_materials_the_item_lacks_make_no_difference() -> None:
+    assert choose(_item(), [_paintjob('A', {WOOD: 'oak'}, removals={OTHER: 'x'}), _paintjob('B', {WOOD: 'oak'}, removals={OTHER: 'y'})]) == {'A'}
+
+
+def test_a_removal_of_a_swap_for_a_material_the_item_has_makes_a_difference() -> None:
+    assert choose(_item(), [_paintjob('A', {WOOD: 'oak'}, removals={METAL: 'x'}), _paintjob('B', {WOOD: 'oak'}, removals={OTHER: 'y'})]) == {'A', 'B'}
 
 
 def test_on_an_item_whose_records_name_no_material_all_swaps_count() -> None:

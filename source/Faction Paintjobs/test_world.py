@@ -181,11 +181,11 @@ def test_an_omod_on_a_slot_that_holds_upgrades_is_no_paintjob() -> None:
     assert 'X' not in _world(_omod('X', UPGRADE_SLOT, [_swaps(BIRCH_SWAP)]), _recipe('X')).paintjobs
 
 
-def test_a_swap_an_omod_removes_is_no_swap_it_makes() -> None:
+def test_a_swap_an_omod_removes_is_a_removal_not_a_swap_it_makes() -> None:
     removing = {PROPERTY: MATERIAL_SWAPS, FUNCTION_TYPE: REMOVE, RECORD: BIRCH_SWAP}
     world = _world(_omod('X', FINISH_SLOT, [removing, {PROPERTY: COLOR_REMAP, VALUE: 0.5}]), _recipe('X'))
 
-    assert world.paintjobs['X'].swaps == frozenset()
+    assert (world.paintjobs['X'].swaps, world.paintjobs['X'].removals) == (frozenset(), world.paintjobs[BIRCH].swaps)
 
 
 def test_an_omod_that_swaps_nothing_is_its_slots_no_paint() -> None:

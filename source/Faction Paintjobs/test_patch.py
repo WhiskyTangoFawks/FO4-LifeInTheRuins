@@ -147,12 +147,12 @@ def test_paintjobs_that_share_an_editor_id_get_keywords_of_their_own() -> None:
     assert len({group.keyword for group in made}) == 2
 
 
-def test_each_paintjob_targets_its_groups_keyword_and_has_no_loose_mod() -> None:
+def test_each_paintjob_has_no_loose_mod_and_each_an_item_gets_targets_its_groups_keyword() -> None:
     world = _world()
     keyword = {group.paintjobs: group.keyword for group in groups(world.paintjobs, TABLE)}
 
     assert sorted((record[TARGET_KEYWORDS], LOOSE_MOD in record) for record in _written(world, TARGET_KEYWORDS)) == sorted(
-        [([keyword[(A, MADE)]], False), ([keyword[(B,)]], False)])
+        [([keyword[(A, MADE)]], False), ([keyword[(B,)]], False), ([AUTHOR_KEYWORD], False)])
 
 
 def test_each_item_gets_its_paintjobs_keywords_and_slots() -> None:

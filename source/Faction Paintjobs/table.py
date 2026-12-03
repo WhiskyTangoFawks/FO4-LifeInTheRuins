@@ -22,6 +22,7 @@ Table = Mapping[str, frozenset[str]]
 class Effect:
     """What a paintjob does to one item. One that does nothing to it clears its slot, as the slot's "no paint" does."""
     replacements: frozenset[Swap]
+    removals: frozenset[Swap]
     remap: frozenset[float]
     other_effects: frozenset[str]
     clears: str | None
@@ -98,12 +99,14 @@ def choose(item: Item, fitting: Iterable[Paintjob]) -> frozenset[str]:
 
 
 def effect(paintjob: Paintjob, item: Item) -> Effect:
-    replacements = paintjob.swaps if not item.materials else frozenset(swap for swap in paintjob.swaps if swap.original in item.materials)
-    does_nothing = not (replacements or paintjob.remap or paintjob.other_effects)
-    return Effect(replacements, paintjob.remap, paintjob.other_effects, paintjob.slot if does_nothing else None)
+    replacements, removals = (
+        swaps if not item.materials else frozenset(swap for swap in swaps if swap.original in item.materials)
+        for swaps in (paintjob.swaps, paintjob.removals))
+    does_nothing = not (replacements or removals or paintjob.remap or paintjob.other_effects)
+    return Effect(replacements, removals, paintjob.remap, paintjob.other_effects, paintjob.slot if does_nothing else None)
 
 
 def _does_more(other: Effect, than: Effect, slot: str, by_effect: Mapping[Effect, Paintjob]) -> bool:
     return (
-        by_effect[other].slot == slot and other.remap == than.remap and other.other_effects == than.other_effects
+        by_effect[other].slot == slot and other.removals == than.removals and other.remap == than.remap and other.other_effects == than.other_effects
         and other.replacements > than.replacements)
