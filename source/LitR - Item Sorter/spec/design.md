@@ -6,7 +6,7 @@ Three layers decide what the player sees, and each changes without the others.
 
 - The tag: what the item is. The patch holds it.
 - The icon: how a tag looks. The tag configuration holds it.
-- The tag group: which tags collapse together, and their order. The tag groups module holds it.
+- The tag group: which tags collapse together, and their order. The tag groups add-on holds it.
 
 A tag decides its item's tag group on its own, as FIS groups by the tag alone ([principles](principles.md), A tag group is information). So a tag is as fine as the finest tag group needs: a weapon's tag fixes its perk class, automatic included, and may name the weapon within that class.
 
@@ -24,7 +24,7 @@ An item's tag comes from what its data says it is: its record type, then its key
 
 ## Weapons and armor
 
-A weapon's or armor's name is built in game from its mods by the naming rule groups, so its tag is a rule in its group, chosen from the item's keywords. Those are the keywords the game's perks test, such as pistol, rifle, automatic and heavy, so the tag and the perks that apply always agree ([specification](specification.md), player story 8). A unique item's tag comes from the same rules ([specification](specification.md), player story 3).
+A weapon's or armor's name is built in game from its mods by the naming rule groups, so its tag is a rule in its group, chosen from the item's keywords. Those are the keywords the game's perks test, such as pistol, rifle, automatic and heavy, so the tag and the perks that apply always agree ([specification](specification.md), player story 8). A unique item's tag comes from the same rules ([specification](specification.md), player story 3). An exception for such an item has the patch add a keyword, and a tag rule that matches it.
 
 ## Naming order
 
