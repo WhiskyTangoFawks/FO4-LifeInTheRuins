@@ -2,7 +2,7 @@
 
 ## M8r's Complex Item Sorter
 
-Replaced. The sorter keeps what its classification, its tags for unique items and its naming order gave the player, not how they worked. Its UI and its rule language are rejected: rules on xEdit's field paths, first match across hundreds of files, made it hard to see why an item got its tag. Its unique items took their tag from their name override, so it did not follow their mods. Its naming order reset each naming rule group to vanilla and checked the group's shape, so a group another mod changed kept vanilla's order: in LitR, guns.
+Replaced. The sorter keeps what its classification, its tags for unique items and its naming order gave the player, not how they worked. Its UI and its rule language are rejected: rules on xEdit's field paths, first match across hundreds of files, made it hard to see why an item got its tag. Its naming order reset each naming rule group to vanilla and checked the group's shape, so a group another mod changed kept vanilla's order: in LitR, guns.
 
 ## Complex Sorter rule packs
 

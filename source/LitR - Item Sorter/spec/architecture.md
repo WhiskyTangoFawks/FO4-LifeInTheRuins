@@ -4,7 +4,7 @@
 
 | File | Owns | Required |
 |---|---|---|
-| The patch | Each item's tag: in its name, and in the naming rule groups. The keywords that armor naming and exceptions need. The order of each naming rule group. | Yes |
+| The patch | Each item's tag: in its name, in the naming rule groups, and in a unique item's name override. The keywords that armor naming and exceptions need. The order of each naming rule group. | Yes |
 | The tag configuration | A FIS tag configuration add-on: each tag's icon and colour. | With FIS |
 | The tag groups | A FIS categories add-on: the tag groups. | With FIS |
 

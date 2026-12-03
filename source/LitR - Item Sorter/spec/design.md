@@ -24,7 +24,7 @@ An item's tag comes from what its data says it is: its record type, then its key
 
 ## Weapons and armor
 
-A weapon's or armor's name is built in game from its mods by the naming rule groups, so its tag is a rule in its group, chosen from the item's keywords. Those are the keywords the game's perks test, such as pistol, rifle, automatic and heavy, so the tag and the perks that apply always agree ([specification](specification.md), player story 8). A unique item's tag comes from the same rules ([specification](specification.md), player story 3). An exception for such an item has the patch add a keyword, and a tag rule that matches it.
+A weapon's or armor's name is built in game from its mods by the naming rule groups, so its tag is a rule in its group, chosen from the item's keywords. Those are the keywords the game's perks test, such as pistol, rifle, automatic and heavy, so the tag and the perks that apply always agree ([specification](specification.md), player story 8). A unique item's name override replaces that name, so its tag goes into the override, from the item as it spawns. An exception for such an item has the patch add a keyword, and a tag rule that matches it.
 
 ## Naming order
 

@@ -8,7 +8,7 @@ As a player, I want:
 
 1. Every item in my inventory, in containers and at a workbench to show the icon of what it is, so I find it at a glance.
 2. Items of one kind to sit together when sorted by name.
-3. A weapon's or armor's icon to follow what it is now, after I change its mods. A unique weapon does too.
+3. A weapon's or armor's icon to follow what it is now, after I change its mods.
 4. A weapon's or armor's name to lead with what it is, with its descriptors on the subtitle line, the same for every kind of weapon and armor.
 5. An armor piece to show which body part it covers.
 6. Quest items, keys, passwords and holotapes to stand apart from loot.
