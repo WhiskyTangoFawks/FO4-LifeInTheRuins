@@ -42,7 +42,6 @@ from world import (
     OMOD,
     ORIGINAL_MATERIAL,
     OTFT,
-    PLUGIN,
     PROPERTIES,
     PROPERTY,
     RECORD,
@@ -216,16 +215,17 @@ def test_the_handmade_guns_operators_template_takes_the_operators_paintjobs_and_
     assert 'Operators Colors' in {world.paintjobs[include[INCLUDED_MOD]].name for include in collection[INCLUDES]}
 
 
-def test_the_t60_torsos_brotherhood_rank_templates_keep_their_rank_paint_and_its_plain_one_gets_brotherhood_paintjobs(
+def test_the_t60_torsos_brotherhood_children_go_under_its_lining_templates_and_none_of_its_rank_templates(
         world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
     torso = _item(world, 'Armor_Power_T60_Torso')
     [override] = [record for record in written if isinstance(record, dict) and record.get(FORM_KEY) == torso.form_key]
+    [brotherhood] = [
+        record.document[FORM_KEY] for record in written
+        if isinstance(record, medit.NewRecord) and record.record_type == KYWD and 'BrotherhoodOfSteel' in record.document[EDITOR_ID]]
     keyword_of = {record.form_key: record.editor_id for record in world.records.values() if record.record_type == KYWD}
     templates = override[OBJECT_TEMPLATES]
-    painted = {
-        keyword_of[keyword] for template in templates if PARENT_TEMPLATE in template
-        and any(include[INCLUDED_MOD].endswith(PLUGIN) for include in template[INCLUDES])
-        for keyword in templates[template[PARENT_TEMPLATE]].get(KEYWORDS, [])}
+    parents = [templates[template[PARENT_TEMPLATE]] for template in templates if brotherhood in template.get(KEYWORDS, [])]
+    painted = {keyword_of[keyword] for parent in parents for keyword in parent.get(KEYWORDS, [])}
 
     assert 'if_tmp_PA_Lining_A' in painted
     assert not painted & {'if_tmp_PA_BOSInitiate', 'if_tmp_PA_BOSKnight', 'if_tmp_PA_BOSElder'}

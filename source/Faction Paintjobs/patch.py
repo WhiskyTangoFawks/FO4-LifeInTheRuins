@@ -260,18 +260,16 @@ def _distribute(
         world: World, item: JsonRecord, defaults: frozenset[str], tagged: Sequence[Tagged],
 ) -> dict[CollectionKey, medit.NewRecord]:
     """Puts the item's default paintjobs into its base templates. Puts each tagged tier's paintjobs into the item's templates that carry
-    its keyword, else into a new child of each base template that carries it. A child gets none on a slot where its base template keeps
-    the OMOD its author put there, as that template sets how the item looks. An item with no template gets an empty default one first.
-    Gives the collections the templates hold."""
+    its keyword, else into a new child of each base template that carries it. A child gets none on a slot where its base template sets
+    how the item looks: a keyword picks the template, and it keeps an OMOD its author put there that is no "no paint". An item with no
+    template gets an empty default one first. Gives the collections the templates hold."""
     templates: list[JsonRecord] = item.setdefault(OBJECT_TEMPLATES, [])
     if not templates:
         templates.append({DEFAULT: True})
     bases = [index for index, template in enumerate(templates) if PARENT_TEMPLATE not in template]
+    look_slots = {index: _look_slots(world, templates[index], defaults) for index in bases}
     made: dict[CollectionKey, medit.NewRecord] = {}
     _place(world, DEFAULT_TIER, [templates[index] for index in bases], defaults, made)
-    set_slots = {
-        index: {world.slot_of(include.get(INCLUDED_MOD)) for include in templates[index].get(INCLUDES, []) if include.get(INCLUDED_MOD) not in defaults}
-        for index in bases}
     for name, keyword, keys in tagged:
         if not keys:
             continue
@@ -281,11 +279,19 @@ def _distribute(
             continue
         for index in bases:
             child: JsonRecord = {PARENT_TEMPLATE: index, KEYWORDS: [keyword]}
-            _place(world, name, [child], frozenset(key for key in keys if world.paintjobs[key].slot not in set_slots[index]), made)
-            if INCLUDES in child:
+            _place(world, name, [child], frozenset(key for key in keys if world.paintjobs[key].slot not in look_slots[index]), made)
+            if child.get(INCLUDES):
                 templates.append(child)
     held = {include.get(INCLUDED_MOD) for template in templates for include in template.get(INCLUDES, [])}
     return {key: collection for key, collection in made.items() if collection.document[FORM_KEY] in held}
+
+
+def _look_slots(world: World, template: JsonRecord, defaults: frozenset[str]) -> set[str | None]:
+    """The slots on which a template a keyword picks keeps an OMOD that is no "no paint", which the default paintjobs leave in place."""
+    if not template.get(KEYWORDS):
+        return set()
+    kept = (include.get(INCLUDED_MOD) for include in template.get(INCLUDES, []))
+    return {world.slot_of(key) for key in kept if key not in defaults and not (key in world.paintjobs and world.paintjobs[key].is_no_paint)}
 
 
 def _place(
