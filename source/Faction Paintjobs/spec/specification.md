@@ -8,7 +8,7 @@ A patch that puts the load order's paintjobs on gear in the world. Paint mods ad
 2. A faction's gear to wear that faction's paintjobs, so I can tell factions apart by their gear.
 3. Unaffiliated gear to wear default paintjobs.
 4. Epic paintjobs only on unique and legendary gear.
-5. A suit of power armor in the world to wear one paintjob on every piece, except where mismatched pieces suit the owner, as with raiders.
+5. A suit of power armor in the world to wear one paintjob on every piece.
 6. A paintjob on every weapon and armor whose material it fits, from any mod, such as laser paintjobs on the Laser Musket.
 7. A paintjob that an author gave to an item to stay on that item.
 8. No loose mod when I replace a paintjob at the workbench.
