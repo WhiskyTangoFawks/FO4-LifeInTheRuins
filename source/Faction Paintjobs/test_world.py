@@ -47,9 +47,11 @@ from world import (
     MSWP,
     NOT_PLAYABLE_WEAPON,
     NPC,
+    OBJECT_TEMPLATES,
     OMOD,
     ORIGINAL_MATERIAL,
     OTFT,
+    PARENT_TEMPLATE,
     POWER_ARMOR,
     POWER_ARMOR_STAND,
     PROPERTIES,
@@ -76,6 +78,7 @@ from world import (
     Faction,
     Material,
     Record,
+    Template,
     World,
     resolve,
 )
@@ -281,6 +284,24 @@ def test_a_list_spawns_each_item_with_the_filter_keywords_of_the_lists_on_each_o
     outer = Record('Set', LVLI, 'Set', {ENTRIES: [{ENTRY: {REFERENCE: 'A'}}, {ENTRY: {REFERENCE: 'B'}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: 'KS'}]})
 
     assert _world(_lever(), lining_a, lining_b, outer).spawned_with('Set') == {LEVER: {'KA', 'KB', 'KS'}}
+
+
+def test_an_item_has_its_object_templates_and_one_without_has_an_empty_default_one() -> None:
+    templates = [{KEYWORDS: ['KA'], INCLUDES: [{INCLUDED_MOD: BIRCH}]}, {PARENT_TEMPLATE: 0}]
+    world = _world(_lever(**{OBJECT_TEMPLATES: templates}), Record('T', ARMO, '', {}), placed=frozenset({'T', LEVER}))
+
+    assert (world.items[LEVER].templates, world.items['T'].templates) == (
+        (Template(frozenset({'KA'}), frozenset({BIRCH})), Template(parent=0)), (Template(),))
+
+
+def test_a_suit_is_the_power_armor_its_furnitures_lists_spawn_with_the_filter_keywords_on_their_way() -> None:
+    world = _world(
+        Record('KP', KYWD, POWER_ARMOR, {}), Record('T', ARMO, '', {KEYWORDS: ['KP']}), _lever(),
+        Record('Set', LVLI, 'Set', {ENTRIES: [{ENTRY: {REFERENCE: 'T'}}, {ENTRY: {REFERENCE: LEVER}}], FILTER_KEYWORDS: [{FILTER_KEYWORD: 'KS'}]}),
+        Record('Stand', FURN, 'Stand', {ITEMS: [{ITEM: {ITEM: 'Core', 'Count': 1}}, {ITEM: {ITEM: 'Set', 'Count': 1}}]}),
+        placed=frozenset({'T', LEVER}))
+
+    assert world.suit('Stand') == {'T': {'KS'}}
 
 
 def test_a_configured_game_faction_the_load_order_lacks_is_refused() -> None:

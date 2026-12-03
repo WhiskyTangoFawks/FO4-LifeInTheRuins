@@ -3,33 +3,27 @@ from collections.abc import Callable, Iterable, Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 
-from medit import JsonRecord
-
 from table import Table
 from world import (
-    DEFAULT,
     FURN,
-    INCLUDED_MOD,
-    INCLUDES,
-    KEYWORDS,
     LVLN,
-    OBJECT_TEMPLATES,
-    PARENT_TEMPLATE,
     Config,
     Faction,
     Paintjob,
+    Template,
     World,
 )
 
 DEFAULT_TIER = 'Default'
+# For each power armor piece of a suit, by base template, the paintjobs a child of it takes, tagged with their suit keywords.
+Suit = Mapping[str, Mapping[int, frozenset[str]]]
 
 
 @dataclass(frozen=True)
 class Claim:
     """The paintjobs a faction or the epic tier claims, its leveled lists that can spawn an item with one of them, and the items its
     paintjobs reach: those its lists spawn, or for the epic tier each item, as the game gives legendary gear the epic keyword. Power armor
-    is no such item: a suit wears its paintjobs through suits, which gives each furniture its NPCs use the paintjobs its suit's copies
-    wear.
+    is no such item: it wears its paintjobs through suits, which gives each furniture its NPCs use its suit.
 
     borrowed holds the other factions' lists its NPCs' gear comes through to that can spawn an item with one of its paintjobs. Its
     paintjobs reach their items too. copied holds the lists it gets a copy of: each borrowed list, each list in its own lists that
@@ -45,7 +39,7 @@ class Claim:
     shared: frozenset[str] = frozenset()
     copied: frozenset[str] = frozenset()
     rivals: frozenset[str] = frozenset()
-    suits: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    suits: Mapping[str, Suit] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -54,12 +48,19 @@ class Claims:
     then each faction."""
     default: frozenset[str]
     tagged: tuple[Claim, ...]
+    no_paints: frozenset[str] = frozenset()
+    power_armor: frozenset[str] = frozenset()
+
+    def defaults(self, item: str, given: frozenset[str]) -> frozenset[str]:
+        """The default paintjobs among those the item gets. A power armor piece gets only its "no paints", as each piece of a suit would
+        pick its own paint."""
+        return given & (self.no_paints if item in self.power_armor else self.default)
 
     def craft_only(self, chosen: Table) -> frozenset[str]:
         """The paintjobs items get that reach no item in the world."""
-        reached = set().union(*(paintjobs for each in self.tagged for paintjobs in each.suits.values()))
+        reached = set().union(*(worn(suit) for each in self.tagged for suit in each.suits.values()))
         for item, given in chosen.items():
-            reached |= given & self.default
+            reached |= self.defaults(item, given)
             for each in self.tagged:
                 if item in each.items:
                     reached |= given & each.paintjobs
@@ -67,8 +68,6 @@ class Claims:
 
 
 def claim(world: World, chosen: Table, config: Config) -> Claims:
-    """A paintjob a faction claims is no default or epic paintjob. A faction or the epic tier never claims a "no paint". A leveled list
-    is the epic tier's, else the first faction's, whose words its name holds. An NPC is the first faction's whose game factions it is in."""
     painting = {key: paintjob for key, paintjob in world.paintjobs.items() if not paintjob.is_no_paint}
     by_faction = {faction: _named(painting, faction.paintjob_words) for faction in config.factions}
     factions = frozenset().union(*by_faction.values())
@@ -96,7 +95,7 @@ def claim(world: World, chosen: Table, config: Config) -> Claims:
         lists = lists_of[faction]
         borrowable = frozenset(key for key in spawning[faction] if owner[key] not in (None, faction, config.epic))
         stands = {key for key, its_users in users.items() if faction in its_users and key in furniture}
-        suits = {stand: worn for stand in sorted(stands) if (worn := _worn(suit_children(world, chosen, default, stand, paintjobs)))}
+        suits = {stand: suit for stand in sorted(stands) if (suit := _suit(world, chosen, default, stand, paintjobs))}
         suited = frozenset(suits)
         leads_to_borrowable = _leading(world.gear, borrowable | suited)
         reaching = {key for key, its_users in users.items() if faction in its_users and leads_to_borrowable(key)}
@@ -116,46 +115,40 @@ def claim(world: World, chosen: Table, config: Config) -> Claims:
             - power_armor,
             borrowed=borrowed, rewired=rewired | {key for key in own if held[key] & copied}, shared=shared, copied=copied, rivals=rivals,
             suits=suits))
-    return Claims(default, tuple(tagged))
+    return Claims(default, tuple(tagged), no_paints, power_armor)
 
 
-def suit_children(world: World, chosen: Table, defaults: frozenset[str], stand: str, paintjobs: frozenset[str]) -> dict[str, dict[int, frozenset[str]]]:
-    """For each power armor piece the furniture's lists spawn, by each base template the keywords on its way can pick, the paintjobs that
-    a child of that template tagged with their keyword would add: those of the paintjobs the piece gets, on a slot where the template
-    sets no look, that it does not hold. A piece whose base templates no keyword on its way picks can take any of them."""
+def _suit(world: World, chosen: Table, defaults: frozenset[str], stand: str, paintjobs: frozenset[str]) -> Suit:
+    """The children of the furniture's suit, for the paintjobs every power armor piece it spawns gets under a base template a keyword on its
+    way picks, else under any, on a slot where that template sets no look. A child holds those its template lacks."""
+    looks = {
+        piece: {
+            index: look_slots(world, world.items[piece].templates[index], chosen.get(piece, frozenset()) & defaults)
+            for index in world.items[piece].picked(on_the_way)}
+        for piece, on_the_way in world.suit(stand).items()}
+    worn = paintjobs.intersection(*(
+        {key for key in chosen.get(piece, frozenset()) if any(world.paintjobs[key].slot not in slots for slots in by_base.values())}
+        for piece, by_base in looks.items()))
     children: dict[str, dict[int, frozenset[str]]] = {}
-    spawned: dict[str, frozenset[str]] = {}
-    for set_list in world.gear[stand] & world.lists.keys():
-        for piece, on_the_way in world.spawned_with(set_list).items():
-            spawned[piece] = spawned.get(piece, frozenset()) | on_the_way
-    for piece, on_the_way in spawned.items():
-        given = chosen.get(piece, frozenset())
-        if not world.items[piece].is_power_armor or not given & paintjobs:
-            continue
-        templates: list[JsonRecord] = world.records[piece].body.get(OBJECT_TEMPLATES) or [{DEFAULT: True}]
-        bases = [index for index, template in enumerate(templates) if PARENT_TEMPLATE not in template]
-        picked = [index for index in bases if on_the_way & set(templates[index].get(KEYWORDS, []))] or bases
-        for index in picked:
-            template = templates[index]
-            held = {include.get(INCLUDED_MOD) for include in template.get(INCLUDES, [])}
-            looks = look_slots(world, template, given & defaults)
-            if added := frozenset(key for key in given & paintjobs if key not in held and world.paintjobs[key].slot not in looks):
+    for piece, by_base in looks.items():
+        for index, slots in by_base.items():
+            held = world.items[piece].templates[index].includes
+            if added := frozenset(key for key in worn if key not in held and world.paintjobs[key].slot not in slots):
                 children.setdefault(piece, {})[index] = added
     return children
 
 
-def _worn(children: Mapping[str, Mapping[int, frozenset[str]]]) -> frozenset[str]:
-    return frozenset().union(*(added for by_base in children.values() for added in by_base.values()))
+def worn(suit: Suit) -> frozenset[str]:
+    return frozenset().union(*(added for by_base in suit.values() for added in by_base.values()))
 
 
-def look_slots(world: World, template: JsonRecord, defaults: frozenset[str]) -> set[str]:
+def look_slots(world: World, template: Template, defaults: frozenset[str]) -> set[str]:
     """The slots on which a template sets how the item looks. A keyword picks such a template. On each such slot it keeps an OMOD its
     author put there, as the default paintjobs do not include it, and the OMOD is no "no paint"."""
-    if not template.get(KEYWORDS):
+    if not template.keywords:
         return set()
     slots: set[str] = set()
-    for include in template.get(INCLUDES, []):
-        key = include.get(INCLUDED_MOD)
+    for key in template.includes:
         paintjob = world.paintjobs.get(key)
         slot = world.slot_of(key)
         if slot and key not in defaults and not (paintjob and paintjob.is_no_paint):

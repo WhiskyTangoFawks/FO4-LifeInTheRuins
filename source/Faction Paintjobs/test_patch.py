@@ -7,18 +7,24 @@ from medit import JsonRecord
 from claims import Claim, Claims
 from patch import (
     ALWAYS,
+    BENCH_TYPE_ONLY,
     CHANCE,
     CONDITIONS,
+    COUNT,
     EDITOR_ID,
     FILTER_KEYWORD,
     FILTER_KEYWORDS,
     FORM_KEY,
+    LEVEL,
     LOOSE_MOD,
     NEVER,
     PARENT_TEMPLATE,
     PICKS_ANY_LEVEL,
     RESTRICTED,
     TEMPLATE_PICKS_ONE,
+    USE_ALL,
+    USES_SKILL,
+    WBDT_STATE,
     groups,
     records,
     report,
@@ -62,6 +68,7 @@ from world import (
     Paintjob,
     Record,
     World,
+    object_templates,
     patch_form_key,
 )
 
@@ -90,11 +97,12 @@ def _world(editor_ids: tuple[str, str, str] = ('mod_A', 'mod_B', 'mod_C'), templ
     """Three paintjobs from the load order, and a "no paint" made for their slot."""
     paintjobs = {key: _paintjob(key, rank, editor_id, frozenset({0.5})) for rank, (key, editor_id) in enumerate(zip((A, B, C), editor_ids, strict=True))}
     paintjobs[MADE] = _paintjob(MADE, 3, 'FPJ_NoPaint', frozenset())
-    items = {key: Item(key, key, frozenset(), frozenset(), frozenset()) for key in ('X', 'Y')}
+    held = {OBJECT_TEMPLATES: templates} if templates else {}
+    items = {key: Item(key, key, frozenset(), frozenset(), frozenset(), templates=object_templates(held)) for key in ('X', 'Y')}
     bodies = [
         Record(key, OMOD, '', {OBJECT_TYPE: 'ArmorModification', ATTACH_POINT: SLOT, TARGET_KEYWORDS: [AUTHOR_KEYWORD], LOOSE_MOD: 'L'})
         for key in (A, B, C)]
-    bodies += [Record(key, WEAP, '', {FORM_KEY: key, KEYWORDS: [AUTHOR_KEYWORD], **({OBJECT_TEMPLATES: templates} if templates else {})}) for key in items]
+    bodies += [Record(key, WEAP, '', {FORM_KEY: key, KEYWORDS: [AUTHOR_KEYWORD], **held}) for key in items]
     bodies += [
         Record('RC', COBJ, '', {CREATED_OBJECT: C}), Record(SLOT, KYWD, 'ap_paint', {}),
         Record(OTHER_SLOT_OMOD, OMOD, '', {ATTACH_POINT: 'scope'}),
@@ -187,6 +195,12 @@ def test_a_slot_whose_default_paintjobs_change_nothing_gets_no_collection_and_th
     assert (_collections(world, claims), _templates(world, 'X', claims)) == ([], [{DEFAULT: True}])
 
 
+def test_power_armor_gets_no_collection_of_default_paintjobs_that_paint() -> None:
+    claims = Claims(DEFAULTS, (), no_paints=frozenset({MADE}), power_armor=frozenset({'X'}))
+
+    assert (_templates(_world(), 'X', claims), len(_collections(_world(), claims))) == ([{DEFAULT: True}], 1)
+
+
 def test_the_collection_takes_the_place_of_an_omod_on_its_slot_that_it_holds_in_each_base_template() -> None:
     held = [{INCLUDED_MOD: A}, {INCLUDED_MOD: OTHER_SLOT_OMOD}]
     world = _world(templates=[{INCLUDES: held}, {INCLUDES: [{INCLUDED_MOD: B}]}, {PARENT_TEMPLATE: 0}])
@@ -271,7 +285,6 @@ def test_the_report_lists_each_craft_only_paintjob() -> None:
     assert [line for line in lines if line.startswith('Craft only')] == ['Craft only: mod_B "mod_B"']
 
 
-LEVEL, COUNT = 'Level', 'Count'
 GUNNER_LIST, INNER_LIST, OWN_LIST = 'LG', 'LGI', 'LO'
 GUNNERS_KEYWORD, HEAVY_KEYWORD = 'GK', 'HK'
 BORROWING = Claim(
@@ -350,7 +363,7 @@ def test_a_factions_own_list_that_holds_a_list_it_copies_names_the_copy_and_carr
 
 
 SET, STAND, LINING = 'Set', 'Stand', 'KLining'
-SUITED = replace(RAIDERS, lists=frozenset(), items=frozenset(), rewired=frozenset({STAND, 'Boss'}), suits={STAND: frozenset({B, C})})
+SUITED = replace(RAIDERS, lists=frozenset(), items=frozenset(), rewired=frozenset({STAND, 'Boss'}), suits={STAND: {'X': {0: frozenset({B, C})}}})
 SUIT_TABLE = {'X': frozenset({A, B, C, MADE})}
 
 
@@ -398,16 +411,16 @@ def test_a_copy_of_a_suit_spawns_each_list_its_stand_holds_and_carries_its_paint
     copy = _suit_written(SUITED)[_suit_copy('B', B)]
 
     assert (copy[FLAGS], {entry[ENTRY][REFERENCE] for entry in copy[ENTRIES]}, copy[FILTER_KEYWORDS]) == (
-        ['UseAll'], {SET, 'Arms'}, [{FILTER_KEYWORD: _suit_keyword(B), CHANCE: ALWAYS}])
+        [USE_ALL], {SET, 'Arms'}, [{FILTER_KEYWORD: _suit_keyword(B), CHANCE: ALWAYS}])
 
 
 def test_a_stand_whose_faction_wears_one_paintjob_names_its_copy() -> None:
-    written = _suit_written(replace(SUITED, suits={STAND: frozenset({B})}))
+    written = _suit_written(replace(SUITED, suits={STAND: {'X': {0: frozenset({B})}}}))
 
     assert written[STAND][ITEMS][1][ITEM][ITEM] == patch_form_key(_suit_copy('B', B))
 
 
-def test_a_suit_paintjob_goes_into_a_child_of_each_base_template_its_set_picks_tagged_with_its_restricted_keyword() -> None:
+def test_a_suit_paintjob_goes_into_a_child_of_each_base_template_its_suit_names_tagged_with_its_restricted_keyword() -> None:
     written = _suit_written(SUITED)
 
     assert written['X'][OBJECT_TEMPLATES][2:] == [
@@ -424,8 +437,8 @@ def test_a_factions_copy_of_a_shared_stand_names_its_list_that_picks_a_copy_of_i
 def test_a_stand_whose_wbdt_holds_only_its_bench_type_is_written_without_the_skill_the_record_index_reads_past_it() -> None:
     world = _suit_world()
     stand = world.records[STAND]
-    body = {**stand.body, 'BenchType': 'PowerArmor', 'UsesSkill': '88', 'WBDTDataTypeState': ['Break0']}
+    body = {**stand.body, 'BenchType': 'PowerArmor', USES_SKILL: '88', WBDT_STATE: [BENCH_TYPE_ONLY]}
     world = replace(world, records={**world.records, STAND: replace(stand, body=body)})
     written = [record for record in records(world, SUIT_TABLE, Claims(DEFAULTS, (SUITED,))) if isinstance(record, dict) and record.get(FORM_KEY) == STAND]
 
-    assert [('UsesSkill' in record, record['WBDTDataTypeState']) for record in written] == [(False, ['Break0'])]
+    assert [(USES_SKILL in record, record[WBDT_STATE]) for record in written] == [(False, [BENCH_TYPE_ONLY])]

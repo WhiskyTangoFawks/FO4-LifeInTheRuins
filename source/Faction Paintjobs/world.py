@@ -147,13 +147,31 @@ class Paintjob:
 
 
 @dataclass(frozen=True)
+class Template:
+    """An object template: the keywords that pick it, the OMODs it includes, and the index of its parent, which a base template lacks."""
+    keywords: frozenset[str] = frozenset()
+    includes: frozenset[str] = frozenset()
+    parent: int | None = None
+
+
+@dataclass(frozen=True)
 class Item:
+    """An item with no object template has an empty default one, as the patch gives it."""
     form_key: str
     editor_id: str
     slots: frozenset[str]
     keywords: frozenset[str]
     materials: frozenset[Material]
     is_power_armor: bool = False
+    templates: tuple[Template, ...] = (Template(),)
+
+    @property
+    def bases(self) -> list[int]:
+        return [index for index, template in enumerate(self.templates) if template.parent is None]
+
+    def picked(self, keywords: AbstractSet[str]) -> list[int]:
+        """The base templates the keywords pick, else each base template."""
+        return [index for index in self.bases if keywords & self.templates[index].keywords] or self.bases
 
 
 @dataclass(frozen=True)
@@ -237,6 +255,15 @@ class World:
         record = self.records.get(omod) if omod else None
         return record.body.get(ATTACH_POINT) if record else None
 
+    def suit(self, stand: str) -> dict[str, frozenset[str]]:
+        """The power armor pieces the furniture's leveled lists spawn, each with the filter keywords on its way."""
+        pieces: dict[str, frozenset[str]] = {}
+        for key in self.gear.get(stand, frozenset()) & self.lists.keys():
+            for item, keywords in self.spawned_with(key).items():
+                if self.items[item].is_power_armor:
+                    pieces[item] = pieces.get(item, frozenset()) | keywords
+        return pieces
+
     def spawned_with(self, form_key: str) -> dict[str, frozenset[str]]:
         """The items a leveled list spawns, each with the filter keywords of the lists on its way."""
         found: dict[str, frozenset[str]] = {}
@@ -254,6 +281,12 @@ class World:
 
         walk(form_key, frozenset(), frozenset())
         return found
+
+
+def made_editor_id(name: str, form_key: str) -> str:
+    """The EditorID of a record the patch makes from another: the name, then the other's FormID, which keeps it apart from those of
+    records with the same EditorID."""
+    return f'{EDITOR_ID_PREFIX}{name}_{form_key.partition(":")[0]}'
 
 
 def patch_form_key(editor_id: str) -> str:
@@ -357,6 +390,14 @@ def _entries(body: JsonRecord) -> list[str]:
     return [entry[ENTRY][REFERENCE] for entry in body.get(ENTRIES, []) if REFERENCE in entry.get(ENTRY, {})]
 
 
+def object_templates(body: JsonRecord) -> tuple[Template, ...]:
+    return tuple(
+        Template(
+            frozenset(template.get(KEYWORDS, [])), frozenset(include[INCLUDED_MOD] for include in template.get(INCLUDES, []) if INCLUDED_MOD in include),
+            template.get(PARENT_TEMPLATE))
+        for template in body.get(OBJECT_TEMPLATES, [])) or (Template(),)
+
+
 def _template_flags(body: JsonRecord) -> int:
     flags = str(body.get(TEMPLATE_FLAGS, 0))
     return int(flags) if flags.isdigit() else TEMPLATE_FLAG_NAMES.get(flags, 0)
@@ -417,7 +458,9 @@ class _Reader:
         armatures = [self._records[addon[ARMOR_ADDON]].body for addon in body.get(ARMATURES, []) if addon.get(ARMOR_ADDON) in self._records]
         parts = [omod.body for template in templates for omod in self._omods(template) if omod.body.get(ATTACH_POINT) in self._body_slots]
         materials = frozenset(material for model in [body, *armatures, *parts] for material in _model_materials(model))
-        return Item(record.form_key, record.editor_id, frozenset(slots), frozenset(keywords), materials, bool(keywords & self._power_armor))
+        return Item(
+            record.form_key, record.editor_id, frozenset(slots), frozenset(keywords), materials, bool(keywords & self._power_armor),
+            object_templates(body))
 
     def _swaps(self, form_key: object) -> Iterator[Swap]:
         swap = self._records.get(form_key) if isinstance(form_key, str) else None
@@ -516,7 +559,7 @@ def _placed() -> frozenset[str]:
         f'WITH winners AS (SELECT form_key, plugin FROM form_lookup WHERE {_WITHOUT_PATCH} {_WINNING}) '
         'SELECT DISTINCT target_form_key, field_path FROM form_references JOIN winners '
         'ON winners.form_key = source_form_key AND winners.plugin = source_plugin '
-        f'WHERE is_active AND record_type IN ({_listed(("lvli", "cont", "npc_", "otft", "refr", "qust", COBJ))})')
+        f'WHERE is_active AND record_type IN ({_listed((LVLI, "cont", NPC, OTFT, "refr", "qust", COBJ))})')
     return frozenset(row['target_form_key'] for row in rows if PLACING.search(row['field_path']))
 
 

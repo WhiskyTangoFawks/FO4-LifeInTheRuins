@@ -4,12 +4,12 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from world import (
-    EDITOR_ID_PREFIX,
     Item,
     Material,
     Paintjob,
     Swap,
     World,
+    made_editor_id,
     patch_form_key,
 )
 
@@ -34,7 +34,7 @@ def with_no_paints(world: World) -> World:
     after_all = max((paintjob.load_rank for paintjob in world.paintjobs.values()), default=0) + 1
     made: dict[str, Paintjob] = {}
     for slot in slots:
-        editor_id = f'{EDITOR_ID_PREFIX}NoPaint_{world.records[slot].editor_id}_{slot.partition(":")[0]}'
+        editor_id = made_editor_id(f'NoPaint_{world.records[slot].editor_id}', slot)
         made[patch_form_key(editor_id)] = Paintjob(
             patch_form_key(editor_id), editor_id, NO_PAINT, slot, frozenset(), frozenset(), frozenset(), frozenset(), after_all)
     return replace(world, paintjobs={**world.paintjobs, **made}, recipes={**world.recipes, **dict.fromkeys(made, ())})

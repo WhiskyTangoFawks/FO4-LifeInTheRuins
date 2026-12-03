@@ -224,9 +224,10 @@ def test_each_child_template_the_patch_gives_power_armor_carries_a_suit_keyword(
         if isinstance(record, medit.NewRecord) and record.record_type == KYWD and record.document[EDITOR_ID].startswith('FPJ_if_tmp_PA_')}
     added = [
         template for record in written if isinstance(record, dict) and (item := world.items.get(record.get(FORM_KEY, ''))) and item.is_power_armor
-        for template in record[OBJECT_TEMPLATES][len(world.records[item.form_key].body.get(OBJECT_TEMPLATES) or [None]):]]
+        for template in record[OBJECT_TEMPLATES][len(item.templates):]]
 
     assert suit_keywords
+    assert added
     assert [template for template in added if not set(template[KEYWORDS]) <= suit_keywords] == []
 
 
@@ -325,20 +326,29 @@ def _differences(winning: object, patched: object) -> Iterator[object]:
         yield patched
 
 
-def test_each_npc_outfit_leveled_npc_and_furniture_the_patch_overrides_is_the_winning_copy_but_for_the_patchs_records_it_names(
-        world: World, written: list[JsonRecord | medit.NewRecord]) -> None:
+def test_each_npc_outfit_leveled_npc_and_furniture_the_patch_overrides_or_copies_is_the_winning_copy_but_for_the_patchs_records_it_names(
+        world: World, written: list[JsonRecord | medit.NewRecord], config: Config) -> None:
+    gear = {NPC, OTFT, LVLN, FURN}
     made = {record.document[FORM_KEY] for record in written if isinstance(record, medit.NewRecord)}
-    overrides = [
-        record for record in written if isinstance(record, dict) and world.records[record[FORM_KEY]].record_type in {NPC, OTFT, LVLN, FURN}]
+    copied_from = {
+        f'{EDITOR_ID_PREFIX}{faction.name}_{record.editor_id}': key
+        for faction in config.factions for key, record in world.records.items() if record.record_type in gear}
+    overrides = [(record[FORM_KEY], record) for record in written if isinstance(record, dict) and world.records[record[FORM_KEY]].record_type in gear]
+    copies = [
+        (copied_from[record.document[EDITOR_ID]], record.document) for record in written
+        if isinstance(record, medit.NewRecord) and record.record_type in gear]
 
-    def kept(body: JsonRecord) -> JsonRecord:
-        """A furniture's items but its suit's lists and the list they give way to, and no skill, which the record index misreads."""
-        if body.get(FORM_KEY) not in world.records or world.records[body[FORM_KEY]].record_type != FURN:
+    def kept(original: str, body: JsonRecord) -> JsonRecord:
+        """The body but its EditorID, and a furniture's items but its suit's lists and the list they give way to, and no skill, which the
+        record index misreads."""
+        body = {field: value for field, value in body.items() if field != EDITOR_ID}
+        if world.records[original].record_type != FURN:
             return body
         items = [entry for entry in body.get(ITEMS, []) if entry[ITEM][ITEM] not in world.lists.keys() | made]
         return {**{field: value for field, value in body.items() if field != USES_SKILL}, ITEMS: items}
 
     assert overrides
+    assert copies
     assert [
-        record[FORM_KEY] for record in overrides
-        if any(not (isinstance(value, str) and value in made) for value in _differences(kept(world.records[record[FORM_KEY]].body), kept(record)))] == []
+        original for original, record in overrides + copies
+        if any(not (isinstance(value, str) and value in made) for value in _differences(kept(original, world.records[original].body), kept(original, record)))] == []

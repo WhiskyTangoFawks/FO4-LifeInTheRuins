@@ -11,7 +11,7 @@ from typing import NamedTuple
 import medit
 from medit import JsonRecord
 
-from claims import DEFAULT_TIER, Claim, Claims, claim, look_slots, suit_children
+from claims import DEFAULT_TIER, Claim, Claims, claim, look_slots, worn
 from table import Table, table, with_no_paints
 from world import (
     ATTACH_PARENT_SLOTS,
@@ -52,9 +52,11 @@ from world import (
     VALUE,
     Config,
     Faction,
+    Item,
     Paintjob,
     Record,
     World,
+    made_editor_id,
     patch_form_key,
     read,
     trait_template,
@@ -85,8 +87,6 @@ USE_ALL = 'UseAll'
 # (Modbench #2427, Mutagen's overlay). The bytes hold no skill.
 USES_SKILL, WBDT_STATE, BENCH_TYPE_ONLY = 'UsesSkill', 'WBDTDataTypeState', 'Break0'
 
-# A mod collection by its tier, slot and paintjobs.
-CollectionKey = tuple[str, str, tuple[str, ...]]
 CONDITIONS = 'Conditions'
 
 # A condition no recipe meets: GetRandomPercent gives 0 to 99. Mutagen writes a comparison value of 0 by leaving it out.
@@ -95,6 +95,12 @@ NEVER: JsonRecord = {
     'Data': {OBJECT_TYPE: 'FunctionConditionData', 'Function': 'GetRandomPercent'}}
 
 log = logging.getLogger('faction_paintjobs')
+
+
+class CollectionKey(NamedTuple):
+    tier: str
+    slot: str
+    paintjobs: tuple[str, ...]
 
 
 class Tagged(NamedTuple):
@@ -124,7 +130,7 @@ def groups(paintjobs: Mapping[str, Paintjob], chosen: Table) -> list[Group]:
     made: list[Group] = []
     for items, keys in by_items.items():
         first = paintjobs[keys[0]]
-        editor_id = f'{EDITOR_ID_PREFIX}{first.editor_id}_{first.form_key.partition(":")[0]}'
+        editor_id = made_editor_id(first.editor_id, first.form_key)
         made.append(Group(patch_form_key(editor_id), editor_id, tuple(keys), items))
     return made
 
@@ -157,17 +163,17 @@ def records(world: World, chosen: Table, claims: Claims) -> list[JsonRecord | me
         written += _tagging(world, each.lists - each.rewired, keyword) + _rewired(world, each, keyword, suited) + made_suits
         keyed.append((each, keyword))
     written += suit_copies.values()
-    worn = _suit_templates(world, chosen, claims)
+    children = _suit_templates(claims)
     written += [_restricted_keyword(_suit_keyword(world, paintjob), _suit_keyword_id(world, paintjob)) for paintjob in sorted({
         paintjob for _, paintjob in suit_copies})]
     held: dict[CollectionKey, medit.NewRecord] = {}
     for item, given in chosen.items():
         body = _adding(world.records[item].body, {keyword_of[key] for key in given}, {world.paintjobs[key].slot for key in given})
-        held |= _distribute(world, body, given & claims.default, [
+        held |= _distribute(world, world.items[item], body, claims.defaults(item, given), [
             Tagged(each.faction.name, keyword, given & each.paintjobs) for each, keyword in keyed if item in each.items])
         body[OBJECT_TEMPLATES] += [
             {PARENT_TEMPLATE: index, KEYWORDS: [_suit_keyword(world, paintjob)], INCLUDES: [{INCLUDED_MOD: paintjob, TEMPLATE_PICKS_ONE: True}]}
-            for index, added in sorted(worn.get(item, {}).items())
+            for index, added in sorted(children.get(item, {}).items())
             for paintjob in sorted(added, key=lambda key: world.paintjobs[key].order)]
         written.append(body)
     written += held.values()
@@ -199,7 +205,7 @@ def _restricted_keyword(form_key: str, editor_id: str) -> medit.NewRecord:
 
 
 def _suit_keyword_id(world: World, paintjob: str) -> str:
-    return f'{EDITOR_ID_PREFIX}if_tmp_PA_{world.paintjobs[paintjob].editor_id}_{paintjob.partition(":")[0]}'
+    return made_editor_id(f'if_tmp_PA_{world.paintjobs[paintjob].editor_id}', paintjob)
 
 
 def _suit_keyword(world: World, paintjob: str) -> str:
@@ -212,8 +218,8 @@ def _suited(
     paintjob, else a list that picks one of the copies that wear each of them. Adds the copies to those made. Gives the lists that pick."""
     suited: dict[str, str] = {}
     pickers: list[medit.NewRecord] = []
-    for stand, paintjobs in sorted(claim.suits.items()):
-        wearing = [_suit_copy(world, stand, paintjob, copies) for paintjob in sorted(paintjobs, key=lambda key: world.paintjobs[key].order)]
+    for stand, suit in sorted(claim.suits.items()):
+        wearing = [_suit_copy(world, stand, paintjob, copies) for paintjob in sorted(worn(suit), key=lambda key: world.paintjobs[key].order)]
         if len(wearing) == 1:
             suited[stand] = wearing[0]
             continue
@@ -228,7 +234,7 @@ def _suited(
 def _suit_copy(world: World, stand: str, paintjob: str, copies: dict[tuple[str, str], medit.NewRecord]) -> str:
     """A list that spawns every list the furniture holds, carrying the paintjob's suit keyword, made once."""
     if (stand, paintjob) not in copies:
-        editor_id = f'{EDITOR_ID_PREFIX}{world.records[stand].editor_id}_{world.paintjobs[paintjob].editor_id}_{paintjob.partition(":")[0]}'
+        editor_id = made_editor_id(f'{world.records[stand].editor_id}_{world.paintjobs[paintjob].editor_id}', paintjob)
         copies[stand, paintjob] = medit.NewRecord(LVLI, {
             FORM_KEY: patch_form_key(editor_id), EDITOR_ID: editor_id, FLAGS: [USE_ALL],
             ENTRIES: [{ENTRY: {LEVEL: 1, REFERENCE: key, COUNT: 1}} for key in sorted(world.gear[stand] & world.lists.keys())],
@@ -236,22 +242,18 @@ def _suit_copy(world: World, stand: str, paintjob: str, copies: dict[tuple[str, 
     return copies[stand, paintjob].document[FORM_KEY]
 
 
-def _suit_templates(world: World, chosen: Table, claims: Claims) -> dict[str, dict[int, set[str]]]:
+def _suit_templates(claims: Claims) -> dict[str, dict[int, set[str]]]:
     """For each power armor piece, by base template, the paintjobs a child of it takes, tagged with their suit keywords."""
-    wearing: dict[str, set[str]] = {}
+    children: dict[str, dict[int, set[str]]] = {}
     for each in claims.tagged:
-        for stand, paintjobs in each.suits.items():
-            wearing.setdefault(stand, set()).update(paintjobs)
-    worn: dict[str, dict[int, set[str]]] = {}
-    for stand, paintjobs in wearing.items():
-        for piece, by_base in suit_children(world, chosen, claims.default, stand, frozenset(paintjobs)).items():
-            for index, added in by_base.items():
-                worn.setdefault(piece, {}).setdefault(index, set()).update(added)
-    return worn
+        for suit in each.suits.values():
+            for piece, by_base in suit.items():
+                for index, added in by_base.items():
+                    children.setdefault(piece, {}).setdefault(index, set()).update(added)
+    return children
 
 
 def _tagging(world: World, lists: frozenset[str], keyword: str) -> list[JsonRecord]:
-    """The leveled lists that lack the keyword, with it."""
     tagged: list[JsonRecord] = []
     for form_key in sorted(lists):
         body = deepcopy(world.records[form_key].body)
@@ -263,7 +265,6 @@ def _tagging(world: World, lists: frozenset[str], keyword: str) -> list[JsonReco
 
 
 def _with_keyword(chances: list[JsonRecord], keyword: str) -> list[JsonRecord]:
-    """The filter keyword chances, with the keyword if they lack it."""
     return chances if keyword in {chance.get(FILTER_KEYWORD) for chance in chances} else [*chances, {FILTER_KEYWORD: keyword, CHANCE: ALWAYS}]
 
 
@@ -337,16 +338,16 @@ def _no_paint(world: World, no_paint: Paintjob, keyword: str) -> list[medit.NewR
 
 
 def _distribute(
-        world: World, item: JsonRecord, defaults: frozenset[str], tagged: Sequence[Tagged],
+        world: World, item: Item, body: JsonRecord, defaults: frozenset[str], tagged: Sequence[Tagged],
 ) -> dict[CollectionKey, medit.NewRecord]:
     """Puts the item's default paintjobs into its base templates. Puts each tagged tier's paintjobs into the item's templates that carry
     its keyword, else into a new child of each base template that carries it. A child gets none on a slot where its base template sets
     how the item looks. An item with no template gets an empty default one first. Gives the collections the templates hold."""
-    templates: list[JsonRecord] = item.setdefault(OBJECT_TEMPLATES, [])
+    templates: list[JsonRecord] = body.setdefault(OBJECT_TEMPLATES, [])
     if not templates:
         templates.append({DEFAULT: True})
-    bases = [index for index, template in enumerate(templates) if PARENT_TEMPLATE not in template]
-    looks = {index: look_slots(world, templates[index], defaults) for index in bases}
+    bases = item.bases
+    looks = {index: look_slots(world, item.templates[index], defaults) for index in bases}
     made: dict[CollectionKey, medit.NewRecord] = {}
     _place(world, DEFAULT_TIER, [templates[index] for index in bases], defaults, made)
     for name, keyword, keys in tagged:
@@ -370,7 +371,7 @@ def _place(
     """Puts the tier's collection for each slot into each template, in place of an OMOD on its slot that it holds, or of a collection
     made before. Another OMOD there stays. Adds the collections to those made."""
     for slot, slot_keys in _by_slot(world.paintjobs, keys).items():
-        collection = made.setdefault((tier, slot, slot_keys), _collection(world, tier, slot, slot_keys))
+        collection = made.setdefault(CollectionKey(tier, slot, slot_keys), _collection(world, tier, slot, slot_keys))
         slot_of = {record.document[FORM_KEY]: record.document[ATTACH_POINT] for record in made.values()}
         for template in templates:
             includes: list[JsonRecord] = template.get(INCLUDES, [])
@@ -399,7 +400,6 @@ def _collection(world: World, tier: str, slot: str, keys: tuple[str, ...]) -> me
 
 
 def _adding(item: JsonRecord, keywords: set[str], slots: set[str]) -> JsonRecord:
-    """A copy of the item with the keywords and slots it lacks."""
     body = deepcopy(item)
     for field, added in ((KEYWORDS, keywords), (ATTACH_PARENT_SLOTS, slots)):
         held = body.get(field, [])
