@@ -15,4 +15,9 @@
 - `PreWarMilitary`: the old patch gave vanilla's `if_tmp_PA_Military` children on 92 power armor items, the patch keeps vanilla's 10.
 - Whether the 27 faction-named loot containers, such as `Container_Loot_Raider_Boss`, carry the faction keyword.
 - The patch reads `Unique NPCs - Creatures and Monsters.esp`, which the old patch excluded for an unrecorded reason.
-- The Tesla Cannon is missing: Modbench's index splits TesCanUpdate's FormKeys by case. File it.
+- The Tesla Cannon is missing: Modbench's index splits TesCanUpdate's FormKeys by case (#2526).
+- The user's check of the game factions chosen: `SynthFaction`, `Vault81GuardFaction`, `SecurityDiamondCity`.
+- Nuka-World's gang templates take the raiders' factions, but only gang NPCs take their inventory, so the patch makes Raiders copies of them that nothing uses.
+- Every override is written English-only, dropping other languages' names and descriptions. Cause unchecked; not in the spec.
+- `ccOTMFO4001_LCharEnclaveHellfireTrooperPowerArmor` reads with no factions, so the Hellfire troopers' stand stays unpainted. Unchecked.
+- In game: the Handmade Gun at 74 templates (was 17).
