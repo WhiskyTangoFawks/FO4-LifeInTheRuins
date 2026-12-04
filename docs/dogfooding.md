@@ -39,6 +39,7 @@ Checked on the running build (32691581d, 2026-12-04): filed #2526 (TesCan's Form
 - [ ] `mod_build` gives a new plugin its plugin order line only after a delay, not on return
 - [ ] Mod rename waited minutes for mEdit while it was stalled, though a rename touches no record
 - [ ] Update manifest records a source folder's git-ignored files (`.pytest_cache/`, `.ruff_cache/`, `__pycache__/`, `scratch/`) in Faction Paintjobs', LitR - Item Sorter's and LitR - SeeRegionNamesOnSaves' manifests, and names FOLIP's download as a package of the last: pytest's `stepwise` cache holds `[]`, as FOLIP's `UserSettings.json` does. The three manifests stay uncommitted until it is filed
+- [ ] The pre-push hook (`prePushHook.ts`) checks each pin of each pushed commit with its own `ls-remote` and fetch: `modbench-baseline`'s first push, 188 commits and 86 pins, took it 387 s and passed, and GitHub had closed the push's connection by then ("Connection to github.com closed by remote host")
 - [ ] A new plugin's line lands winning-most (`spec/surfaces/plugins.md`, Sorting rules story 9), so the cleanup's new plugins collected after the generated patches (placed 2026-12-04). Land it after the plugins of the mods its mod wins over, or flag a plugin outside its mod's block: the user's decision
 
 ### 2 — LitR is in Modbench
