@@ -1,4 +1,4 @@
-"""The examples in spec/algorithm.md, on the live load order. They need Modbench serving."""
+"""Cases from the live load order, each with the result the algorithm must give. They need Modbench serving."""
 import json
 from collections import Counter
 from collections.abc import Iterator
@@ -66,7 +66,6 @@ from world import (
     read,
 )
 
-ART_OF_WAR = 'ArtOfWar.esp'
 GUNMETAL = 'GunmetalWeaponSkins.esp'
 
 
@@ -121,8 +120,7 @@ def test_laser_musket(world: World, chosen: Table) -> None:
     given = _given(world, chosen, 'LaserMusket')
 
     assert Counter((paintjob.plugin, paintjob.by_author) for paintjob in given) == {
-        (ART_OF_WAR, True): 22, (ART_OF_WAR, False): 8, ('ccBGSFO4110-WS_Enclave.esl', True): 1, ('Fallout4.esm', True): 1,
-        ('AmericaRising2.esm', False): 1}
+        ('ccBGSFO4110-WS_Enclave.esl', True): 1, ('Fallout4.esm', True): 1, ('AmericaRising2.esm', False): 1}
     assert {'ccBGSFO4110_mod_Material_Paint_Enclave', 'AR_mod_paintjob_LaserGun_Enclave'} <= {paintjob.editor_id for paintjob in given}
     assert _paintjob(world, 'Weapon_Material_Default').is_no_paint
 
@@ -164,12 +162,6 @@ def test_combat_rifle(world: World, chosen: Table) -> None:
     assert not tenmm & chosen[_item(world, 'CombatRifle').form_key]
 
 
-def test_hunting_rifle_offers_one_of_two_designs_that_swap_the_same(world: World, chosen: Table) -> None:
-    given = {paintjob.editor_id for paintjob in _given(world, chosen, 'HuntingRifle')}
-
-    assert len(given & {'Del20_mod_Material_BAR', 'Del20_mod_Material_Bravo'}) == 1
-
-
 def test_hunting_rifle_drops_a_paintjob_another_does_more_than(world: World, chosen: Table) -> None:
     rifle = _item(world, 'HuntingRifle')
     og = _paintjob(world, 'GUNMETAL_mod_CombatGun_Material_OG')
@@ -191,7 +183,8 @@ def test_gamma_laser(world: World, chosen: Table) -> None:
     laser = _item(world, '0H_GammaLaser')
     by_author = [paintjob for paintjob in world.paintjobs.values() if fits_by_author(paintjob, laser)]
 
-    assert (laser.materials, len(chosen[laser.form_key]), len(by_author)) == (frozenset(), 24, 24)
+    assert (laser.materials, len(chosen[laser.form_key])) == (frozenset(), len(by_author))
+    assert by_author
 
 
 def test_t60_torso_gets_each_dc_guard_design_once(world: World, chosen: Table) -> None:

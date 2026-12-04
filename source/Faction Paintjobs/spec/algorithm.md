@@ -18,7 +18,7 @@ Stages 2 to 5 compute tables and write nothing. Stages 6 and 7 turn the tables i
 
 ## Principles
 
-1. The patch assumes each paint mod follows the Creation Club model: paintjobs and their recipes, overriding nothing it does not own. Aligning a mod that deviates is the modlist's work, not the patch's.
+1. The patch assumes each paint mod follows the Creation Club model: paintjobs and their recipes, overriding nothing it does not own. A paint mod that deviates, as it distributes its paintjobs or needs other cleanup or a fix, is aligned by a replacer, not by the patch ([architecture](architecture.md)).
 2. A paintjob fits an item if the item takes it the way the author made it, or if the item uses a material the paintjob swaps.
 3. Each item gets one paintjob per visible result. If two paintjobs make the item look the same, it gets one. If one does what another does and more, the lesser one goes.
 4. The workbench and the world draw on the same paintjobs for each item. The world uses those a tier or faction claims; the rest are craft only, and the build lists them.
@@ -76,21 +76,6 @@ A faction's NPCs are those in its game factions, which the configuration lists. 
 ### Power armor (8)
 
 Each paintjob a suit can wear gets its own keyword. Each piece gets a child template per paintjob, tagged with that keyword. The furniture's set list is replaced by a list that picks one copy of the set, and each copy carries one paintjob's keyword. A power armor piece takes faction and epic paintjobs only through its suit.
-
-### Examples
-
-Cases from the load order, with the result matching must give. Each is a test.
-
-- Laser Musket: its Creation Club Enclave paintjob, its "no paint" and Art of War's 22 paintjobs for every weapon, as their authors made them, plus America Rising 2's Enclave laser paintjob and 8 of Art of War's paintjobs by material.
-- Pipe guns: two slots, Gunmetal's wood paintjobs and its metal paintjobs, each with a "no paint".
-- Lever-action rifle: the six finishes of Wood Finishes for the Lever Action Rifle, as their author made them. Mahogany changes nothing, so it is the slot's "no paint".
-- Police glasses: Clothing Color Variety paints the rims on the primary slot in one family and on the tertiary slot in another. The glasses keep one of the two slots, and the patch makes its "no paint".
-- Combat Rifle: Gunmetal's 10mm paintjobs do not reach it. They share only scope, muzzle or magazine materials with it.
-- Hunting Rifle: Art of War's Well-Oiled Machine and Tango-Foxtrot Bravo designs make the same swap on it, though they differ on other weapons. The rifle offers one.
-- Hunting Rifle: Gunmetal's Combat Gun OG paintjob goes, as another paintjob makes the same replacements on it, and more.
-- Marine armor left arm: the Marine pack's 20 armor and 20 underarmor paintjobs give it 20 paintjobs.
-- Gamma Laser: its records name none of its materials, so it keeps all 24 paintjobs that fit it by author.
-- T-60 torso: DC Guard Overhaul's paintjobs made for each piece give the torso each one once.
 
 ### Assumptions
 

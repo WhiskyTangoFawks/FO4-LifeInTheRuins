@@ -2,7 +2,9 @@
 
 ## Shipped files
 
-`Faction Paintjobs.esp` is the only shipped file. It is required. The build writes the whole plugin from the load order, so it has no plugin source. Its masters are the plugins it overrides. It loads in the LitR - Patches separator, as it edits no cells. It replaces the Faction Paintjob Distributor Patch.
+`Faction Paintjobs.esp` is required. The build writes the whole plugin from the load order, so it has no plugin source. Its masters are the plugins it overrides. It loads in the LitR - Patches separator, as it edits no cells. It replaces the Faction Paintjob Distributor Patch.
+
+A replacer ships for each paint mod that deviates from the Creation Club model ([algorithm](algorithm.md), Principles 1), and wins that mod's plugin's file name.
 
 ## Code modules
 
@@ -21,4 +23,4 @@ Each module owns stages of the framework in `algorithm.md`.
 - The world holds domain values. A paintjob is its slot, target keywords, swaps by material, colour remap, other effects and load rank. An item is its slots, keywords, materials and object templates. `table.py` and `claims.py` read no record body. `patch.py` edits the winning bodies the world carries for the records it overrides.
 - `world.py` fetches records, then resolves them to the world in a pure step. Its tests feed that step records captured from the load order.
 - A material is one value: its folder and name, ignoring case. Comparison follows from the value.
-- The examples in `algorithm.md` are integration tests: they read the live load order, so they need Modbench serving, and they describe this load order.
+- The example tests read the live load order, so they need Modbench serving.
