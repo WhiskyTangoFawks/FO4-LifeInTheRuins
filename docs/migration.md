@@ -40,6 +40,10 @@ The modlist repository and each source mod's remote are public. A commit holds a
 
 - A plugin is a master by an `.esm` or `.esl` extension or the Master flag, and light by an `.esl` extension or the Small flag. An `.esp` flagged only light is a non-master: the game loads it after every master, whatever its line in `plugins.txt`.
 
+## Plugin order
+
+- A new plugin's line lands at the winning end, in Modbench as in MO2. Place it when it lands, in its mod's block: unplaced, the cleanup's new plugins collected after the generated patches, and two cell-edit patches won their cells from the previs plugins.
+
 ## Texture repacks
 
 A repack becomes a source mod whose build rebuilds it from its originals. Its mod source holds only directions, the build file and the manifest, so the modlist repository holds it, with no remote of its own.
