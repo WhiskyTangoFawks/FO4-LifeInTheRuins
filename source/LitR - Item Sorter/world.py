@@ -14,9 +14,11 @@ SCRIPTED_MERGES = Path(__file__).with_name('merges.toml')
 BATCH = 500
 
 WEAP, ARMO, ARMA, INNR, LVLI, OMOD, KYWD, QUST, MESG = 'weap', 'armo', 'arma', 'innr', 'lvli', 'omod', 'kywd', 'qust', 'mesg'
-ALCH, AMMO, MISC, CMPO = 'alch', 'ammo', 'misc', 'cmpo'
+ALCH, AMMO, MISC, CMPO, BOOK, KEYM, NOTE = 'alch', 'ammo', 'misc', 'cmpo', 'book', 'keym', 'note'
+REFR, COBJ, TRNS = 'refr', 'cobj', 'trns'
 WEAPON, APPAREL, AID, JUNK, COMPONENT, AMMUNITION = 'weapon', 'apparel', 'aid', 'junk', 'component', 'ammo'
-KINDS = (WEAPON, APPAREL, AID, JUNK, COMPONENT, AMMUNITION)
+WRITING, KEY, HOLOTAPE, MISCELLANEOUS = 'book', 'key', 'holotape', 'misc'
+KINDS = (WEAPON, APPAREL, AID, JUNK, COMPONENT, AMMUNITION, WRITING, KEY, HOLOTAPE, MISCELLANEOUS)
 NAME = 'Name'
 OVERRIDE_NAME = 'OverrideName'
 VALUE = 'Value'
@@ -42,11 +44,25 @@ REMOVE = 'Remove'
 FLAGS = 'Flags'
 TEMPLATE = 'Template'
 NOT_PLAYABLE = 'NotPlayable'
-AID_FLAGS = frozenset({'NoAutoCalc', 'FoodItem', 'Medicine', 'Poison'})
+QUEST_ITEM, CRAFTED = 'Quest', 'Crafted'
+HOLOTAPE_TYPES = {'HolotapeVoice': 'Voice', 'HolotapeTerminal': 'Terminal', 'HolotapeProgram': 'Program'}
+FLAGS_BY_KIND = {
+    AID: frozenset({'NoAutoCalc', 'FoodItem', 'Medicine', 'Poison'}),
+    HOLOTAPE: frozenset({*HOLOTAPE_TYPES.values(), CRAFTED}),
+    JUNK: frozenset({QUEST_ITEM}),
+    MISCELLANEOUS: frozenset({QUEST_ITEM})}
 MODEL = 'Model'
 COMPONENTS = 'Components'
 COMPONENT_PART = 'Component'
 SCRAP_ITEM = 'ScrapItem'
+PREVIEW_TRANSFORM = 'PreviewTransform'
+WEIGHT = 'Weight'
+HOLOTAPE_DATA = 'Data'
+HOLOTAPE_TYPE = 'MutagenObjectType'
+CREATED_OBJECT = 'CreatedObject'
+ALIAS_QUEST_OBJECT = 'QuestObject'
+FORCED_REFERENCE = 'ForcedReference'
+BASE = 'Base'
 MAJOR_FLAGS = 'MajorFlags'
 NON_PLAYABLE = 'NonPlayable'
 BIPED = 'BipedBodyTemplate'
@@ -93,8 +109,9 @@ class Record:
 @dataclass(frozen=True)
 class Item:
     """An item the player carries, of one of KINDS. keywords are the item's as it spawns: its own, with those its default object
-    template's mods add or remove. naming_group is the naming rule group the game names it by at runtime, if any. flags are an aid
-    item's. slots are the biped slots an apparel item fills, and wearable is whether one of its armatures fits the player's race."""
+    template's mods add or remove. naming_group is the naming rule group the game names it by at runtime, if any. flags are those
+    FLAGS_BY_KIND gives its kind. slots are the biped slots an apparel item fills, and wearable is whether one of its armatures fits
+    the player's race."""
     form_key: str
     kind: str
     editor_id: str
@@ -102,6 +119,9 @@ class Item:
     keywords: frozenset[str]
     naming_group: str | None
     flags: frozenset[str] = frozenset()
+    preview_transform: str | None = None
+    value: float = 0
+    weight: float = 0
     slots: frozenset[str] = frozenset()
     wearable: bool = True
 
@@ -145,22 +165,28 @@ class NameOverride:
 
 @dataclass(frozen=True)
 class World:
-    """items are those the player carries: weapons, apparel, aid, ammo, junk and the components junk breaks into. naming_groups are
-    those a weapon or armor names, playable or not, and the groups merged into them. unplaced holds every other naming rule group.
-    keyword_ids gives each keyword's FormKey by its EditorID. records holds each winning record the patch may override."""
+    """items are those the player carries: weapons, apparel, aid, ammo, junk and the components junk breaks into, books, keys,
+    holotapes and other misc items. naming_groups are those a weapon or armor names, playable or not, and the groups merged into them.
+    unplaced holds every other naming rule group. keyword_ids and transform_ids give each keyword's and preview transform's FormKey by
+    its EditorID. records holds each winning record the patch may override."""
     items: Mapping[str, Item]
     naming_groups: Mapping[str, NamingGroup]
     unplaced: frozenset[str]
     name_overrides: Mapping[str, NameOverride]
     keyword_ids: Mapping[str, str]
     records: Mapping[str, Record]
+    transform_ids: Mapping[str, str]
 
 
 def resolve(records: Iterable[Record], scripted: Iterable[Merge] = ()) -> World:
     """The world, from the winning records and the merges scripts make."""
     by_key = {record.form_key: record for record in records}
     scrap_items = _scrap_items(by_key)
-    items = {record.form_key: _item(record, kind, by_key) for record in by_key.values() if (kind := _kind(record, scrap_items))}
+    items_by_flag = {QUEST_ITEM: _quest_items(by_key), CRAFTED: frozenset(
+        crafted for record in by_key.values() if record.record_type == COBJ and (crafted := record.body.get(CREATED_OBJECT)))}
+    items = {
+        record.form_key: _item(record, kind, by_key, items_by_flag) for record in by_key.values()
+        if (kind := _kind(record, scrap_items))}
     named = {record.body[INSTANCE_NAMING] for record in by_key.values() if record.record_type in (WEAP, ARMO) and record.body.get(INSTANCE_NAMING)}
     sources = _merges(by_key, scripted)
     placed = {key for key in named if _is_group(by_key, key)}
@@ -173,11 +199,15 @@ def resolve(records: Iterable[Record], scripted: Iterable[Merge] = ()) -> World:
             record.form_key, OVERRIDE_NAME, name_text(record.body[OVERRIDE_NAME]), _spawned(record.form_key, by_key, instances))
         for record in by_key.values() if record.record_type == LVLI and name_text(record.body.get(OVERRIDE_NAME) or {})}
     overrides |= _alias_names(by_key, instances)
-    keyword_ids: dict[str, str] = {}
-    for record in by_key.values():
-        if record.record_type == KYWD and record.editor_id:
-            keyword_ids.setdefault(record.editor_id, record.form_key)
-    return World(items, groups, unplaced, overrides, keyword_ids, by_key)
+    return World(items, groups, unplaced, overrides, _ids(by_key, KYWD), by_key, _ids(by_key, TRNS))
+
+
+def _ids(records: Mapping[str, Record], record_type: str) -> dict[str, str]:
+    ids: dict[str, str] = {}
+    for record in records.values():
+        if record.record_type == record_type and record.editor_id:
+            ids.setdefault(record.editor_id, record.form_key)
+    return ids
 
 
 def name_text(name: JsonRecord) -> str:
@@ -194,6 +224,23 @@ def _scrap_items(records: Mapping[str, Record]) -> frozenset[str]:
         scrap for record in records.values()
         if record.record_type == CMPO and (scrap := record.body.get(SCRAP_ITEM, '')) in records
         and any(part.get(COMPONENT_PART) == record.form_key for part in records[scrap].body.get(COMPONENTS) or []))
+
+
+def _quest_object_aliases(records: Iterable[Record]) -> Iterator[JsonRecord]:
+    for record in records:
+        if record.record_type == QUST:
+            yield from (alias for alias in record.body.get(ALIASES, []) if ALIAS_QUEST_OBJECT in (alias.get(FLAGS) or []))
+
+
+def _quest_items(records: Mapping[str, Record]) -> frozenset[str]:
+    """The items a quest alias flagged as a quest object creates, or forces as a placed reference."""
+    found: set[str] = set()
+    for alias in _quest_object_aliases(records.values()):
+        created = (alias.get(CREATED) or {}).get(OBJECT)
+        reference = records.get(alias.get(FORCED_REFERENCE) or '')
+        found |= {created} if created else set()
+        found |= {reference.body[BASE]} if reference is not None and reference.body.get(BASE) else set()
+    return frozenset(found)
 
 
 def _kind(record: Record, scrap_items: Collection[str]) -> str | None:
@@ -213,22 +260,31 @@ def _kind(record: Record, scrap_items: Collection[str]) -> str | None:
         return AID if body.get(MODEL) else None
     if record.record_type == CMPO or record.form_key in scrap_items:
         return COMPONENT
-    if record.record_type == MISC and body.get(COMPONENTS):
-        return JUNK
-    return None
+    if record.record_type == MISC:
+        return JUNK if body.get(COMPONENTS) else MISCELLANEOUS
+    return {BOOK: WRITING, KEYM: KEY, NOTE: HOLOTAPE}.get(record.record_type)
 
 
-def _item(record: Record, kind: str, records: Mapping[str, Record]) -> Item:
+def _item(record: Record, kind: str, records: Mapping[str, Record], items_by_flag: Mapping[str, Collection[str]]) -> Item:
     body = record.body
     item = Item(
         record.form_key, kind, record.editor_id, name_text(body[NAME]), _spawned_keywords(body, records), body.get(INSTANCE_NAMING),
-        frozenset(body.get(FLAGS) or []) if kind == AID else frozenset())
+        _flags(record, kind, items_by_flag), body.get(PREVIEW_TRANSFORM), float(body.get(VALUE) or 0), float(body.get(WEIGHT) or 0))
     if kind != APPAREL:
         return item
     armatures = [records[armature].body for entry in body.get(ARMATURES) or [] if (armature := entry.get(ARMATURE)) in records]
     return replace(
         item, slots=frozenset((body.get(BIPED) or {}).get(BIPED_SLOTS) or []),
         wearable=any(PLAYER_RACE in {armature.get(RACE), *(armature.get(ADDITIONAL_RACES) or [])} for armature in armatures))
+
+
+def _flags(record: Record, kind: str, items_by_flag: Mapping[str, Collection[str]]) -> frozenset[str]:
+    body = record.body
+    flags = set(body.get(FLAGS) or []) if kind == AID else set()
+    if kind == HOLOTAPE and (holotape_type := HOLOTAPE_TYPES.get((body.get(HOLOTAPE_DATA) or {}).get(HOLOTAPE_TYPE, ''))):
+        flags.add(holotape_type)
+    flags |= {flag for flag, keys in items_by_flag.items() if record.form_key in keys}
+    return frozenset(flags & FLAGS_BY_KIND.get(kind, frozenset()))
 
 
 def _spawned_keywords(body: JsonRecord, records: Mapping[str, Record]) -> frozenset[str]:
@@ -352,9 +408,12 @@ def scripted_merges(path: Path = SCRIPTED_MERGES) -> tuple[Merge, ...]:
 
 def read(scripted: Iterable[Merge]) -> World:
     """The world as the record index holds the load order, without the patch."""
-    quests = f"body::VARCHAR LIKE '%\"{CREATED}\"%' OR body::VARCHAR LIKE '%\"{MERGE_SOURCE}\"%'"
-    record_types = (WEAP, ARMO, ALCH, AMMO, MISC, CMPO, ARMA, INNR, LVLI, OMOD, KYWD, MESG)
-    return resolve([*_winners(record_types), *_winners((QUST,), f'({quests})')], scripted)
+    quests = ' OR '.join(f"body::VARCHAR LIKE '%\"{text}\"%'" for text in (CREATED, MERGE_SOURCE, ALIAS_QUEST_OBJECT))
+    record_types = (WEAP, ARMO, ALCH, AMMO, MISC, CMPO, BOOK, KEYM, NOTE, ARMA, INNR, LVLI, OMOD, KYWD, MESG, COBJ, TRNS)
+    records = [*_winners(record_types), *_winners((QUST,), f'({quests})')]
+    forced = {alias[FORCED_REFERENCE] for alias in _quest_object_aliases(records) if alias.get(FORCED_REFERENCE)}
+    references = [record for batch in batched(sorted(forced), BATCH) for record in _winners((REFR,), f'form_key IN ({_listed(batch)})')]
+    return resolve([*records, *references], scripted)
 
 
 def _literal(text: str) -> str:

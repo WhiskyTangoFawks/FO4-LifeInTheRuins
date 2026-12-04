@@ -1,6 +1,26 @@
 # Apparel none of whose armatures fits the player's race, such as kids' clothes and dog armor, takes this tag.
 other_race = "NonHuman"
 
+# A misc or junk item worth this many caps or more for each unit of its weight has the Valuable flag: the Complex Sorter's least.
+valuable_worth = 40
+
+# A perk magazine whose name holds no number takes its issue number from the end of its EditorID.
+perk_magazine = "PerkMag"
+
+# Records that get no tag on purpose, by EditorID prefix: a mod's script shows their names as text, so a tag would show in it.
+
+[[no_tag]]
+prefix = "WSFW_NameHolder_"
+reason = "Workshop Framework's UI manager shows each name as a settlement's name."
+
+[[no_tag]]
+prefix = "kgConq_AssaultQuestVerb_"
+reason = "Workshop Framework's assault manager shows each name as the verb of an assault."
+
+[[no_tag]]
+prefix = "CSE_Name_"
+reason = "Companion Status Enhanced's HUD manager shows each name as a HUD label."
+
 # A weapon takes the tag of the first rule whose keywords it has all of. Naming rules cannot test for a keyword's absence, so the
 # order stands in for it: Commando boosts automatic weapons that are not heavy, Gunslinger and Rifleman those that are neither.
 
@@ -228,10 +248,19 @@ keywords = ["CA_ObjType_ChemBad"]
 tag = "Aid"
 keywords = ["ObjectTypeChem"]
 
-# Components, and the scrap items the player carries them as, are resources. Other junk is scrap.
+# Components, and the scrap items the player carries them as, are resources. Other junk is scrap, unless a quest marks it, or it
+# is valuable.
 
 [[component]]
 tag = "Resource"
+
+[[junk]]
+tag = "Quest"
+flags = ["Quest"]
+
+[[junk]]
+tag = "Valuable"
+flags = ["Valuable"]
 
 [[junk]]
 tag = "Scrap"
@@ -242,3 +271,106 @@ keywords = ["isPowerArmorBattery"]
 
 [[ammo]]
 tag = "Ammo"
+
+# Books, keys, holotapes and other misc items take FIS's tags, from their keywords, holotape type and preview transform, the look the
+# game shows them by.
+
+# Publick Occurrences Expanded gives its newspapers the perk magazine keyword, though they teach nothing.
+
+[[book]]
+tag = "NotePubOcc"
+transforms = ["MiscNewspaper"]
+
+[[book]]
+tag = "PerkMag"
+keywords = ["PerkMagKeyword"]
+
+[[book]]
+tag = "Note"
+
+[[key]]
+tag = "Passcard"
+transforms = ["MiscIDCard"]
+
+[[key]]
+tag = "Password"
+transforms = ["MiscHolotape", "UH_MiscHolotapeFlipped01", "MiscNoteKey"]
+
+[[key]]
+tag = "Key"
+
+[[holotape]]
+tag = "Game"
+transforms = ["MiscHolotapeGame"]
+
+[[holotape]]
+tag = "Settings"
+flags = ["Crafted"]
+
+[[holotape]]
+tag = "HolotapeV"
+flags = ["Voice"]
+
+[[holotape]]
+tag = "HolotapeP"
+flags = ["Program"]
+
+[[holotape]]
+tag = "HolotapeT"
+flags = ["Terminal"]
+
+[[holotape]]
+tag = "Holotape"
+
+# A bobblehead stays one when a quest marks it.
+
+[[misc]]
+tag = "Mod"
+keywords = ["ObjectTypeLooseMod"]
+
+[[misc]]
+tag = "Mod"
+transforms = ["MiscMod01"]
+
+[[misc]]
+tag = "PerkBobblehead"
+keywords = ["BobbleheadKeyword"]
+
+[[misc]]
+tag = "Quest"
+flags = ["Quest"]
+
+[[misc]]
+tag = "Ammo"
+transforms = ["DLC05FireworkTransform", "DLC05FireworkFlareTransform"]
+
+[[misc]]
+tag = "Pipboy"
+transforms = ["DLC06MiscPipboy"]
+
+[[misc]]
+tag = "Passcard"
+transforms = ["MiscIDCard"]
+
+[[misc]]
+tag = "Lockpick"
+transforms = ["MiscBobby", "MiscBobbyAlt"]
+
+[[misc]]
+tag = "Currency"
+transforms = ["MiscToken", "MiscTokenNukaMedallion01", "MiscTokenNukacade"]
+
+[[misc]]
+tag = "Collectible"
+transforms = ["MiscModel", "MiscLunch"]
+
+[[misc]]
+tag = "NoteMisc"
+transforms = ["MiscNote02", "MiscRecipe", "MiscBlueprint", "MiscNewspaper", "MiscBookburnt", "DLC01Mq02Schematics_Transform"]
+
+[[misc]]
+tag = "Valuable"
+flags = ["Valuable"]
+
+[[misc]]
+tag = "Other"

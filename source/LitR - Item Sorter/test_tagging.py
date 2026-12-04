@@ -1,3 +1,4 @@
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,13 @@ from world import (
     AMMUNITION,
     APPAREL,
     COMPONENT,
+    HOLOTAPE,
     JUNK,
+    KEY,
+    KINDS,
+    MISCELLANEOUS,
     WEAPON,
+    WRITING,
     Item,
     NameOverride,
     NamingGroup,
@@ -25,8 +31,12 @@ KEYWORD_IDS = {
     'ArmorTypePower': 'PA:Fallout4.esm', 'ObjectTypeAlcohol': 'AL:Fallout4.esm', 'ObjectTypeSyringerAmmo': 'SY:Fallout4.esm',
     'ChemTypeStealthBoy': 'SB:Fallout4.esm', 'ObjectTypeNukaCola': 'NC:Fallout4.esm', 'ObjectTypeDrink': 'DR:Fallout4.esm',
     'ObjectTypeWater': 'WA:Fallout4.esm', 'ObjectTypeStimpak': 'ST:Fallout4.esm', 'ObjectTypeFood': 'FO:Fallout4.esm',
-    'CA_ObjType_ChemBad': 'CB:Fallout4.esm', 'ObjectTypeChem': 'CH:Fallout4.esm', 'isPowerArmorBattery': 'PB:Fallout4.esm'}
-RULES = Rules.load(CLASSIFICATION, KEYWORD_IDS)
+    'CA_ObjType_ChemBad': 'CB:Fallout4.esm', 'ObjectTypeChem': 'CH:Fallout4.esm', 'isPowerArmorBattery': 'PB:Fallout4.esm',
+    'PerkMagKeyword': 'PM:Fallout4.esm', 'ObjectTypeLooseMod': 'LM:Fallout4.esm', 'BobbleheadKeyword': 'BH:Fallout4.esm'}
+TRANSFORM_IDS = {
+    name: f'{name}:Fallout4.esm' for kind in KINDS for entry in tomllib.loads(CLASSIFICATION.read_text()).get(kind, [])
+    for name in entry.get('transforms', [])}
+RULES = Rules.load(CLASSIFICATION, KEYWORD_IDS, TRANSFORM_IDS)
 
 
 def weapon(form_key: str, *editor_ids: str, naming_group: str | None = GROUP) -> Item:
@@ -36,7 +46,7 @@ def weapon(form_key: str, *editor_ids: str, naming_group: str | None = GROUP) ->
 def run(*items: Item, overrides: tuple[NameOverride, ...] = ()) -> Tagging:
     world = World(
         {item.form_key: item for item in items}, {GROUP: NamingGroup(GROUP, 'dn_CommonGun', ())}, frozenset(),
-        {override.form_key: override for override in overrides}, KEYWORD_IDS, {})
+        {override.form_key: override for override in overrides}, KEYWORD_IDS, {}, TRANSFORM_IDS)
     return tag(world, RULES)
 
 
@@ -103,10 +113,10 @@ def test_tagged_replaces_an_earlier_tag() -> None:
 
 def test_a_rule_that_names_a_keyword_no_plugin_holds_fails_the_load(tmp_path: Path) -> None:
     path = tmp_path / 'classification.toml'
-    path.write_text('[[weapon]]\ntag = "Pistol"\nkeywords = ["NoSuchKeyword"]\n')
+    path.write_text('valuable_worth = 40\nperk_magazine = \"PerkMag\"\n\n[[weapon]]\ntag = "Pistol"\nkeywords = ["NoSuchKeyword"]\n')
 
     with pytest.raises(ValueError, match='NoSuchKeyword'):
-        Rules.load(path, KEYWORD_IDS)
+        Rules.load(path, KEYWORD_IDS, TRANSFORM_IDS)
 
 
 def test_a_rule_with_no_tag_fails_the_tag_set(tmp_path: Path) -> None:
@@ -162,10 +172,10 @@ def test_a_naming_rule_group_apparel_names_takes_a_tag_rule_on_each_keyword_the_
 
 def test_a_rule_that_names_a_slot_the_game_lacks_fails_the_load(tmp_path: Path) -> None:
     path = tmp_path / 'classification.toml'
-    path.write_text('other_race = "NonHuman"\n\n[[apparel]]\ntag = "Torso"\nslots = ["TorsoAmor"]\n')
+    path.write_text('other_race = "NonHuman"\nvaluable_worth = 40\nperk_magazine = \"PerkMag\"\n\n[[apparel]]\ntag = "Torso"\nslots = ["TorsoAmor"]\n')
 
     with pytest.raises(ValueError, match='TorsoAmor'):
-        Rules.load(path, KEYWORD_IDS)
+        Rules.load(path, KEYWORD_IDS, TRANSFORM_IDS)
 
 
 def test_a_classification_with_no_tag_for_apparel_of_other_races_fails_the_tag_set(tmp_path: Path) -> None:
@@ -176,8 +186,12 @@ def test_a_classification_with_no_tag_for_apparel_of_other_races_fails_the_tag_s
         tag_set(path)
 
 
-def carried(kind: str, *keywords: str, flags: tuple[str, ...] = ()) -> Item:
-    return Item('I:Mod.esp', kind, 'I', 'I', frozenset(KEYWORD_IDS[editor_id] for editor_id in keywords), None, flags=frozenset(flags))
+def carried(
+        kind: str, *keywords: str, flags: tuple[str, ...] = (), preview_transform: str | None = None, value: float = 0, weight: float = 0,
+        editor_id: str = 'I', name: str = 'I') -> Item:
+    return Item(
+        'I:Mod.esp', kind, editor_id, name, frozenset(KEYWORD_IDS[keyword] for keyword in keywords), None, flags=frozenset(flags),
+        preview_transform=TRANSFORM_IDS[preview_transform] if preview_transform else None, value=value, weight=weight)
 
 
 @pytest.mark.parametrize(('keywords', 'flags', 'expected'), [
@@ -211,7 +225,72 @@ def test_components_junk_and_ammo_take_their_kind_s_tags(item: Item, expected: s
 
 def test_a_rule_that_names_a_flag_its_kind_lacks_fails_the_load(tmp_path: Path) -> None:
     path = tmp_path / 'classification.toml'
-    path.write_text('other_race = "NonHuman"\n\n[[ammo]]\ntag = "Ammo"\nflags = ["Medicine"]\n')
+    path.write_text('other_race = "NonHuman"\nvaluable_worth = 40\nperk_magazine = \"PerkMag\"\n\n[[ammo]]\ntag = "Ammo"\nflags = ["Medicine"]\n')
 
     with pytest.raises(ValueError, match='Medicine'):
-        Rules.load(path, KEYWORD_IDS)
+        Rules.load(path, KEYWORD_IDS, TRANSFORM_IDS)
+
+
+@pytest.mark.parametrize(('item', 'expected'), [
+    (carried(MISCELLANEOUS, 'ObjectTypeLooseMod', flags=('Quest',)), 'Mod'),
+    (carried(MISCELLANEOUS, preview_transform='MiscMod01'), 'Mod'),
+    (carried(MISCELLANEOUS, 'BobbleheadKeyword', flags=('Quest',), value=30, weight=0.25), 'PerkBobblehead'),
+    (carried(MISCELLANEOUS, flags=('Quest',), preview_transform='MiscIDCard', value=250, weight=1), 'Quest'),
+    (carried(MISCELLANEOUS, preview_transform='MiscIDCard'), 'Passcard'),
+    (carried(MISCELLANEOUS, preview_transform='MiscModel', value=50, weight=1), 'Collectible'),
+    (carried(MISCELLANEOUS, value=40, weight=1), 'Valuable'),
+    (carried(MISCELLANEOUS, value=39, weight=1), 'Other'),
+    (carried(MISCELLANEOUS, value=100), 'Other'),
+    (carried(JUNK, flags=('Quest',), value=100, weight=1), 'Quest'),
+    (carried(JUNK, value=12, weight=0.1), 'Valuable'),
+    (carried(JUNK, value=3, weight=1), 'Scrap'),
+    (carried(HOLOTAPE, preview_transform='MiscHolotapeGame', flags=('Program',)), 'Game'),
+    (carried(HOLOTAPE, flags=('Terminal', 'Crafted')), 'Settings'),
+    (carried(HOLOTAPE, flags=('Voice',)), 'HolotapeV'),
+    (carried(HOLOTAPE, flags=('Terminal',)), 'HolotapeT'),
+    (carried(KEY, preview_transform='UH_MiscHolotapeFlipped01'), 'Password'),
+    (carried(KEY), 'Key'),
+    (carried(WRITING, 'PerkMagKeyword', preview_transform='MiscNewspaper'), 'NotePubOcc'),
+    (carried(WRITING, 'PerkMagKeyword'), 'PerkMag'),
+    (carried(WRITING, preview_transform='MiscNewspaper'), 'NotePubOcc'),
+    (carried(WRITING), 'Note'),
+])
+def test_misc_items_take_the_tag_of_the_first_rule_their_keywords_flags_worth_and_look_match(item: Item, expected: str) -> None:
+    assert run(item).items == {'I:Mod.esp': expected}
+
+
+@pytest.mark.parametrize(('item', 'expected'), [
+    (carried(WRITING, 'PerkMagKeyword', editor_id='PerkMagGunsAndBullets08', name='Guns and Bullets'), {'I:Mod.esp': '08'}),
+    (carried(WRITING, 'PerkMagKeyword', editor_id='DLC04_PerkMagScav03', name='SCAV! Issue #3'), {}),
+    (carried(WRITING, editor_id='DN123_Note02', name='Note'), {}),
+])
+def test_a_perk_magazine_whose_name_holds_no_number_takes_its_issue_from_its_editor_id(item: Item, expected: dict[str, str]) -> None:
+    assert run(item).issues == expected
+
+
+def test_tagged_follows_the_name_with_its_issue_number() -> None:
+    assert tagged('PerkMag', 'Guns and Bullets', '08') == '[PerkMag] Guns and Bullets #08'
+
+
+def test_a_rule_that_names_a_preview_transform_no_plugin_holds_fails_the_load(tmp_path: Path) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text('other_race = "NonHuman"\nvaluable_worth = 40\nperk_magazine = \"PerkMag\"\n\n[[key]]\ntag = "Passcard"\ntransforms = ["MiscIDCrad"]\n')
+
+    with pytest.raises(ValueError, match='MiscIDCrad'):
+        Rules.load(path, KEYWORD_IDS, TRANSFORM_IDS)
+
+
+def test_a_record_whose_editor_id_has_a_no_tag_prefix_is_neither_tagged_nor_untagged() -> None:
+    holder = Item('H:Mod.esp', MISCELLANEOUS, 'WSFW_NameHolder_Settlement008', 'Replace Name', frozenset(), None)
+
+    result = run(holder)
+
+    assert (result.items, result.untagged) == ({}, frozenset())
+
+
+def test_a_no_tag_entry_with_no_reason_fails_the_load(tmp_path: Path) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text('other_race = "NonHuman"\nvaluable_worth = 40\nperk_magazine = \"PerkMag\"\n\n[[no_tag]]\nprefix = "WSFW_NameHolder_"\n')
+
+    with pytest.raises(ValueError, match='reason'):
+        Rules.load(path, KEYWORD_IDS, TRANSFORM_IDS)

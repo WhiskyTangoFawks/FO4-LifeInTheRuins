@@ -66,7 +66,7 @@ def _items(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
             continue
         body = copy.deepcopy(world.records[key].body)
         if item.naming_group is None:
-            body[NAME] = _name(tagged(item_tag, item.name))
+            body[NAME] = _name(tagged(item_tag, item.name, tagging.issues.get(key)))
         else:
             body[KEYWORDS] = sorted({*(body.get(KEYWORDS) or []), tagging.keywords[item_tag]})
             body[NAME] = _name(LEADING_LABEL.sub('', item.name))
@@ -100,7 +100,7 @@ def report(world: World, tagging: Tagging, naming: Naming) -> list[str]:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format='%(message)s')
     world = read(scripted_merges())
-    tagging = tag(world, Rules.load(CLASSIFICATION, world.keyword_ids))
+    tagging = tag(world, Rules.load(CLASSIFICATION, world.keyword_ids, world.transform_ids))
     naming = order(world.naming_groups, tagging.naming_rules, base_names())
     plugin = medit.make_patch_plugin(PLUGIN, MOD, records(world, tagging, naming), flags=[], replace=True)
     for diagnostic in plugin.diagnostics:

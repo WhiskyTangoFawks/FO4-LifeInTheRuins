@@ -16,11 +16,11 @@ A weapon's tag group is the combat perk for how the player uses it.
 
 An apparel item's tag group is the slot the player fills with it: head, face, the clothing under armor, torso, arms, and legs, with left and right together. An item that covers several slots goes in the group of its outermost or largest part, and one that takes the body slot is clothing. Items that fill no clothing or armor slot share a tag group. Power armor has its own, as its pieces go on a frame. So does apparel the player cannot wear, such as kids' clothes and dog armor, as the player only gives it away.
 
-Aid, misc, junk and ammo take FIS's stock tag groups, and misc gains one for quest items, apart from loot ([specification](specification.md), player story 6). Items that only open a menu have a tag group of their own, as the player never uses them as items.
+Aid, misc, junk, mods and ammo take FIS's stock tag groups, and misc gains one for quest items, apart from loot ([specification](specification.md), player story 6). Items that only open a menu have a tag group of their own, as the player never uses them as items.
 
 ## Classification
 
-An item's tag comes from what its data says it is: its record type, then its keywords, flags and attach points. An exception wins over the data, and the item's name is the last resort. A misc or junk item is valuable by its value for its weight alone.
+An item's tag comes from what its data says it is: its record type, then its keywords, flags, attach points and preview transform, and the quests and recipes that use it. An exception wins over the data, and the item's name is the last resort. A misc or junk item is valuable by its value for its weight alone. A quest item is one a quest marks as a quest object. A holotape that a recipe crafts only opens a menu, as no quest or place hands it out. A record whose name a mod's script shows as text gets no tag.
 
 ## Weapons and armor
 

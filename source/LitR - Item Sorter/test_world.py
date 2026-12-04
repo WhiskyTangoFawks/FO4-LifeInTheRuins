@@ -7,8 +7,12 @@ from world import (
     AID,
     AMMUNITION,
     COMPONENT,
+    HOLOTAPE,
     JUNK,
+    KEY,
+    MISCELLANEOUS,
     PLAYER_RACE,
+    WRITING,
     Merge,
     NameOverride,
     NameRule,
@@ -173,7 +177,7 @@ def test_the_player_carries_aid_with_a_model_playable_ammo_junk_components_and_t
 
     assert {key: item.kind for key, item in world.items.items()} == {
         'Stimpak:Mod.esp': AID, 'Round:Mod.esp': AMMUNITION, 'c_Steel:Mod.esp': COMPONENT, 'Steel:Mod.esp': COMPONENT, 'Can:Mod.esp': JUNK,
-        'c_Asbestos:Mod.esp': COMPONENT}
+        'c_Asbestos:Mod.esp': COMPONENT, 'Key:Mod.esp': MISCELLANEOUS, 'LooseMod:Mod.esp': MISCELLANEOUS}
     assert world.items['Stimpak:Mod.esp'].flags == {'Medicine'}
 
 
@@ -183,3 +187,43 @@ def test_a_leveled_lists_override_name_names_the_weapon_it_spawns_and_not_the_am
     ammo = Record('A:Mod.esp', 'ammo', 'Ammo', {'Name': name('Missile')})
 
     assert resolve([unique, weap('G:Mod.esp'), ammo]).name_overrides['L:Mod.esp'].items == {'G:Mod.esp'}
+
+
+def carried(form_key: str, record_type: str, **body: object) -> Record:
+    return Record(form_key, record_type, form_key.partition(':')[0], {'Name': name(form_key), **body})
+
+
+def test_books_keys_and_holotapes_are_items_of_their_own_kinds_and_a_holotape_has_its_type() -> None:
+    world = resolve([
+        carried('Note:Mod.esp', 'book'), carried('Key:Mod.esp', 'keym'),
+        carried('Tape:Mod.esp', 'note', Data={'MutagenObjectType': 'HolotapeVoice'})])
+
+    assert {key: (item.kind, item.flags) for key, item in world.items.items()} == {
+        'Note:Mod.esp': (WRITING, frozenset()), 'Key:Mod.esp': (KEY, frozenset()), 'Tape:Mod.esp': (HOLOTAPE, {'Voice'})}
+
+
+def test_a_holotape_a_recipe_crafts_is_crafted_and_a_misc_item_a_recipe_crafts_is_no_quest_item() -> None:
+    world = resolve([
+        carried('Tape:Mod.esp', 'note', Data={'MutagenObjectType': 'HolotapeTerminal'}), carried('Box:Mod.esp', 'misc'),
+        Record('T:Mod.esp', 'cobj', 'T_co', {'CreatedObject': 'Tape:Mod.esp'}), Record('B:Mod.esp', 'cobj', 'B_co', {'CreatedObject': 'Box:Mod.esp'})])
+
+    assert (world.items['Tape:Mod.esp'].flags, world.items['Box:Mod.esp'].flags) == ({'Terminal', 'Crafted'}, frozenset())
+
+
+def test_a_misc_or_junk_item_a_quest_object_alias_creates_or_forces_is_a_quest_item() -> None:
+    quest = Record('Q:Mod.esp', 'qust', 'Quest', {'Aliases': [
+        {'Flags': ['QuestObject'], 'CreateReferenceToObject': {'Object': 'Created:Mod.esp'}},
+        {'Flags': ['QuestObject', 'Optional'], 'ForcedReference': 'Ref:Mod.esp'},
+        {'Flags': ['Optional'], 'CreateReferenceToObject': {'Object': 'Loot:Mod.esp'}}]})
+    world = resolve([
+        quest, Record('Ref:Mod.esp', 'refr', '', {'Base': 'Forced:Mod.esp'}), carried('Created:Mod.esp', 'misc'),
+        carried('Forced:Mod.esp', 'misc', Components=[{'Component': 'c_Steel:Mod.esp', 'Count': 1}]), carried('Loot:Mod.esp', 'misc')])
+
+    assert {key: item.flags for key, item in world.items.items()} == {
+        'Created:Mod.esp': {'Quest'}, 'Forced:Mod.esp': {'Quest'}, 'Loot:Mod.esp': frozenset()}
+
+
+def test_a_misc_item_has_its_preview_transform_value_and_weight() -> None:
+    item = resolve([carried('Watch:Mod.esp', 'misc', PreviewTransform='W:Fallout4.esm', Value=100, Weight=0.5)]).items['Watch:Mod.esp']
+
+    assert (item.preview_transform, item.value, item.weight) == ('W:Fallout4.esm', 100, 0.5)

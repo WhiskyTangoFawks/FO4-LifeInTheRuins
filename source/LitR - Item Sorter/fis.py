@@ -14,7 +14,9 @@ TAG_CONFIGURATION = Path('Interface/ItemSorter/FIS/TagConfiguration.Addons') / A
 TAG_GROUPS = Path('Interface/ItemSorter/FIS/Categories.Addons') / ADD_ON
 ICON_LIBRARY = 'FallUI_IconLib.swf'
 TABS = {'weapons': ('pip_weapons', 'con_weapons'), 'apparel': ('pip_apparel', 'con_apparel')}
+KEPT_TABS = {'misc': ('pip_misc', 'con_misc_other'), 'junk': ('pip_junk', 'con_junk')}
 ALL = 'all'
+TAG_GROUP_IDS, ADD_GROUPS = 'taggroups', 'add-taggroups'
 
 log = logging.getLogger('item_sorter')
 
@@ -37,11 +39,14 @@ class TagGroup:
 class Config:
     """fis_tags are the tags FIS's own configuration gives an icon; icons gives the rest theirs. left_to_fis are the tags LitR adds no
     tag group for, as FIS's own categories group them or show them under All. tabs holds each tab's tag groups, in order, by the
-    tab's name in TABS."""
+    tab's name in TABS: they replace FIS's. groups are LitR's other tag groups. added holds the ids of the tag groups, LitR's or
+    FIS's, that follow FIS's own in each tab, by its name in KEPT_TABS."""
     fis_tags: frozenset[str]
     left_to_fis: frozenset[str]
     icons: Mapping[str, Icon]
     tabs: Mapping[str, tuple[TagGroup, ...]]
+    groups: tuple[TagGroup, ...]
+    added: Mapping[str, tuple[str, ...]]
 
     @classmethod
     def load(cls, path: Path) -> 'Config':
@@ -51,7 +56,9 @@ class Config:
             frozenset(data['fis_tags']),
             frozenset(data['left_to_fis']),
             {tag: Icon(entry['icon'], entry['colour']) for tag, entry in data.get('icons', {}).items()},
-            {tab: tuple(TagGroup(group['id'], group['name'], group['icon_tag'], tuple(group['tags'])) for group in data[tab]) for tab in TABS})
+            {tab: tuple(TagGroup(group['id'], group['name'], group['icon_tag'], tuple(group['tags'])) for group in data[tab]) for tab in TABS},
+            tuple(TagGroup(group['id'], group['name'], group['icon_tag'], tuple(group['tags'])) for group in data['groups']),
+            {tab: tuple(data['added'][tab]) for tab in KEPT_TABS})
 
 
 def problems(tags: frozenset[str], config: Config) -> list[str]:
@@ -61,6 +68,8 @@ def problems(tags: frozenset[str], config: Config) -> list[str]:
     found += [f'{tag} is in no tag group' for tag in sorted(tags - set(grouped) - config.left_to_fis)]
     found += [f'{tag} is in a tag group but the classification never gives it' for tag in sorted(set(grouped) - tags)]
     found += [f'{tag} is in more than one tag group' for tag in sorted({tag for tag in grouped if grouped.count(tag) > 1})]
+    added = {group_id for ids in config.added.values() for group_id in ids}
+    found += [f'{group.id} is in no tab' for group in config.groups if group.id not in added]
     return found
 
 
@@ -78,16 +87,16 @@ def tag_groups(config: Config) -> str:
     for group in _groups(config):
         ElementTree.SubElement(groups, 'taggroup', id=group.id, icontag=group.icon_tag, name=group.name, tags=','.join(group.tags))
     pipboy, container = ElementTree.SubElement(root, 'pipboy'), ElementTree.SubElement(root, 'container')
-    for tab, tab_groups in config.tabs.items():
-        ids = [group.id for group in tab_groups]
-        pipboy_tab, container_tab = TABS[tab]
-        ElementTree.SubElement(pipboy, 'tab', id=pipboy_tab, taggroups=','.join([ALL, *ids]))
-        ElementTree.SubElement(container, 'tab', id=container_tab, taggroups=','.join(ids))
+    tabs = [(TABS[tab], TAG_GROUP_IDS, [group.id for group in tab_groups], [ALL]) for tab, tab_groups in config.tabs.items()]
+    tabs += [(KEPT_TABS[tab], ADD_GROUPS, list(ids), []) for tab, ids in config.added.items()]
+    for (pipboy_tab, container_tab), attribute, ids, pipboy_only in tabs:
+        ElementTree.SubElement(pipboy, 'tab', {'id': pipboy_tab, attribute: ','.join([*pipboy_only, *ids])})
+        ElementTree.SubElement(container, 'tab', {'id': container_tab, attribute: ','.join(ids)})
     return _text(root)
 
 
 def _groups(config: Config) -> list[TagGroup]:
-    return [group for tab_groups in config.tabs.values() for group in tab_groups]
+    return [*(group for tab_groups in config.tabs.values() for group in tab_groups), *config.groups]
 
 
 def _text(root: ElementTree.Element) -> str:
