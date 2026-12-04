@@ -1,9 +1,11 @@
+from dataclasses import replace
+
 from medit import NewRecord
 
 from naming import NO_BASE_NAME, order
 from patch import records, report
-from tagging import CLASSIFICATION, Rules, tag
-from test_tagging import KEYWORD_IDS, TRANSFORM_IDS
+from tagging import ExceptionRule, tag
+from test_tagging import KEYWORD_IDS, RULES
 from world import PLAYER_RACE, Record, resolve
 
 PISTOL, THROWN = KEYWORD_IDS['WeaponTypePistol'], KEYWORD_IDS['WeaponTypeThrown']
@@ -24,7 +26,7 @@ def test_the_patch_tags_and_orders_a_weapons_naming_rule_group_and_tags_the_name
         Record('Q:Mod.esp', 'qust', 'Quest', {'FormKey': 'Q:Mod.esp', 'Aliases': [{'DisplayName': 'M:Mod.esp', 'CreateReferenceToObject': {'Object': 'G:Mod.esp'}}]}),
     ])
 
-    tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS, TRANSFORM_IDS))
+    tagging = tag(world, RULES)
     written = {body['FormKey']: body for body in records(world, tagging, order(world.naming_groups, tagging.naming_rules, {})) if isinstance(body, dict)}
 
     assert set(written) == {'I:Mod.esp', 'G:Mod.esp', 'L:Mod.esp', 'M:Mod.esp'}
@@ -41,12 +43,26 @@ def test_the_report_names_what_the_run_could_not_tag_order_or_place() -> None:
         Record('I:Mod.esp', 'innr', 'dn_PowerArmor', {'FormKey': 'I:Mod.esp', 'RuleSets': [{'Names': [{'Name': name('Helmet'), 'Index': 0}]}]}),
         Record('B:Mod.esp', 'innr', 'dn_BACKUP', {'FormKey': 'B:Mod.esp', 'RuleSets': []}),
     ])
-    tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS, TRANSFORM_IDS))
+    tagging = tag(world, RULES)
 
     lines = report(world, tagging, order(world.naming_groups, tagging.naming_rules, {}))
 
     assert lines[lines.index('# Untagged') + 1:] == [
         'Paddle\tU:Mod.esp', '', '# Unordered', f'dn_PowerArmor\tI:Mod.esp\t{NO_BASE_NAME}', '', '# Unplaced', 'dn_BACKUP\tB:Mod.esp']
+
+
+def test_the_patch_adds_the_tag_keyword_to_a_weapon_named_at_runtime_that_an_exception_tags_and_leads_its_group_with_the_rule() -> None:
+    world = resolve([
+        Record('U:Mod.esp', 'weap', 'Paddle', {'FormKey': 'U:Mod.esp', 'Name': name('Paddle Ball'), 'InstanceNaming': 'I:Mod.esp'}),
+        Record('I:Mod.esp', 'innr', 'dn_CommonGun', {'FormKey': 'I:Mod.esp', 'RuleSets': [{'Names': [{'Name': name('*'), 'Index': 0}]}]}),
+    ])
+    tagging = tag(world, replace(RULES, exceptions=(ExceptionRule(('Paddle',), 'Other'),)))
+    other = tagging.keywords['Other']
+
+    written = {body['FormKey']: body for body in records(world, tagging, order(world.naming_groups, tagging.naming_rules, {})) if isinstance(body, dict)}
+
+    assert (written['U:Mod.esp']['Keywords'], written['U:Mod.esp']['Name']) == ([other], name('Paddle Ball'))
+    assert written['I:Mod.esp']['RuleSets'][0]['Names'][0] == {'Name': name('[Other]'), 'Keywords': [other], 'Index': 0}
 
 
 def test_the_patch_adds_the_tag_keyword_to_apparel_named_at_runtime_and_drops_an_earlier_label_from_its_name() -> None:
@@ -57,7 +73,7 @@ def test_the_patch_adds_the_tag_keyword_to_apparel_named_at_runtime_and_drops_an
         Record('H:Mod.esp', 'arma', 'VestAA', {'FormKey': 'H:Mod.esp', 'Race': PLAYER_RACE}),
         Record('I:Mod.esp', 'innr', 'dn_CommonArmor', {'FormKey': 'I:Mod.esp', 'RuleSets': [{'Names': [{'Name': name('*'), 'Index': 0}]}]}),
     ])
-    tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS, TRANSFORM_IDS))
+    tagging = tag(world, RULES)
 
     made = records(world, tagging, order(world.naming_groups, tagging.naming_rules, {}))
 
@@ -79,7 +95,7 @@ def test_the_patch_tags_the_names_of_aid_junk_components_and_misc_items_and_numb
         Record('M:Mod.esp', 'book', 'PerkMagGunsAndBullets08', {'FormKey': 'M:Mod.esp', 'Name': name('Guns and Bullets'), 'Keywords': ['PM:Fallout4.esm']}),
     ])
 
-    tagging = tag(world, Rules.load(CLASSIFICATION, KEYWORD_IDS, TRANSFORM_IDS))
+    tagging = tag(world, RULES)
     written = {body['FormKey']: body['Name'] for body in records(world, tagging, order(world.naming_groups, tagging.naming_rules, {})) if isinstance(body, dict)}
 
     assert written == {

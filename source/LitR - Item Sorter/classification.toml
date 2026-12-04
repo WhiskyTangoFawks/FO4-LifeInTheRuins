@@ -7,19 +7,161 @@ valuable_worth = 40
 # A perk magazine whose name holds no number takes its issue number from the end of its EditorID.
 perk_magazine = "PerkMag"
 
-# Records that get no tag on purpose, by EditorID prefix: a mod's script shows their names as text, so a tag would show in it.
+# Each item or name override whose EditorID begins with one of an exception's prefixes takes its tag in place of the one its data gives,
+# or no tag where it names none. The first exception that matches wins.
 
-[[no_tag]]
-prefix = "WSFW_NameHolder_"
+[[exception]]
+prefixes = ["WSFW_NameHolder_"]
 reason = "Workshop Framework's UI manager shows each name as a settlement's name."
 
-[[no_tag]]
-prefix = "kgConq_AssaultQuestVerb_"
+[[exception]]
+prefixes = ["kgConq_AssaultQuestVerb_"]
 reason = "Workshop Framework's assault manager shows each name as the verb of an assault."
 
-[[no_tag]]
-prefix = "CSE_Name_"
+[[exception]]
+prefixes = ["CSE_Name_"]
 reason = "Companion Status Enhanced's HUD manager shows each name as a HUD label."
+
+[[exception]]
+prefixes = ["IAF_TEST_"]
+reason = "Immersive Animation Framework's test items, which no list, container or recipe holds."
+
+[[exception]]
+prefixes = ["DLC02WorkshopDetectLifeTest"]
+reason = "A test record nothing holds."
+
+[[exception]]
+prefixes = ["HC_Sippable"]
+reason = "Survival mode drinks them from a water source, so they never reach an inventory."
+
+[[exception]]
+prefixes = ["DLC04GZVaultTec_Experiment"]
+reason = "The Galactic Zone's triggers apply them, so they never reach an inventory."
+
+[[exception]]
+prefixes = ["GasTrapDummy", "DLC04FakeAlienBlasterTurret"]
+reason = "A trap's or a turret's own weapon, which the player never holds."
+
+[[exception]]
+prefixes = ["RailwayRifle_Fake"]
+reason = "The prop Tinker Tom holds in a conversation."
+
+[[exception]]
+prefixes = ["VRWorkshopShared_GaussRifle_NonPlayable"]
+reason = "The VR workshop's simulated settlers carry it."
+
+[[exception]]
+prefixes = ["DLC04AnimatronicAlienBlaster"]
+reason = "The Galactic Zone's animatronic aliens' weapon."
+
+[[exception]]
+prefixes = [
+    "Aspiration_Weapon_BoS_PlasmaGunax90Fury", "AR_CustomItem_DoNotPlaceDirectly_AR_MQ207EnclavePlasmaGun", "DLC03_LL_M4_Weapon"
+]
+reason = "Lunar Arsenal's leveled lists spawn the weapon as a pistol, a rifle or an automatic, so no one tag fits the name."
+
+[[exception]]
+prefixes = ["DLC03_CustomItem_DoNotPlaceDirectly_AtomsBulwark"]
+reason = "Lunar Arsenal's leveled list spawns either arm or the torso, so no one tag fits the name."
+
+[[exception]]
+prefixes = [
+    "MS04_DiagnosticKit_OBSOLETE", "Min03_ShapedCharge", "BoSR02_Drive", "RR201TomsHolotape", "OverdueBook",
+    "DN011CompressedDataHolotape", "MS07ShemAlloy", "BoSReactorCoolant", "BoSTechnicalDocument", "FolderPapers02",
+    "DLC01MQ03RobotPart00", "DLC01MQ03RobotPart01", "DLC01MQ03RobotPart02", "DLC01MQ04JezebelHead", "DLC03AtomM02MapHalf1",
+    "DLC03AtomM02MapHalf2", "DLC03AtomM02FlyerWhole", "DLC03DataItem", "DLC03FH_FF03bMirelurkCarapace", "DLC03MQ06_PowerRelayCoil",
+    "DLC03_VaultSuitPackage118", "DLC06WorkshopControlBoard0", "DLC04_Nukacade_AtomicRollersBall01", "DLC04GZ_StarCore",
+    "DLC04_RQ_CacheSupplies", "DLC04MS01_NukaColaFormula", "DLC04_ProjectCobaltSchematics", "MS04_ShroudCostume", "RRR03RFIDDevice",
+    "BoSM02_HolotagClarke", "BoSR02_Sensor", "BoSR02_Capacitor", "DLC03_AcadiaM01_SynthComponent", "DLC03FarHarborFF02_PowerModule",
+    "DLC03FogCondensorJug02", "DN154_ButtercupToy", "BoS303BerylliumAgitator", "MS07bGildedGrasshopper01", "BoSBloodSample",
+    "DLC03V118CrateOfValuables", "DLC03VRComponent01Scrap", "DLC03VRComponent02Scrap", "RRR09CarePackage"
+]
+tag = "Quest"
+reason = "A script fills the quest alias that marks it, so no alias flag shows it."
+
+[[exception]]
+prefixes = ["DN015_Puz", "DN015_FakeSample", "DLC03AtomM01_MotherIcon"]
+tag = "Quest"
+reason = "A quest item that carries the bobblehead keyword."
+
+[[exception]]
+prefixes = ["BloatflyGland"]
+tag = "Other"
+reason = "One quest marks it, but it is common loot and an ingredient."
+
+[[exception]]
+prefixes = ["FusionPulseCharge"]
+tag = "Scrap"
+reason = "America Rising 2's quests mark one, but it is common loot."
+
+[[exception]]
+prefixes = ["LFO_BoxOfNails"]
+tag = "Other"
+reason = "It borrows the bobby pin box's look."
+
+[[exception]]
+prefixes = [
+    "Caps001", "SubwayTicket", "DLC04MS03_GrandchesterTicket", "f3DNPC_ParadiseBay_Ticket"
+]
+tag = "Currency"
+reason = "Caps, tokens and tickets with no token look."
+
+[[exception]]
+prefixes = [
+    "DN009_SynthTerminalPassword", "DN020_Password", "DN040_BossPassword", "DN047_FourLeafSecurityPassword", "RR201CodeDPassword",
+    "DN083_Password", "ccFSVFO4007_PasswordHint"
+]
+tag = "Password"
+reason = "A note that gives a password."
+
+[[exception]]
+prefixes = ["DLC03_V118_Keycard_"]
+tag = "Passcard"
+reason = "Vault 118's keycards are keys with no card look."
+
+[[exception]]
+prefixes = ["ClothesDog_"]
+tag = "NonHuman"
+reason = "Dogmeat's gear: some of its armatures fit the player, who sees nothing of it."
+
+[[exception]]
+prefixes = [
+    "HoloTime_Holotape", "backpack_vn_cheatholotape", "BTInt_Options_Holotape", "DCG_CheatHolotape", "def_w_config_holotape"
+]
+tag = "Settings"
+reason = "It only opens a mod's settings, but a quest, not a recipe, hands it out."
+
+[[exception]]
+prefixes = ["SKK_PUMenuItem", "RTARailroadTravelAgentPotion", "def_w_exp2_sw"]
+tag = "Settings"
+reason = "Using it opens a mod's menu or switches its setting."
+
+[[exception]]
+prefixes = ["MS17DeezerLemonade", "DLC03CoA_WareBrew", "DLC03_Sludge"]
+tag = "Drink"
+reason = "A drink with no drink keyword: the sludges carry the Medicine flag."
+
+[[exception]]
+prefixes = [
+    "DLC03_RawSap", "00sots_Dae_DaemonEgg", "f3DNPC_AudreyTzenIngredient", "BrainGround04"
+]
+tag = "Food"
+reason = "Food with no food keyword."
+
+[[exception]]
+prefixes = ["f3DNPC_AudreyTzen_PsychoChem"]
+tag = "Chem"
+reason = "A chem with no chem keyword."
+
+[[exception]]
+prefixes = ["DogWhistle", "FTS_TravelSignMileStonePotion"]
+tag = "Other"
+reason = "Not aid: one calls a dog, the other places a travel marker."
+
+[[exception]]
+prefixes = ["FlareGun", "DLC04_PaddleBall"]
+tag = "Other"
+reason = "No combat perk boosts it, as it carries no weapon class keyword."
 
 # A weapon takes the tag of the first rule whose keywords it has all of. Naming rules cannot test for a keyword's absence, so the
 # order stands in for it: Commando boosts automatic weapons that are not heavy, Gunslinger and Rifleman those that are neither.

@@ -1,5 +1,5 @@
-# The base name of each naming rule group no rule set of which holds *, the item's own name: its rule sets by position, from 0. Groups by
-# EditorID.
+# The base name of each naming rule group where * does not give it: no rule set holds *, the item's own name, or a rule set after * holds a
+# descriptor. Its rule sets by position, from 0. Groups by EditorID.
 
 [[base_name]]
 group = "dn_PowerArmor"
@@ -60,3 +60,13 @@ reason = "Rule set 1 names the piece."
 group = "dn_SuperMutant_EyeWear_Helmet_Misc"
 rule_sets = [1, 6]
 reason = "Rule set 1 names the piece, and rule set 6 the eye bandage's side."
+
+[[base_name]]
+group = "dn_CommonMelee"
+rule_sets = [2]
+reason = "Rule set 4, from America Rising 2, holds (Broken) and (Recharging), the weapon's state."
+
+[[base_name]]
+group = "Graf_innr_CommonArmor"
+rule_sets = [2]
+reason = "Rule set 3 holds the armor's colour."

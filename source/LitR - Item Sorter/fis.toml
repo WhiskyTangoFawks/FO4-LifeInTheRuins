@@ -6,7 +6,7 @@ fis_tags = [
     "PerkMag", "PerkBobblehead", "Key", "Password", "Passcard", "Game", "Settings", "HolotapeV", "HolotapeP", "HolotapeT", "Holotape",
     "Mod", "Pipboy", "Lockpick", "Currency", "Collectible", "Other"]
 
-# Tags LitR adds no tag group for, as FIS's own categories group the aid, misc, junk and ammo tabs. FIS's groups leave out
+# Tags LitR adds no tag group for in the aid, misc, junk and ammo tabs, as FIS's own categories group them. FIS's groups leave out
 # StealthBoy, SyringerDart, Pipboy and Lockpick, so those show under All. The mods tab has no groups.
 left_to_fis = [
     "Aid", "Chem", "Food", "Drink", "Liquor", "SyringerDart", "StealthBoy", "Resource", "Scrap", "Ammo", "FusionCore", "Valuable",
@@ -83,6 +83,12 @@ id = "litr_heavies"
 name = "«${Heavy_guns}»"
 icon_tag = "Heavy"
 tags = ["Heavy"]
+
+[[weapons]]
+id = "litr_other_weapons"
+name = "Other"
+icon_tag = "Other"
+tags = ["Other"]
 
 # The apparel tab's tag groups.
 

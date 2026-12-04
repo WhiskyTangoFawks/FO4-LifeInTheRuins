@@ -90,7 +90,7 @@ def test_a_leveled_lists_override_name_reaches_the_weapons_of_the_lists_it_holds
 
     world = resolve([weap('G:Mod.esp'), inner, outer])
 
-    assert world.name_overrides == {'O:Mod.esp': NameOverride('O:Mod.esp', 'OverrideName', "Overseer's Guardian", frozenset({'G:Mod.esp'}))}
+    assert world.name_overrides == {'O:Mod.esp': NameOverride('O:Mod.esp', 'Outer', 'OverrideName', "Overseer's Guardian", frozenset({'G:Mod.esp'}))}
 
 
 def test_a_quest_alias_that_creates_a_weapon_names_it_by_its_display_name() -> None:
@@ -101,7 +101,23 @@ def test_a_quest_alias_that_creates_a_weapon_names_it_by_its_display_name() -> N
 
     world = resolve([weap('G:Mod.esp'), message, quest])
 
-    assert world.name_overrides['M:Fallout4.esm'] == NameOverride('M:Fallout4.esm', 'Name', 'Ashmaker', frozenset({'G:Mod.esp'}))
+    assert world.name_overrides['M:Fallout4.esm'] == NameOverride('M:Fallout4.esm', 'MS16FahrenheitGunName', 'Name', 'Ashmaker', frozenset({'G:Mod.esp'}))
+
+
+def test_a_quest_alias_a_custom_item_script_forces_a_weapon_into_names_it_by_its_display_name_whichever_quest_holds_it() -> None:
+    message = Record('M:Fallout4.esm', 'mesg', 'BoSMarshal_MaxsonFinalJudgment', {'Name': name('Final Judgment')})
+    spawn = Record('L:Fallout4.esm', 'lvli', 'MaxsonsGatling', {'Entries': [{'Data': {'Reference': 'G:Mod.esp'}}]})
+    item_data = {'Members': [
+        {'Name': 'LeveledListToSpawnFrom', 'Object': 'L:Fallout4.esm'},
+        {'Name': 'AliasToForceItemInto', 'Object': 'R:Fallout4.esm', 'Alias': 28}]}
+    custom_items = Record('C:Fallout4.esm', 'qust', 'CustomItemQuest', {'VirtualMachineAdapter': {'Scripts': [
+        {'Name': 'CustomItemQuestScript', 'Properties': [{'Name': 'ItemData', 'Structs': [item_data]}]}]}})
+    reservations = Record('R:Fallout4.esm', 'qust', 'BoSReservations', {'Aliases': [{'ID': 28, 'DisplayName': 'M:Fallout4.esm'}]})
+
+    world = resolve([weap('G:Mod.esp'), message, spawn, custom_items, reservations])
+
+    assert world.name_overrides['M:Fallout4.esm'] == NameOverride(
+        'M:Fallout4.esm', 'BoSMarshal_MaxsonFinalJudgment', 'Name', 'Final Judgment', frozenset({'G:Mod.esp'}))
 
 
 def test_a_group_a_quest_script_merges_into_a_named_group_is_its_source() -> None:

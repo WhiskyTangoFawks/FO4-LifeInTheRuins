@@ -1,9 +1,19 @@
 import tomllib
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from tagging import CLASSIFICATION, Rules, Tagging, TagRule, tag, tag_set, tagged
+from tagging import (
+    CLASSIFICATION,
+    ExceptionRule,
+    Rules,
+    Tagging,
+    TagRule,
+    tag,
+    tag_set,
+    tagged,
+)
 from world import (
     AID,
     AMMUNITION,
@@ -36,18 +46,22 @@ KEYWORD_IDS = {
 TRANSFORM_IDS = {
     name: f'{name}:Fallout4.esm' for kind in KINDS for entry in tomllib.loads(CLASSIFICATION.read_text()).get(kind, [])
     for name in entry.get('transforms', [])}
-RULES = Rules.load(CLASSIFICATION, KEYWORD_IDS, TRANSFORM_IDS)
+RULES = replace(Rules.load(CLASSIFICATION, KEYWORD_IDS, TRANSFORM_IDS), exceptions=())
 
 
 def weapon(form_key: str, *editor_ids: str, naming_group: str | None = GROUP) -> Item:
     return Item(form_key, WEAPON, form_key, form_key, frozenset(KEYWORD_IDS[editor_id] for editor_id in editor_ids), naming_group)
 
 
-def run(*items: Item, overrides: tuple[NameOverride, ...] = ()) -> Tagging:
+def run(*items: Item, overrides: tuple[NameOverride, ...] = (), rules: Rules = RULES) -> Tagging:
     world = World(
         {item.form_key: item for item in items}, {GROUP: NamingGroup(GROUP, 'dn_CommonGun', ())}, frozenset(),
         {override.form_key: override for override in overrides}, KEYWORD_IDS, {}, TRANSFORM_IDS)
-    return tag(world, RULES)
+    return tag(world, rules)
+
+
+def excepting(*exceptions: ExceptionRule) -> Rules:
+    return replace(RULES, exceptions=exceptions)
 
 
 @pytest.mark.parametrize(('editor_ids', 'expected'), [
@@ -94,7 +108,7 @@ def test_a_weapon_whose_naming_rule_group_the_world_lacks_is_untagged() -> None:
 
 
 def test_a_name_override_takes_the_tag_of_the_weapon_it_spawns() -> None:
-    result = run(weapon('W:Mod.esp', 'WeaponTypeRifle'), overrides=(NameOverride('L:Mod.esp', 'OverrideName', 'Unique', frozenset({'W:Mod.esp'})),))
+    result = run(weapon('W:Mod.esp', 'WeaponTypeRifle'), overrides=(NameOverride('L:Mod.esp', 'Unique', 'OverrideName', 'Unique', frozenset({'W:Mod.esp'})),))
 
     assert result.name_overrides == {'L:Mod.esp': 'Rifle'}
 
@@ -102,13 +116,17 @@ def test_a_name_override_takes_the_tag_of_the_weapon_it_spawns() -> None:
 def test_a_name_override_over_weapons_of_two_tags_is_untagged() -> None:
     result = run(
         weapon('P:Mod.esp', 'WeaponTypePistol'), weapon('R:Mod.esp', 'WeaponTypeRifle'),
-        overrides=(NameOverride('L:Mod.esp', 'OverrideName', 'Unique', frozenset({'P:Mod.esp', 'R:Mod.esp'})),))
+        overrides=(NameOverride('L:Mod.esp', 'Unique', 'OverrideName', 'Unique', frozenset({'P:Mod.esp', 'R:Mod.esp'})),))
 
     assert ('L:Mod.esp' in result.untagged, result.name_overrides) == (True, {})
 
 
 def test_tagged_replaces_an_earlier_tag() -> None:
     assert (tagged('Pistol', '10mm'), tagged('Pistol', '[10mm] 10mm')) == ('[Pistol] 10mm', '[Pistol] 10mm')
+
+
+def test_tagged_keeps_a_name_that_is_only_a_label() -> None:
+    assert tagged('Settings', '[Railroad Signal]') == '[Settings] [Railroad Signal]'
 
 
 def test_a_rule_that_names_a_keyword_no_plugin_holds_fails_the_load(tmp_path: Path) -> None:
@@ -280,17 +298,50 @@ def test_a_rule_that_names_a_preview_transform_no_plugin_holds_fails_the_load(tm
         Rules.load(path, KEYWORD_IDS, TRANSFORM_IDS)
 
 
-def test_a_record_whose_editor_id_has_a_no_tag_prefix_is_neither_tagged_nor_untagged() -> None:
+def test_an_exception_tags_the_items_its_prefixes_begin_against_their_data() -> None:
+    lemonade = carried(AID, 'ObjectTypeFood', flags=('FoodItem',), editor_id='MS17DeezerLemonade')
+
+    assert run(lemonade, rules=excepting(ExceptionRule(('MS17Deezer',), 'Drink'))).items == {'I:Mod.esp': 'Drink'}
+
+
+def test_an_exception_with_no_tag_leaves_its_items_neither_tagged_nor_untagged() -> None:
     holder = Item('H:Mod.esp', MISCELLANEOUS, 'WSFW_NameHolder_Settlement008', 'Replace Name', frozenset(), None)
 
-    result = run(holder)
+    result = run(holder, rules=excepting(ExceptionRule(('WSFW_NameHolder_',), None)))
 
     assert (result.items, result.untagged) == ({}, frozenset())
 
 
-def test_a_no_tag_entry_with_no_reason_fails_the_load(tmp_path: Path) -> None:
-    path = tmp_path / 'classification.toml'
-    path.write_text('other_race = "NonHuman"\nvaluable_worth = 40\nperk_magazine = \"PerkMag\"\n\n[[no_tag]]\nprefix = "WSFW_NameHolder_"\n')
+@pytest.mark.parametrize(('exception_tag', 'expected'), [('Automatic', {'L:Mod.esp': 'Automatic'}), (None, {})])
+def test_an_exception_tags_a_name_override_in_place_of_the_items_it_names(exception_tag: str | None, expected: dict[str, str]) -> None:
+    result = run(
+        weapon('P:Mod.esp', 'WeaponTypePistol'), weapon('R:Mod.esp', 'WeaponTypeRifle'),
+        overrides=(NameOverride('L:Mod.esp', 'AX90Fury', 'OverrideName', 'AX90 Fury', frozenset({'P:Mod.esp', 'R:Mod.esp'})),),
+        rules=excepting(ExceptionRule(('AX90Fury',), exception_tag)))
 
-    with pytest.raises(ValueError, match='reason'):
+    assert ('L:Mod.esp' in result.untagged, result.name_overrides) == (False, expected)
+
+
+def test_a_weapon_named_at_runtime_an_exception_tags_carries_a_keyword_its_group_s_first_tag_rule_matches() -> None:
+    result = run(weapon('B:Mod.esp'), weapon('P:Mod.esp', 'WeaponTypePistol'), rules=excepting(ExceptionRule(('B:Mod.esp',), 'Other')))
+
+    assert result.items == {'B:Mod.esp': 'Other', 'P:Mod.esp': 'Pistol'}
+    assert result.item_keywords == {'B:Mod.esp': result.keywords['Other']}
+    assert result.naming_rules[GROUP] == (TagRule('Other', frozenset({result.keywords['Other']})), *RULES.by_kind[WEAPON])
+
+
+def test_an_exception_prefix_that_begins_no_editor_id_fails_the_run() -> None:
+    with pytest.raises(ValueError, match='MS17Deezer'):
+        run(weapon('W:Mod.esp', 'WeaponTypePistol'), rules=excepting(ExceptionRule(('MS17Deezer',), 'Drink')))
+
+
+@pytest.mark.parametrize(('entry', 'message'), [
+    ('prefixes = ["WSFW_NameHolder_"]', 'reason'),
+    ('prefixes = ["MS17Deezer"]\ntag = "Lemonade"\nreason = "A drink."', 'Lemonade'),
+])
+def test_an_exception_with_no_reason_or_a_tag_no_rule_gives_fails_the_load(tmp_path: Path, entry: str, message: str) -> None:
+    path = tmp_path / 'classification.toml'
+    path.write_text(f'other_race = "NonHuman"\nvaluable_worth = 40\nperk_magazine = "PerkMag"\n\n[[exception]]\n{entry}\n')
+
+    with pytest.raises(ValueError, match=message):
         Rules.load(path, KEYWORD_IDS, TRANSFORM_IDS)

@@ -92,6 +92,10 @@ MEMBERS = 'Members'
 MEMBER_NAME = 'Name'
 MERGE_SOURCE = 'RulesetSource'
 MERGE_DESTINATION = 'RulesetDestination'
+SPAWN_LIST = 'LeveledListToSpawnFrom'
+FORCED_INTO = 'AliasToForceItemInto'
+ALIAS = 'Alias'
+ALIAS_ID = 'ID'
 MERGE = 'merge'
 SOURCE, DESTINATION, REASON = 'source', 'destination', 'reason'
 MOD_COLLECTION = 0x80
@@ -155,9 +159,11 @@ class NamingGroup:
 @dataclass(frozen=True)
 class NameOverride:
     """A name that replaces a unique item's own: a leveled list's override name, or the display name of a quest alias that creates
-    the item. field is the body's field that holds the name. items are the weapons and apparel it names, as it replaces an instance's
-    name, and not the ammo a list spawns beside them."""
+    the item or that a custom item script forces it into. editor_id is the record's that holds the name, and field the body's field
+    that holds it. items are the weapons and apparel it names, as it replaces an instance's name, and not the ammo a list spawns
+    beside them."""
     form_key: str
+    editor_id: str
     field: str
     name: str
     items: frozenset[str]
@@ -196,7 +202,7 @@ def resolve(records: Iterable[Record], scripted: Iterable[Merge] = ()) -> World:
     instances = [key for key, item in items.items() if item.kind in (WEAPON, APPAREL)]
     overrides = {
         record.form_key: NameOverride(
-            record.form_key, OVERRIDE_NAME, name_text(record.body[OVERRIDE_NAME]), _spawned(record.form_key, by_key, instances))
+            record.form_key, record.editor_id, OVERRIDE_NAME, name_text(record.body[OVERRIDE_NAME]), _spawned(record.form_key, by_key, instances))
         for record in by_key.values() if record.record_type == LVLI and name_text(record.body.get(OVERRIDE_NAME) or {})}
     overrides |= _alias_names(by_key, instances)
     return World(items, groups, unplaced, overrides, _ids(by_key, KYWD), by_key, _ids(by_key, TRNS))
@@ -344,34 +350,45 @@ def _merges(records: Mapping[str, Record], scripted: Iterable[Merge]) -> dict[st
             raise ValueError(f'{SCRIPTED_MERGES}: no plugin holds the naming rule groups {", ".join(missing)}.')
         sources.setdefault(group_ids[merge.destination], set()).add(group_ids[merge.source])
     for record in records.values():
-        if record.record_type != QUST:
-            continue
-        for script in (record.body.get(VIRTUAL_MACHINE) or {}).get(SCRIPTS, []):
-            for script_property in script.get(PROPERTIES, []):
-                for struct in script_property.get(STRUCTS) or []:
-                    members = {member.get(MEMBER_NAME): member.get(OBJECT) for member in struct.get(MEMBERS, [])}
-                    source, destination = members.get(MERGE_SOURCE), members.get(MERGE_DESTINATION)
-                    if source and destination and _is_group(records, source) and _is_group(records, destination):
-                        sources.setdefault(destination, set()).add(source)
+        for members in _script_structs(record):
+            source, destination = (members.get(name, {}).get(OBJECT) for name in (MERGE_SOURCE, MERGE_DESTINATION))
+            if source and destination and _is_group(records, source) and _is_group(records, destination):
+                sources.setdefault(destination, set()).add(source)
     return {key: frozenset(found) for key, found in sources.items()}
 
 
+def _script_structs(record: Record) -> Iterator[dict[str, JsonRecord]]:
+    """The members of each struct a quest's scripts hold, by name."""
+    if record.record_type != QUST:
+        return
+    for script in (record.body.get(VIRTUAL_MACHINE) or {}).get(SCRIPTS, []):
+        for script_property in script.get(PROPERTIES, []):
+            for struct in script_property.get(STRUCTS) or []:
+                yield {member.get(MEMBER_NAME): member for member in struct.get(MEMBERS, [])}
+
+
 def _alias_names(records: Mapping[str, Record], items: Iterable[str]) -> dict[str, NameOverride]:
+    """The display name of each quest alias that creates an item, or that a custom item script forces the item it spawns into."""
+    quests = [record for record in records.values() if record.record_type == QUST]
+    aliases = {(quest.form_key, alias.get(ALIAS_ID)): alias for quest in quests for alias in quest.body.get(ALIASES, [])}
     created: dict[str, set[str]] = {}
-    for record in records.values():
-        if record.record_type != QUST:
-            continue
-        for alias in record.body.get(ALIASES, []):
+    for quest in quests:
+        for alias in quest.body.get(ALIASES, []):
             message, made = alias.get(DISPLAY_NAME), (alias.get(CREATED) or {}).get(OBJECT)
             if message and made:
                 created.setdefault(message, set()).add(made)
+        for members in _script_structs(quest):
+            into, spawned = members.get(FORCED_INTO, {}), members.get(SPAWN_LIST, {}).get(OBJECT)
+            message = aliases.get((into.get(OBJECT), into.get(ALIAS)), {}).get(DISPLAY_NAME)
+            if message and spawned:
+                created.setdefault(message, set()).add(spawned)
     found: dict[str, NameOverride] = {}
     for key, objects in created.items():
         message = records.get(key)
         if message is None or message.record_type != MESG:
             continue
         spawned = frozenset().union(*(_spawned(made, records, items) for made in objects))
-        found[key] = NameOverride(key, NAME, name_text(message.body.get(NAME) or {}), spawned)
+        found[key] = NameOverride(key, message.editor_id, NAME, name_text(message.body.get(NAME) or {}), spawned)
     return found
 
 
@@ -408,7 +425,7 @@ def scripted_merges(path: Path = SCRIPTED_MERGES) -> tuple[Merge, ...]:
 
 def read(scripted: Iterable[Merge]) -> World:
     """The world as the record index holds the load order, without the patch."""
-    quests = ' OR '.join(f"body::VARCHAR LIKE '%\"{text}\"%'" for text in (CREATED, MERGE_SOURCE, ALIAS_QUEST_OBJECT))
+    quests = ' OR '.join(f"body::VARCHAR LIKE '%\"{text}\"%'" for text in (CREATED, MERGE_SOURCE, ALIAS_QUEST_OBJECT, SPAWN_LIST, DISPLAY_NAME))
     record_types = (WEAP, ARMO, ALCH, AMMO, MISC, CMPO, BOOK, KEYM, NOTE, ARMA, INNR, LVLI, OMOD, KYWD, MESG, COBJ, TRNS)
     records = [*_winners(record_types), *_winners((QUST,), f'({quests})')]
     forced = {alias[FORCED_REFERENCE] for alias in _quest_object_aliases(records) if alias.get(FORCED_REFERENCE)}

@@ -21,4 +21,4 @@ A word a naming rule group adds that is not the base name or the tag, such as a 
 The part of a name after a pipe, which FallUI shows on a second line.
 
 # Exception
-An entry that gives one item its tag against what its data says, with its reason.
+An entry that gives the items whose EditorIDs begin with one of its prefixes a tag, or no tag, against what their data says, with its reason.

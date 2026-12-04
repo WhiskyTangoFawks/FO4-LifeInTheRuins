@@ -56,15 +56,13 @@ def order(groups: Mapping[str, NamingGroup], rules: Mapping[str, Sequence[TagRul
 
 
 def _check(groups: Mapping[str, NamingGroup], declared: Mapping[str, Base]) -> None:
-    """A declared base name stands only where no rule set holds *, and only on rule sets the group holds."""
+    """A declared base name stands only on rule sets the group holds."""
     by_editor_id = {group.editor_id: group for group in groups.values()}
     unknown = sorted(set(declared) - by_editor_id.keys())
     if unknown:
         raise ValueError(f'No item names the naming rule groups a base name is declared for: {", ".join(unknown)}.')
     for editor_id, base in declared.items():
         merged = _merged(groups, by_editor_id[editor_id])
-        if _base_name(merged) is not None:
-            raise ValueError(f'{editor_id} holds *, so its base name needs no declaring.')
         if any(not 0 <= index < len(merged) or not merged[index] for index in base):
             raise ValueError(f'{editor_id} holds no rule set at each of the positions its base name declares: {list(base)}.')
 

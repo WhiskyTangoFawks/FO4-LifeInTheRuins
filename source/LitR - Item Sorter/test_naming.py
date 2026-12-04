@@ -112,9 +112,10 @@ def test_a_declared_base_name_for_a_group_no_item_names_fails_the_run() -> None:
         order({}, {}, {'dn_Gone': (0,)})
 
 
-def test_a_declared_base_name_for_a_group_that_holds_a_star_fails_the_run() -> None:
-    with pytest.raises(ValueError, match='holds \\*'):
-        order({ARMOR: group(ARMOR, rules('Shadowed'), rules('*'))}, {}, {'A': (0,)})
+def test_a_declared_base_name_makes_a_trailing_rule_set_a_descriptor_in_a_group_that_holds_a_star() -> None:
+    naming = order({ARMOR: group(ARMOR, rules('Shadowed'), rules('*'), rules('Aqua'))}, {}, {'A': (1,)})
+
+    assert naming.groups[ARMOR].rule_sets == ((), rules('*'), piped('Shadowed'), (), piped('Aqua'))
 
 
 @pytest.mark.parametrize('base', [(0, 1), (0, 2), (-1,)])

@@ -11,7 +11,6 @@ from medit import JsonRecord, NewRecord
 from naming import Naming, base_names, order
 from tagging import CLASSIFICATION, LEADING_LABEL, Rules, Tagging, tag, tagged
 from world import (
-    APPAREL,
     INDEX,
     KEYWORDS,
     KYWD,
@@ -58,17 +57,17 @@ def _rule_sets(group: NamingGroup) -> list[JsonRecord]:
 
 
 def _items(world: World, tagging: Tagging) -> Iterator[JsonRecord]:
-    """A runtime-named item's tag is its naming rule group's: apparel carries the keyword its tag rule matches, and drops a label an
-    earlier sorter put in its name."""
+    """A runtime-named item's tag is its naming rule group's: apparel, and an item an exception tags, carries the keyword its tag rule
+    matches, and drops a label an earlier sorter put in its name."""
     for key, item_tag in sorted(tagging.items.items()):
         item = world.items[key]
-        if item.naming_group is not None and item.kind != APPAREL:
+        if item.naming_group is not None and key not in tagging.item_keywords:
             continue
         body = copy.deepcopy(world.records[key].body)
         if item.naming_group is None:
             body[NAME] = _name(tagged(item_tag, item.name, tagging.issues.get(key)))
         else:
-            body[KEYWORDS] = sorted({*(body.get(KEYWORDS) or []), tagging.keywords[item_tag]})
+            body[KEYWORDS] = sorted({*(body.get(KEYWORDS) or []), tagging.item_keywords[key]})
             body[NAME] = _name(LEADING_LABEL.sub('', item.name))
         yield body
 
@@ -88,7 +87,7 @@ def _name(text: str) -> JsonRecord:
 def report(world: World, tagging: Tagging, naming: Naming) -> list[str]:
     """Each item's and name override's tag, then what the run could not tag, then the naming rule groups it could not order, and
     those no item names and no merge places."""
-    names = {**{key: item.editor_id for key, item in world.items.items()}, **{key: world.records[key].editor_id for key in world.name_overrides}}
+    names = {**{key: item.editor_id for key, item in world.items.items()}, **{key: override.editor_id for key, override in world.name_overrides.items()}}
     tags: Mapping[str, str] = {**tagging.items, **tagging.name_overrides}
     lines = ['# Tags', *sorted(f'{item_tag}\t{names[key]}\t{key}' for key, item_tag in tags.items())]
     lines += ['', '# Untagged', *sorted(f'{names[key]}\t{key}' for key in tagging.untagged)]
