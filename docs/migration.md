@@ -29,6 +29,7 @@ The modlist repository and each source mod's remote are public. A commit holds a
 - A mod the user authored keeps its assets in its repository, beside its plugin source, and its source manifest names no package: Nexus is where it publishes, not what it is made from. Version in git leaves them out (#2229). Let them in through the repository's `.gitignore` and commit them; update manifest then drops the package.
 - A mod whose whole folder git holds needs no manifest. Git holds every file the manifest would record, and update manifest refuses the mod.
 - To fold a source mod's own repository into the modlist repository, keep its history: commit in the source, move its `.git` aside, then `git merge -s ours --allow-unrelated-histories` its HEAD and `git read-tree --prefix=source/<name>/` it. Modbench writes the folder's `.gitignore` line once the `.git` is gone. After a mod rename, fix the source's manifest line in its `.gitignore` by hand (#2337).
+- A merge made to hide complexity, with no history to hold it, loses its reason once git and a spec hold that complexity. Split it back: each author's mod as shipped, LitR's edits as replacers and patches, with history.
 - No gesture turns a source mod back into a downloaded mod: a manifest that names a repository makes the mod a source mod. Delete the manifest, upgrade the mod from its download, then update manifest.
 
 ## The game
