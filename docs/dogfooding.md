@@ -127,6 +127,11 @@ Every mod I authored is a source mod with a remote and a submodule of the modlis
 - [x] The restore test needs room: 110 GB of mods and 98 GB of downloads, and 377161 is most of the game. 519 GB free (2026-12-06)
 - [x] The depots' Materials, Meshes (377163) and Sounds (377161) in place of LitR's repacks, tested 2026-12-07 by swapping them into `mods/Fallout 4/` and deploying: the main menu with 52 F4SE plugins, `coc qasmoke` in game, and a save made on LitR's archives loads. The logs match a run on LitR's archives. Swapped back: the replacers, as above
 - [ ] Acceptance: a restore from the modlist repository and the downloads reproduces LitR, and a Wabbajack compile succeeds
+  - [x] Set up (2026-12-11): the 33 submodules' Dec 8 re-decompile pushed, `modbench-baseline` pushed at 95303303 and cloned from GitHub into `~/Games/FO4/LitR-Restore`. The user's toolchain stands in by hardlink: `downloads/` (`cp -al`, 1,538 files), `Stock Game Folder/Fallout4.exe`. The 5 repositories with no remote cloned from `LitR/source/` at HEAD; Lunar Arsenal's HEAD (8f442f1) lacks its working tree's 3,350 uncommitted changes, so its build can differ from LitR's mod folder
+  - [ ] Restore: close the LitR window, open `~/Games/FO4/modbench/LitR-Restore-Modbench.code-workspace` in the dev host (its deployment folder is `LitR-Restore-Deploy`), and run `/dogfood` there. Logged out of Nexus, so a missing download is refused, not fetched. `list_profiles`, then `mod_restore_from_manifest` with no argument, again until only expected refusals are left
+  - [ ] Verify: `list_mod_statuses` and `list_problems` give the original's 128 (118 `unpackaged` only, the 10 known); a background byte compare of `mods/`, `profiles/` and each `meta.ini` against LitR, less the files no package holds (Before the restore). Each difference is a finding or a modlist gap
+  - [ ] In game: deploy the clone, copy H.A.R.D.Core's and Pip-Boy Flashlight's files in by hand, the user loads a save. Deploy writes `plugins.txt` into the Proton prefix LitR shares: deploy LitR again after
+  - [ ] Delete `LitR-Restore` and `LitR-Restore-Deploy` (user's call)
 
 ### 5 — Generated patches run in Modbench
 
