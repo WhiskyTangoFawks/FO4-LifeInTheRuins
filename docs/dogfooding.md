@@ -105,9 +105,8 @@ Every mod I authored is a source mod with a remote and a submodule of the modlis
 
 ### 4 — LitR restores
 
-- [ ] Before the restore, from every mod's state against its manifest (2026-12-11; 572 of 706 match, the rest source mods, mods git holds whole, or these):
+- [ ] Before the restore, from every mod's state against its manifest (2026-12-11; 577 of 705 match, the rest source mods, mods git holds whole, or these):
   - [x] The 6 DLC masters are their depots' files, uncleaned (user, 2026-12-11): cleaning cost a replacer that Mutagen refused for `DLCCoast.esm` (deleted records that keep their fields) and for `DLCRobot.esm` (#2567), and an ITM in a DLC master does nothing. `LitR - Cleaned Masters` is uninstalled and its source folder removed. LitR's cleaned copies are in `~/.cache/mbq/cc-old/`. Far Harbor, Nuka-World, Vault-Tec Workshop and Contraptions Workshop's depots hold the install's bytes, so their manifests name the install's versions
-  - [ ] A plugin after a DLC that references a reference the DLC deletes (a UDR) can crash the game. Check with a query; a LitR patch disables each one found (user's call)
   - [x] The other 7 CC esls adopted from the install (2026-12-10)
   - [x] #2570, fixed: Wasteland Workshop matches its manifest (2026-12-11, dev host built from main at 14f694d72)
   - [x] #2568, fixed on its second try (line 49). The first fix failed here (2026-12-11, 14f694d72): the source manifests of `LitR - Fallout 4 Archives` and `LitR - Cleaned Masters` now name no file and no package, a fresh one too, so a clone cannot build either. The fix finds a source folder's game files by hash among its built mod folder's files, and these builds transform their depot inputs, so none matches; #2559 then drops the git-ignored inputs. Reopened with that cause and a fix: match the game folder by bytes, as downloads are
