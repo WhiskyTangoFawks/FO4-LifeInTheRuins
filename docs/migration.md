@@ -38,6 +38,7 @@ The modlist repository and each source mod's remote are public. A commit holds a
 - Fetch the depots before the game mods' first update manifest: a manifest keeps its depot versions while its files' bytes are unchanged, so one written first names the install's versions until deleted and made again.
 - A game downgraded by another author's patches can hold repacked archives. LitR's Meshes, Materials and Sounds BA2s held 1.10.163's files byte for byte, less four that next-gen dropped, in archives of other bytes.
 - An old modlist's masters and Creation Club plugins can be cleaned copies. Compare a master's record count with the depot's copy before you read a difference as a game version.
+- Ship the game's masters as their depots ship them, uncleaned. An ITM in a DLC master does nothing, as the DLCs load right after `Fallout4.esm`. A cleaned master is a replacer of Bethesda's records, and Mutagen refuses some masters: `DLCCoast.esm` holds deleted records that keep their fields.
 
 ## Plugin types
 
