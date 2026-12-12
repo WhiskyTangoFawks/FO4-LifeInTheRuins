@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Releases a built source mod on its repository: the files its manifest lists, zipped. The repository's
+# publish-to-nexus.yml uploads the zip to Nexus. Build and test the mod in Modbench first.
+# Usage: tools/publish-mod "<mod>" <version> [changelog]
+set -euo pipefail
+[ $# -ge 2 ] || { echo 'Usage: tools/publish-mod "<mod>" <version> [changelog]' >&2; exit 2; }
+mod=$1 version=$2 notes=${3:-}
+root=$(cd "$(dirname "$0")/.." && pwd)
+folder="$root/mods/$mod" source="$root/source/$mod"
+manifest="$folder/$mod.manifest.json"
+fail() { echo "$1" >&2; exit 1; }
+
+[ -f "$manifest" ] || fail "No manifest at $manifest"
+[ -z "$(git -C "$source" status --porcelain)" ] || fail "$source has uncommitted changes"
+git -C "$source" fetch -q origin
+head=$(git -C "$source" rev-parse HEAD)
+[ -n "$(git -C "$source" branch -r --contains "$head")" ] || fail "$source's HEAD is not pushed"
+repo=$(git -C "$source" remote get-url origin | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')
+
+zip="$(mktemp -d)/$mod $version.zip"
+jq -r '.files | keys[]' "$manifest" | (cd "$folder" && zip -q -X "$zip" -@)
+gh release create "v$version" "$zip" -R "$repo" --target "$head" --title "$mod $version" --notes "$notes"

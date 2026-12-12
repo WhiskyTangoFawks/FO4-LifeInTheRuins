@@ -45,3 +45,4 @@ How each mod comes to match its manifest.
 - A separator's name is its group, then ` - ` and a subgroup where the group has subgroups, such as `Textures - Objects`. A group's separators sit together in the mod order.
 - A mod that no download provides is the user's decision.
 - A download whose author forbids automation stays in its manifest, and the player fetches it by hand.
+- `downloads/` holds only the downloads the modlist installs from. When a mod moves to a new download, the download it replaces is deleted, and the mod's `meta.ini` names the new one.
