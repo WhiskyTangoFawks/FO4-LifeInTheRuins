@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Releases a built source mod on its repository: the files its manifest lists, zipped. The repository's
+# Releases a built source mod on its repository: the files its manifest lists, zipped, or a FOMOD mod's release.zip. The repository's
 # publish-to-nexus.yml uploads the zip to Nexus. Build and test the mod in Modbench first.
 # Usage: tools/publish-mod "<mod>" <version> [changelog]
 set -euo pipefail
@@ -18,5 +18,16 @@ head=$(git -C "$source" rev-parse HEAD)
 repo=$(git -C "$source" remote get-url origin | sed -E 's#^(git@github\.com:|https://github\.com/)##; s#\.git$##')
 
 zip="$(mktemp -d)/$mod $version.zip"
-jq -r '.files | keys[]' "$manifest" | (cd "$folder" && zip -q -X "$zip" -@)
+if jq -e 'any(.steps[]; has("fomod"))' "$source/build.json" >/dev/null; then
+  # A FOMOD mod releases every option: its build's command step zips the tree to release.zip before the fomod step.
+  release="$source/release.zip" unpacked=$(mktemp -d)
+  [ -f "$release" ] || fail "No $release: build the mod"
+  unzip -q -d "$unpacked" "$release"
+  while read -r f; do
+    cmp -s "$folder/$f" "$unpacked/$f" || fail "$release's $f is not the built one: build the mod"
+  done < <(jq -r '.files | keys[]' "$manifest")
+  cp "$release" "$zip"
+else
+  jq -r '.files | keys[]' "$manifest" | (cd "$folder" && zip -q -X "$zip" -@)
+fi
 gh release create "v$version" "$zip" -R "$repo" --target "$head" --title "$mod $version" --notes "$notes"
