@@ -12,6 +12,7 @@ Lessons from moving Life in the Ruins, a Mod Organizer 2 modlist published throu
 ## MO2's configuration
 
 - Clean MO2's executable registry down to launching the game. Players get no dev tools: stop shipping them through Wabbajack, and make them VS Code user tasks.
+- MO2's `optional/` folder holds files moved by hand out of the author's layout. Install the mod as shipped, and call exclude file on each: the manifest's `exclude` records them.
 - A mod whose files come from no download ships only with an Include publisher tag. Once `compiler_settings.json` exists, the Wabbajack CLI ignores the `WABBAJACK_*` flags in `meta.ini`, so an old list can carry a mod whose flag never reached the file. Read Modbench's no-way-to-ship problems on `compiler_settings.json`.
 
 ## Permissions
