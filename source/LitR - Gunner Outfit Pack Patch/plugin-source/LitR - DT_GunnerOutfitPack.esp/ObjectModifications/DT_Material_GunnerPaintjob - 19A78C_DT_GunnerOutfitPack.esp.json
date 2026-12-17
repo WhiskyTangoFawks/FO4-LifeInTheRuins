@@ -1,0 +1,60 @@
+{
+  "MutagenObjectType": "ArmorModification",
+  "FormKey": "19A78C:DT_GunnerOutfitPack.esp",
+  "VersionControl": 11144,
+  "EditorID": "DT_Material_GunnerPaintjob",
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Gunner Paint Job"
+  },
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Increases Strength and Energy Resistance with all pieces painted."
+  },
+  "AttachPoint": "17DAA8:Fallout4.esm",
+  "TargetOmodKeywords": [
+    "18DFCB:Fallout4.esm"
+  ],
+  "Properties": [
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Weight",
+      "Value": 0.05,
+      "FunctionType": "MultAndAdd"
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Value",
+      "Value": 0.1,
+      "FunctionType": "MultAndAdd"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Property": "MaterialSwaps",
+      "Record": "19A78F:DT_GunnerOutfitPack.esp",
+      "Value": 748,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Property": "MaterialSwaps",
+      "Record": "19A78E:DT_GunnerOutfitPack.esp",
+      "Value": 748,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Property": "MaterialSwaps",
+      "Record": "19A78D:DT_GunnerOutfitPack.esp",
+      "Value": 748,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Property": "MaterialSwaps",
+      "Record": "19A790:DT_GunnerOutfitPack.esp",
+      "Value": 748,
+      "FunctionType": "Add"
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "FormKey": "00000F:K198Recruit.esl",
+  "EditorID": "K198Recruit",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "K198Recruit:K198RecruitQuestScript",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Aggression",
+            "Object": "0002BC:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimArchetypeConfident",
+            "Object": "022E49:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimArchetypeFriendly",
+            "Object": "03D290:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimArchetypeScared",
+            "Object": "05F763:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeAfraid",
+            "Object": "0FA84B:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeNeutral",
+            "Object": "0D755D:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Assistance",
+            "Object": "0002C1:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Confidence",
+            "Object": "0002BD:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "CrimeRailroadHQ",
+            "Object": "0BDAAA:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DN009_MQ205",
+            "Object": "064C66:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198",
+            "Object": "064DFD:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198Recruit",
+            "Object": "00000F:K198Recruit.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198Recruit_MQProgress",
+            "Object": "000010:K198Recruit.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198Recruit_MQProgressFailsafe",
+            "Object": "000011:K198Recruit.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198Recruit_Recruited",
+            "Object": "000007:K198Recruit.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198TiconderogaMarker",
+            "Object": "00000A:K198Recruit.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198_ConversationHandler",
+            "Object": "000036:K198Recruit.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "K198_SanctuaryMarker",
+            "Object": "000046:K198Recruit.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "LocTypeWorkshopSettlement",
+            "Object": "083C9A:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "MQ205",
+            "Object": "0229EB:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PlayerRef",
+            "Object": "000014:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "TiconderogaStation01",
+            "Object": "07D513:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "TiconderogaStationLocation",
+            "Object": "02BB00:Fallout4.esm"
+          }
+        ]
+      }
+    ],
+    "Script": {
+      "Name": "Fragments:Quests:QF_K198Recruit_0100000F",
+      "Properties": [
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "Alias_Synth",
+          "Object": "00000F:K198Recruit.esl",
+          "Alias": 0
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "DN009_MQ205",
+          "Object": "064C66:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "K198DialogueHellos",
+          "Object": "00000C:K198Recruit.esl"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "K198Recruit_Recruited",
+          "Object": "000007:K198Recruit.esl"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "RailroadFaction",
+          "Object": "0994F6:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "SynthRailroadMarker",
+          "Object": "0A9859:Fallout4.esm"
+        }
+      ]
+    },
+    "Aliases": [
+      {
+        "Property": {
+          "Name": "",
+          "Object": "00000F:K198Recruit.esl",
+          "Alias": 0
+        },
+        "Scripts": [
+          {
+            "Name": "K198Recruit:K198RefAliasScript",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptObjectProperty",
+                "Name": "K198Recruit",
+                "Object": "00000F:K198Recruit.esl"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "StartsEnabled",
+      "RunOnce"
+    ],
+    "Priority": 98,
+    "Unused": 112,
+    "Type": "Misc"
+  },
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Flags": [
+        "RunOnStart"
+      ],
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Start Stage"
+        }
+      ]
+    },
+    {
+      "Index": 2,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Recruitable, Show Objective (K1-98 is is now available to recruit)"
+        }
+      ]
+    },
+    {
+      "Index": 3,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Package Stage (set from Quest Script if she has been saved earlier. Package: moves her to Ticonderoga and activate her Sandbox package)"
+        }
+      ]
+    },
+    {
+      "Index": 4,
+      "Unknown": 65,
+      "LogEntries": [
+        {
+          "Flags": [
+            "CompleteQuest"
+          ],
+          "Note": "K1-98 has been died ON/AFTER Stage 2 BUT BEFORE Stage 5"
+        }
+      ]
+    },
+    {
+      "Index": 5,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [
+            "CompleteQuest"
+          ],
+          "Note": "Start Dialogue Quest and Possible Quest Shutdown"
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "Name": "K198",
+      "Flags": [
+        "AllowDead",
+        "AllowDisabled"
+      ],
+      "UniqueActor": "04EFE2:Fallout4.esm",
+      "PackageData": [
+        "00000B:K198Recruit.esl"
+      ],
+      "VoiceTypes": "Null"
+    }
+  ]
+}

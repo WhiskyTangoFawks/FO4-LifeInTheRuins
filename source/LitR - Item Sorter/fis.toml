@@ -1,0 +1,161 @@
+# Tags FIS's own tag configuration gives an icon.
+fis_tags = [
+    "Pistol", "Rifle", "MeleeOneHand", "MeleeTwoHand", "Unarmed", "Grenade", "Mine", "Clothes", "Torso", "ArmL", "ArmR", "LegL", "LegR",
+    "PowerHelm", "PowerTorso", "PowerArmL", "PowerArmR", "PowerLegL", "PowerLegR", "NonHuman", "Aid", "Chem", "Food", "Drink", "Liquor",
+    "SyringerDart", "StealthBoy", "Resource", "Scrap", "Ammo", "FusionCore", "Quest", "Valuable", "Note", "NotePubOcc", "NoteMisc",
+    "PerkMag", "PerkBobblehead", "Key", "Password", "Passcard", "Game", "Settings", "HolotapeV", "HolotapeP", "HolotapeT", "Holotape",
+    "Mod", "Pipboy", "Lockpick", "Currency", "Collectible", "Other"]
+
+# Tags LitR adds no tag group for in the aid, misc, junk and ammo tabs, as FIS's own categories group them. FIS's groups leave out
+# StealthBoy, SyringerDart, Pipboy and Lockpick, so those show under All. The mods tab has no groups.
+left_to_fis = [
+    "Aid", "Chem", "Food", "Drink", "Liquor", "SyringerDart", "StealthBoy", "Resource", "Scrap", "Ammo", "FusionCore", "Valuable",
+    "Note", "NotePubOcc", "NoteMisc", "PerkMag", "PerkBobblehead", "Key", "Password", "Passcard", "Game", "Settings", "HolotapeV",
+    "HolotapeP", "HolotapeT", "Holotape", "Mod", "Pipboy", "Lockpick", "Currency", "Collectible", "Other"]
+
+[icons.Automatic]
+icon = "M8r.WpnRifles.SMG"
+colour = "WeaponRifles"
+
+[icons.Heavy]
+icon = "M8r.WpnHeavy.Minigun"
+colour = "WeaponHeavy"
+
+[icons.Head]
+icon = "M8r.Fo4Misc.ArmorHelmet"
+colour = "Armor"
+
+[icons.Face]
+icon = "M8r.Made.Mask"
+colour = "gray87"
+
+[icons.Arms]
+icon = "M8r.Fo4Misc.Glove"
+colour = "Armor"
+
+[icons.Legs]
+icon = "M8r.Repo.LegL"
+colour = "Armor"
+
+[icons.Accessory]
+icon = "M8r.Repo.Ring"
+colour = "gold"
+
+# The weapon tab's tag groups, in FIS's order. A name in «${...}» is one FIS translates.
+[[weapons]]
+id = "litr_explosives"
+name = "«${Explosives}»"
+icon_tag = "Grenade"
+tags = ["Grenade", "Mine"]
+
+[[weapons]]
+id = "litr_melee"
+name = "«${M8r_Melee}»"
+icon_tag = "MeleeOneHand"
+tags = ["MeleeOneHand", "MeleeTwoHand"]
+
+[[weapons]]
+id = "litr_unarmed"
+name = "«${Fist_weapons}»"
+icon_tag = "Unarmed"
+tags = ["Unarmed"]
+
+[[weapons]]
+id = "litr_pistols"
+name = "«${Pistols}»"
+icon_tag = "Pistol"
+tags = ["Pistol"]
+
+[[weapons]]
+id = "litr_rifles"
+name = "«${Rifles}»"
+icon_tag = "Rifle"
+tags = ["Rifle"]
+
+[[weapons]]
+id = "litr_automatics"
+name = "Automatic"
+icon_tag = "Automatic"
+tags = ["Automatic"]
+
+[[weapons]]
+id = "litr_heavies"
+name = "«${Heavy_guns}»"
+icon_tag = "Heavy"
+tags = ["Heavy"]
+
+[[weapons]]
+id = "litr_other_weapons"
+name = "Other"
+icon_tag = "Other"
+tags = ["Other"]
+
+# The apparel tab's tag groups.
+
+[[apparel]]
+id = "litr_head"
+name = "«${Headwear}»"
+icon_tag = "Head"
+tags = ["Head"]
+
+[[apparel]]
+id = "litr_face"
+name = "Face"
+icon_tag = "Face"
+tags = ["Face"]
+
+[[apparel]]
+id = "litr_clothes"
+name = "«${Clothing}»"
+icon_tag = "Clothes"
+tags = ["Clothes"]
+
+[[apparel]]
+id = "litr_torso"
+name = "«${Torso_parts}»"
+icon_tag = "Torso"
+tags = ["Torso"]
+
+[[apparel]]
+id = "litr_arms"
+name = "«${Arm_parts}»"
+icon_tag = "ArmL"
+tags = ["ArmL", "ArmR", "Arms"]
+
+[[apparel]]
+id = "litr_legs"
+name = "«${Leg_parts}»"
+icon_tag = "LegL"
+tags = ["LegL", "LegR", "Legs"]
+
+[[apparel]]
+id = "litr_accessories"
+name = "Accessories"
+icon_tag = "Accessory"
+tags = ["Accessory"]
+
+[[apparel]]
+id = "litr_power_armor"
+name = "«${Power_Armor}»"
+icon_tag = "PowerHelm"
+tags = ["PowerHelm", "PowerTorso", "PowerArmL", "PowerArmR", "PowerLegL", "PowerLegR"]
+
+[[apparel]]
+id = "litr_non_human"
+name = "«${Non_Human}»"
+icon_tag = "NonHuman"
+tags = ["NonHuman"]
+
+# LitR's tag groups in the tabs where FIS's own stay.
+
+[[groups]]
+id = "litr_quest"
+name = "Quest Items"
+icon_tag = "Quest"
+tags = ["Quest"]
+
+# The tag groups that follow FIS's own in each tab where FIS's stay. Without them, a container puts junk FIS's junk groups lack in
+# its first group, resources.
+[added]
+misc = ["litr_quest"]
+junk = ["valuables", "litr_quest"]

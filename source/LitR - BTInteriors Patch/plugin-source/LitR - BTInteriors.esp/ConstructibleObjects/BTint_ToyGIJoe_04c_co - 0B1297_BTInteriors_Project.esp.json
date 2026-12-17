@@ -1,0 +1,51 @@
+{
+  "FormKey": "0B1297:BTInteriors_Project.esp",
+  "EditorID": "BTint_ToyGIJoe_04c_co",
+  "PickUpSound": "034921:Fallout4.esm",
+  "PutDownSound": "03C7B9:Fallout4.esm",
+  "Components": [
+    {
+      "Component": "056868:BTInteriors_Project.esp",
+      "Count": 1
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "LessThan",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "0A7A62:BTInteriors_Project.esp",
+        "Function": "GetDisabled"
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThanOrEqualTo",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetItemCount",
+        "ParameterOneRecord": "056868:BTInteriors_Project.esp",
+        "ParameterOneNumber": 17131624
+      }
+    }
+  ],
+  "WorkbenchKeyword": "08280B:Fallout4.esm",
+  "MenuArtObject": "24DC87:BTInteriors_Project.esp",
+  "Categories": [
+    "1B4ACC:Fallout4.esm"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1,
+      "Priority": 300
+    }
+  ]
+}

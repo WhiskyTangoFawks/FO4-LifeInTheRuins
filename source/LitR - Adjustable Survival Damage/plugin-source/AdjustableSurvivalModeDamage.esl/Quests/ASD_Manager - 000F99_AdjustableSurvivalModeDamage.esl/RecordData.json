@@ -1,0 +1,79 @@
+{
+  "FormKey": "000F99:AdjustableSurvivalModeDamage.esl",
+  "VersionControl": 11855,
+  "EditorID": "ASD_Manager",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "ASDAPI",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "IncomingDamageMultiplier",
+            "Object": "00084A:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "OutgoingDamageMultiplier",
+            "Object": "000849:Fallout4.esm"
+          }
+        ]
+      }
+    ],
+    "Script": {
+      "Name": ""
+    },
+    "Aliases": [
+      {
+        "Property": {
+          "Name": "",
+          "Object": "000F99:AdjustableSurvivalModeDamage.esl",
+          "Alias": 0
+        },
+        "Scripts": [
+          {
+            "Name": "ASDSaveLoadHandler",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptObjectProperty",
+                "Name": "API",
+                "Object": "000F99:AdjustableSurvivalModeDamage.esl"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "StartsEnabled",
+      "RunOnce"
+    ],
+    "Unused": 195
+  },
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Flags": [
+        "RunOnStart"
+      ],
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": []
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "Name": "Player",
+      "Flags": [],
+      "UniqueActor": "000007:Fallout4.esm",
+      "VoiceTypes": "Null"
+    }
+  ]
+}

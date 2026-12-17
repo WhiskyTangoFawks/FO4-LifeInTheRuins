@@ -1,0 +1,51 @@
+{
+  "FormKey": "183B77:BTInteriors_Project.esp",
+  "EditorID": "BTInt_DRGN_Garden_04a_co",
+  "PickUpSound": "034921:Fallout4.esm",
+  "PutDownSound": "03C7B9:Fallout4.esm",
+  "Components": [
+    {
+      "Component": "17F7D2:BTInteriors_Project.esp",
+      "Count": 1
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "LessThan",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "155467:BTInteriors_Project.esp",
+        "Function": "GetDisabled"
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThanOrEqualTo",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetItemCount",
+        "ParameterOneRecord": "17F7D2:BTInteriors_Project.esp",
+        "ParameterOneNumber": 18347986
+      }
+    }
+  ],
+  "WorkbenchKeyword": "08280B:Fallout4.esm",
+  "MenuArtObject": "24DC47:BTInteriors_Project.esp",
+  "Categories": [
+    "11FBD3:Fallout4.esm"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1,
+      "Priority": 900
+    }
+  ]
+}

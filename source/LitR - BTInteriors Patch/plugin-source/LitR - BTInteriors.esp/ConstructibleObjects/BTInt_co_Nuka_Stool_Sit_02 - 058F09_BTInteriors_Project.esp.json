@@ -1,0 +1,40 @@
+{
+  "FormKey": "058F09:BTInteriors_Project.esp",
+  "EditorID": "BTInt_co_Nuka_Stool_Sit_02",
+  "PickUpSound": "0196B0:Fallout4.esm",
+  "PutDownSound": "0196BA:Fallout4.esm",
+  "Components": [
+    {
+      "Component": "01FABD:Fallout4.esm",
+      "Count": 3
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStageDone",
+        "ParameterOneRecord": "05D3B1:BTInteriors_Project.esp",
+        "ParameterOneNumber": 17159089,
+        "ParameterTwoRecord": "000096:Fallout4.esm",
+        "ParameterTwoNumber": 150
+      }
+    }
+  ],
+  "WorkbenchKeyword": "05B5E3:Fallout4.esm",
+  "Categories": [
+    "118F58:Fallout4.esm"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1,
+      "Priority": 200
+    }
+  ]
+}

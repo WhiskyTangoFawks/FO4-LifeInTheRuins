@@ -1,0 +1,47 @@
+{
+  "FormKey": "000806:ImmersiveAnimationFramework.esp",
+  "EditorID": "IAF_ConfigHolotape_co",
+  "Components": [
+    {
+      "Component": "01FAB7:Fallout4.esm",
+      "Count": 1
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "GetItemCount",
+        "ParameterOneRecord": "000804:ImmersiveAnimationFramework.esp",
+        "ParameterOneNumber": 83888132
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetGlobalValue",
+        "ParameterOneRecord": "000814:ImmersiveAnimationFramework.esp",
+        "ParameterOneNumber": 83888148
+      }
+    }
+  ],
+  "CreatedObject": "000804:ImmersiveAnimationFramework.esp",
+  "WorkbenchKeyword": "102158:Fallout4.esm",
+  "Categories": [
+    "000001:LitR - Settings Holotapes Sorting.esp"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1
+    }
+  ]
+}

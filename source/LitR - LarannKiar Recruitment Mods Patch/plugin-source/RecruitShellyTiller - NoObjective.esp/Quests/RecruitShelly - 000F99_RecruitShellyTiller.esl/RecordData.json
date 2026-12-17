@@ -1,0 +1,378 @@
+{
+  "FormKey": "000F99:RecruitShellyTiller.esl",
+  "EditorID": "RecruitShelly",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "RecruitShellyTiller:RecruitmentHandler",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Aggression",
+            "Object": "0002BC:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimArchetypeFriendly",
+            "Object": "03D290:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeAfraid",
+            "Object": "0FA84B:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeFriendly",
+            "Object": "0C866F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeNeutral",
+            "Object": "0D755D:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeSurprised",
+            "Object": "0C8672:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Assistance",
+            "Object": "0002C1:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "CaptiveFaction",
+            "Object": "03E0C8:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Confidence",
+            "Object": "0002BD:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DialogueDoctorsFaction",
+            "Object": "07925A:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "FarmerGenericDialogue",
+            "Object": "155251:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "ITMGenericDown",
+            "Object": "03C7B9:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "ITMGenericUpX",
+            "Object": "034921:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "MS04",
+            "Object": "027556:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "MS04ShellyCrimeFaction",
+            "Object": "24966F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "PlayerFaction",
+            "Object": "01C21C:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitShelly",
+            "Object": "000F99:RecruitShellyTiller.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitShelly_PostRecruitmentSpecialHellosON",
+            "Object": "000074:RecruitShellyTiller.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Shelly",
+            "Object": "0E1D28:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopDialogueFaction",
+            "Object": "0C8608:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopNPCFaction",
+            "Object": "0337F3:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopParent",
+            "Object": "02058E:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopVendorFactionArmor",
+            "Object": "10C88E:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopVendorFactionBar",
+            "Object": "062556:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopVendorFactionClinic",
+            "Object": "10C047:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopVendorFactionClothing",
+            "Object": "10C046:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopVendorFactionMisc",
+            "Object": "062555:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopVendorFactionWeapons",
+            "Object": "10C03F:Fallout4.esm"
+          }
+        ]
+      }
+    ],
+    "Script": {
+      "Name": ""
+    },
+    "Aliases": [
+      {
+        "Property": {
+          "Name": "",
+          "Object": "000F99:RecruitShellyTiller.esl",
+          "Alias": 0
+        },
+        "Scripts": [
+          {
+            "Name": "DefaultAliasOnDeath",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptIntProperty",
+                "Name": "StageToSet",
+                "Data": 9
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "AllowRepeatedStages",
+      "StartsEnabled"
+    ],
+    "Priority": 60,
+    "Type": "Misc"
+  },
+  "DialogConditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStageDone",
+        "ParameterOneRecord": "027556:Fallout4.esm",
+        "ParameterOneNumber": 161110,
+        "ParameterTwoRecord": "0001BA:Fallout4.esm",
+        "ParameterTwoNumber": 442
+      }
+    }
+  ],
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 1,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "EMPTY"
+        }
+      ]
+    },
+    {
+      "Index": 2,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "EMPTY"
+        }
+      ]
+    },
+    {
+      "Index": 3,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "EMPTY"
+        }
+      ]
+    },
+    {
+      "Index": 4,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Show Workshop Assignment Menu"
+        }
+      ]
+    },
+    {
+      "Index": 5,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Player Scares Shelly"
+        }
+      ]
+    },
+    {
+      "Index": 6,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Recruited (Set on last dialogue line end)"
+        }
+      ]
+    },
+    {
+      "Index": 7,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Change Face Anims to Friendly"
+        }
+      ]
+    },
+    {
+      "Index": 8,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Change Face Anims to Surprised"
+        }
+      ]
+    },
+    {
+      "Index": 9,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Fail - Shelly killed"
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Post Recruitment Joke"
+        }
+      ]
+    },
+    {
+      "Index": 11,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "EMPTY"
+        }
+      ]
+    },
+    {
+      "Index": 12,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Run On Recruitment Scene End"
+        }
+      ]
+    },
+    {
+      "Index": 13,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Start Dialogue Camera with target: Shelly"
+        }
+      ]
+    },
+    {
+      "Index": 14,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Shelly starts reading"
+        }
+      ]
+    },
+    {
+      "Index": 15,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Shelly finishes reading"
+        }
+      ]
+    },
+    {
+      "Index": 16,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Post-Recruitment Scene Done"
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "Name": "Shelly",
+      "Flags": [
+        "Optional",
+        "AllowReuseInQuest",
+        "AllowDead",
+        "AllowDisabled",
+        "AllowDestroyed"
+      ],
+      "UniqueActor": "0E1D27:Fallout4.esm",
+      "VoiceTypes": "Null"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "FormKey": "084DBF:BTInteriors_Project.esp",
+  "EditorID": "BTInt_co_chem_DN102_FrenzyGrenade",
+  "Components": [
+    {
+      "Component": "01FA91:Fallout4.esm",
+      "Count": 2
+    },
+    {
+      "Component": "01FAA5:Fallout4.esm",
+      "Count": 3
+    },
+    {
+      "Component": "01FABC:Fallout4.esm",
+      "Count": 1
+    },
+    {
+      "Component": "0E69AF:Fallout4.esm",
+      "Count": 1
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThan",
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "GetItemCount",
+        "ParameterOneRecord": "0E69AF:Fallout4.esm",
+        "ParameterOneNumber": 944559
+      }
+    }
+  ],
+  "WorkbenchKeyword": "058F16:BTInteriors_Project.esp",
+  "Categories": [
+    "245F1A:Fallout4.esm"
+  ],
+  "CreatedObjectCounts": [
+    {
+      "Count": 1
+    }
+  ]
+}

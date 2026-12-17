@@ -1,0 +1,131 @@
+{
+  "FormKey": "0FF1F0:Fallout4.esm",
+  "MajorRecordFlagsRaw": 32768,
+  "VersionControl": 10964,
+  "EditorID": "workshop_ShackMetalMidRoof01",
+  "Fallout4MajorRecordFlags": [
+    "VisibleWhenDistant"
+  ],
+  "ObjectBounds": {
+    "First": "-128, -128, 198",
+    "Second": "128, 128, 210"
+  },
+  "PreviewTransform": "0F78EE:Fallout4.esm",
+  "Model": {
+    "File": "Architecture\\Shacks\\Metal\\ShackMetalMidRoof01.nif",
+    "Data": "0x0400000007000000000000000300000002000000784B48B664647300DAC2327CA1274ED564647300DAC2327CC8DCFF0264647300DAC2327C11B0F96164647300DAC2327C0F592C8164647300DAC2327C0F2C2A00646473001CDB88C5BFCE9B3564647300DAC2327C932B4C9D6267736DFAFCA62E22CD48D26267736DFAFCA62E"
+  },
+  "Properties": [
+    {
+      "ActorValue": "000337:Fallout4.esm",
+      "Value": 32.0
+    },
+    {
+      "ActorValue": "00033D:Fallout4.esm",
+      "Value": 1.0
+    }
+  ],
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Roof"
+  },
+  "MaxAngle": 90.0,
+  "LeafAmplitude": 1.0,
+  "LeafFrequency": 1.0,
+  "NavmeshGeometry": {
+    "Parent": {
+      "MutagenObjectType": "CellNavmeshParent",
+      "Parent": "000025:Fallout4.esm"
+    },
+    "Vertices": [
+      "126.86943, -124.96379, 208.99998",
+      "-127.34072, -125.36936, 209.00002",
+      "127.55123, 125.493866, 209",
+      "-127.879814, 126.27261, 209"
+    ],
+    "Triangles": [
+      {
+        "Vertices": "0, 2, 1",
+        "EdgeLink_0_1": -1,
+        "EdgeLink_1_2": 1,
+        "EdgeLink_2_0": -1,
+        "Height": 170.0,
+        "Flags": [
+          "Found"
+        ],
+        "CoverFlags": 5
+      },
+      {
+        "Vertices": "1, 2, 3",
+        "EdgeLink_1_2": -1,
+        "EdgeLink_2_0": -1,
+        "Height": 3.4028235E+38,
+        "Flags": [
+          "Found"
+        ],
+        "CoverFlags": 6
+      }
+    ],
+    "Cover": [
+      {
+        "Vertex1": 2,
+        "Data": 2147485968
+      },
+      {
+        "Vertex2": 1,
+        "Data": 2320
+      },
+      {
+        "Vertex1": 1,
+        "Vertex2": 3,
+        "Data": 2320
+      },
+      {
+        "Vertex1": 3,
+        "Vertex2": 2,
+        "Data": 2320
+      }
+    ],
+    "CoverTriangleMappings": [
+      {},
+      {
+        "Cover": 5,
+        "Triangle": 3
+      },
+      {
+        "Cover": 2,
+        "Triangle": 1
+      },
+      {
+        "Cover": 6,
+        "Triangle": 2
+      }
+    ],
+    "GridSize": 1,
+    "GridMaxDistance": "255.43105, 251.64197",
+    "GridMin": "-127.879814, -125.36936, 208.99998",
+    "GridMax": "127.55123, 126.27261, 3.4028235E+38",
+    "GridArrays": {
+      "GridCell": [
+        2,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "DistantLods": [
+    {
+      "Mesh": "lod\\architecture\\shacks\\metal\\shackmetalmidroof01_lod_0.nif"
+    },
+    {
+      "Mesh": ""
+    },
+    {
+      "Mesh": ""
+    },
+    {
+      "Mesh": ""
+    }
+  ]
+}

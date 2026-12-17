@@ -1,0 +1,150 @@
+# OMOD properties that change how an item fights. An OMOD with one is no paintjob.
+combat_stats = [
+    "Rating", "DamageTypeValue", "DamageTypeValues", "Health",
+    "AttackDamage", "SecondaryDamage", "CriticalDamageMult",
+    "AimModelBaseStability", "AimModelConeIronSightsMultiplier", "AimModelMinConeDegrees", "AimModelMaxConeDegrees",
+    "AimModelRecoilMinDegPerShot", "AimModelRecoilMaxDegPerShot",
+]
+
+# Attach points of an item's main parts. The materials of the OMODs on them are the item's.
+body_slots = [
+    "ap_gun_receiver", "ap_gun_Barrel", "ap_gun_Grip", "ap_gun_AESWForegrip", "ap_gun_GaussForeGrip",
+    "ap_melee_MeleeMod", "ap_melee_MeleeMod02_Grip", "ap_melee_MeleeMod03_Blade",
+    "ap_PowerArmor_HeadMod", "ap_PowerArmor_BodyMod", "ap_PowerArmor_LArmMod", "ap_PowerArmor_RArmMod",
+    "ap_PowerArmor_LLegMod", "ap_PowerArmor_RLegMod",
+]
+
+# Slots that hold upgrades, such as power armor linings. Their OMODs are no paintjobs, though one may change only how the item looks.
+upgrade_slots = ["ap_PowerArmor_Lining", "backpack_ap_BPCC"]
+
+# Words in a paintjob's name by which the default tier claims it, as whole words, ignoring case. The default tier also claims each "no paint".
+default_words = [
+    "Default", "Standard Paint", "Standard Material", "Standard Color", "No Paint", "No Color", "No Material", "Rusted", "Chipped",
+    "Gunmetal", "Weathered", "Annihilated", "Cattleman", "Uncle Tom",
+]
+
+# The epic tier and each faction claim paintjobs by words in their names, and leveled lists by words in their EditorIDs, as whole words,
+# ignoring case. A capital starts a word in an EditorID. A list belongs to the epic tier, else to the first faction whose words it holds.
+# A faction's keyword is the EditorID of a restricted keyword in the load order. Without one, the patch makes one.
+# A faction's NPCs are those in its game factions, by EditorID. An NPC in the game factions of several belongs to the first.
+[epic]
+keyword = "if_Epic_Restricted"
+lists = ["CustomItem", "Aspiration", "Aspirational"]
+paintjobs = [
+    "Camo", "Camouflage", "Multicam", "Bronze", "Silver", "Gold", "Platinum", "Carbon", "Chrome", "Mahogany", "Birch", "Walnut", "Cherry",
+    "Bocote", "Ebony", "Oak", "Gentleman", "Shark", "Nation", "Rose", "Roses", "Hot Rod", "Huntsman", "Operation", "Antique", "Enforcer",
+    "Patriot", "Flawless", "Shadowed", "Oiled", "Industrial", "Ultra", "Nuka", "Rocket", "Medic", "Pirate",
+]
+
+[[factions]]
+name = "Minutemen"
+game_factions = ["MinutemenFaction", "YAWA2_MM_Faction_Minutemen"]
+lists = ["Minutemen", "Minuteman"]
+paintjobs = ["Minutemen", "Minuteman", "Blue", "Navy"]
+
+[[factions]]
+name = "Institute"
+game_factions = ["InstituteFaction", "SynthFaction"]
+lists = ["Institute", "Synth", "Courser"]
+paintjobs = ["Institute"]
+
+[[factions]]
+name = "Railroad"
+game_factions = ["RailroadFaction"]
+lists = ["Railroad"]
+paintjobs = ["Railroad"]
+
+[[factions]]
+name = "VaultTec"
+game_factions = ["Vault81GuardFaction"]
+lists = ["Vault"]
+paintjobs = ["Vault"]
+
+[[factions]]
+name = "AtomCats"
+game_factions = ["DN054AtomCatFaction"]
+lists = ["AtomCat", "AtomCats"]
+paintjobs = ["Atom Cat", "Atom Cats", "Flames", "Fire"]
+
+[[factions]]
+name = "DiamondCity"
+game_factions = ["SecurityDiamondCity"]
+lists = ["DCGuard", "DiamondCity"]
+paintjobs = ["DC", "Diamond City", "Green", "Emerald"]
+
+[[factions]]
+name = "Gunners"
+game_factions = ["GunnerFaction", "f3DNPC_GunnersFaction"]
+lists = ["Gunner", "Gunners"]
+paintjobs = ["Gunner", "Gunners", "Army", "Military", "Olive", "Tan", "Brown", "Desert", "Urban", "Gobi"]
+
+[[factions]]
+name = "Trappers"
+game_factions = ["DLC03TrapperFaction", "DLC03TrapperFactionCoast", "DLC03TrapperFactionWoods", "DLC03AcadiaM01_TrapperFaction"]
+lists = ["Trapper", "Trappers"]
+paintjobs = ["Green", "Emerald", "Brown", "Tan", "Swamp", "Leaf", "Wood", "Hunter", "Frog"]
+
+[[factions]]
+name = "Disciples"
+game_factions = ["DLC04GangDisciplesFaction"]
+keyword = "DLC04_if_tmp_Disciples_Restricted"
+lists = ["Disciple", "Disciples"]
+paintjobs = ["Disciple", "Disciples", "White"]
+
+[[factions]]
+name = "Operators"
+game_factions = ["DLC04GangOperatorsFaction"]
+keyword = "DLC04_if_tmp_Operators_Restricted"
+lists = ["Operator", "Operators"]
+paintjobs = ["Operator", "Operators", "Black", "Onyx"]
+
+[[factions]]
+name = "SuperMutants"
+game_factions = ["SuperMutantFaction"]
+lists = ["Supermutant", "Mutant"]
+paintjobs = ["Rust", "Graffiti", "Grafitti", "Splatter", "Blood", "Gravel", "Smear"]
+
+[[factions]]
+name = "BrotherhoodOfSteel"
+game_factions = ["BrotherhoodofSteelFaction"]
+lists = ["BoS", "Brotherhood"]
+paintjobs = ["BoS", "Brotherhood"]
+
+[[factions]]
+name = "ThePack"
+game_factions = ["DLC04GangPackFaction"]
+keyword = "DLC04_if_tmp_Pack_Restricted"
+lists = ["Pack"]
+paintjobs = [
+    "Pack", "Rainbow", "Painted", "Black", "Gray", "Brown", "Red", "Pink", "Orange", "Yellow", "Green", "Blue", "Purple", "White", "Crimson",
+    "Scarlet", "Emerald",
+]
+
+[[factions]]
+name = "Forged"
+game_factions = ["TheForgedFaction"]
+lists = ["Forged"]
+paintjobs = [
+    "Forged", "Rust", "Graffiti", "Grafitti", "Splatter", "Blood", "Gravel", "Smear", "Black", "Red", "Orange", "Fire", "Flame", "Flames",
+]
+
+[[factions]]
+name = "RustDevils"
+game_factions = ["DLC01RaiderFaction"]
+lists = ["RustDevil", "RustDevils", "BotRaider"]
+paintjobs = ["Rust", "Graffiti", "Grafitti", "Splatter", "Blood", "Gravel", "Smear", "Red", "Orange"]
+
+[[factions]]
+name = "Raiders"
+game_factions = ["RaiderFaction"]
+lists = ["Raider", "Raiders"]
+paintjobs = [
+    "Raider", "Rust", "Graffiti", "Grafitti", "Splatter", "Blood", "Gravel", "Smear", "Black", "Gray", "Brown", "Red", "Pink", "Orange",
+    "Yellow", "Green", "Blue", "Purple", "White", "Crimson", "Scarlet", "Emerald",
+]
+
+[[factions]]
+name = "Enclave"
+game_factions = ["AR_EnclaveFaction", "ccOTMFO4001_EnclaveFaction"]
+lists = ["Enclave"]
+paintjobs = ["Enclave"]

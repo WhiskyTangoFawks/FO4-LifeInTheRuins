@@ -1,0 +1,46 @@
+{
+  "FormKey": "0009C2:RaiderPAChopShop.esp",
+  "EditorID": "co_PAMisc_Raider_Material_RadStorm",
+  "Components": [
+    {
+      "Component": "01FA8C:Fallout4.esm",
+      "Count": 1
+    },
+    {
+      "Component": "01FAA5:Fallout4.esm",
+      "Count": 4
+    },
+    {
+      "Component": "01FAB3:Fallout4.esm",
+      "Count": 4
+    },
+    {
+      "Component": "058AB4:Fallout4.esm",
+      "Count": 1
+    }
+  ],
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": ""
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "ComparisonValue": 1.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "RunOnType": "Reference",
+        "Reference": "000014:Fallout4.esm",
+        "Function": "HasPerk",
+        "ParameterOneRecord": "04A0B9:Fallout4.esm",
+        "ParameterOneNumber": 303289
+      }
+    }
+  ],
+  "CreatedObject": "0009D1:RaiderPAChopShop.esp",
+  "CreatedObjectCounts": [
+    {
+      "Count": 1
+    }
+  ]
+}

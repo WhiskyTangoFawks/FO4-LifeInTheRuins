@@ -48,12 +48,12 @@ Still active since 2022.
 - This modlist should be installed on an SSD for optimal performance (the Wabbajack download folder can be on an HDD though).
 - Recommmended at least 6gb of VRAM
 
-The modlist is designed for relatively modern, middle range hardware. A high end graphics card is not required, but it does help. There are performance options available, including a [steam deck installation guide](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/SteamDeck.md).
+The modlist is designed for relatively modern, middle range hardware. A high end graphics card is not required, but it does help. For lower-end PCs and the Steam Deck, see [Recommended Tweaks](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/Recommended%20Tweaks.md).
 
 #### If you have less than 6gb of VRAM or the list otherwise performs badly for you
 
 - Do not try to run the list above 1080p, 1440 in fallout is a performance killer
-- See the steam deck installation guide tweaks (ignore the hard install information), even if you're not running on a steam deck, these performance tweaks can help user with lower end rigs.
+- See [Recommended Tweaks](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/Recommended%20Tweaks.md).
 
 ## Wabbajack Installation
 
@@ -79,6 +79,7 @@ See the [How To Install LitR video tutorial](https://discord.com/channels/885225
 
 1. Improved textures for Cross Break Action Laser: Download from [here](https://niero.gumroad.com/l/fhdhdh), and use the supplied discount code if you don't want to donate to the author
 2. Ultra Wide Support: The list does not have official utlrawide support (because I don't have an official ultrawide monitor), but there is a user maintained [thread on the topic](https://discord.com/channels/885225427839369216/1030877815559684137) in the discord.
+3. Lucky 7 - Hardcore Start (includes PerkPointsPerLevel): Download from [Nexus](https://www.nexusmods.com/fallout4/mods/69381) and install it with Mod Organizer.
 
 ### Game INI Settings with BethINI
 
@@ -112,20 +113,14 @@ Settings here are going to be very system and driver specific, but some general 
 Run modorganizer.exe located in the Life in the Ruins installation folder you created.
 
 1. **Video Memory And ENBoost**
- 
- - In the ENB section, are three presets to enable ENBoost 8k, 12k, and 16k, with the required files edited and ready to use, all you have to do is enable one of them. See these videos for help choosing what value works best for you.
-  - [Introduction to ENBoost](https://www.youtube.com/watch?v=Y4cz-lFXDo8)
-  - [How to find your optimal value with ENBoost](https://www.youtube.com/watch?v=xSz84F1kgkM)
-  - Higher values might work for users with a lot of VRAM, but are unnecessary. For most users this will actually reduce performance and stability. Even with high res textures, FO4 doesn't require that much memory.
-  - ENBoost is a feature of ENB that allows your FO4 to extend your system's VRAM with your regular RAM. It's not as fast, but it's better than nothing. AMD users with resizable BAR enabled should see even better performance improvements with this setting, and it's recommended to try it out. However this is a HIGHLY system specific setting. What works great for a user with a 3090, will crash for a user with less, which is why it's not turned on for you by default.
-  - If you have issues with textures not loading, stuttering, or the brown face bug, it is recommended to try this.
+
+ LitR enables ENBoost with 12 GB of video memory. To change it, see [Recommended Tweaks](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/Recommended%20Tweaks.md).
 
 3. **Configuration** 
  
  Additional configuration options (see the section in MO2)
  
- - `Lucky 7 - Hardcore Start`: You get 7 points to spend at start instead of the regular 24, and get an extra perk point every 7 levels. For players who want a real challenge.
- - `Whisky's Tunes`: Copyright free music for streamers
+ - Streamers: replace `Whisky's Tunes` with its Copyright Free Version, from the Files tab of [its Nexus page](https://www.nexusmods.com/fallout4/mods/62053?tab=files).
  - `Nvidia Reflex support` and `Nvidia Weapon Debris Crash Fix`: Enable these if you have an Nvidia card. If you crash after enabling them, try disabling them.
 
 ## Launching the Game and Additional in Game Setup

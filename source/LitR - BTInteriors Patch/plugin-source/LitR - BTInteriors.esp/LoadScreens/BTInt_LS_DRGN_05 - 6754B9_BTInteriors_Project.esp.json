@@ -1,0 +1,51 @@
+{
+  "FormKey": "6754B9:BTInteriors_Project.esp",
+  "EditorID": "BTInt_LS_DRGN_05",
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "It's rumored that Drunken Gnomes have even been spotted all the way up in Far Harbor. "
+  },
+  "Conditions": [
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "LessThanOrEqualTo",
+      "ComparisonValue": 0.2,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetRandomPercent"
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "GreaterThanOrEqualTo",
+      "ComparisonValue": 10.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStage",
+        "ParameterOneRecord": "6531DE:BTInteriors_Project.esp",
+        "ParameterOneNumber": 23409118
+      }
+    },
+    {
+      "MutagenObjectType": "ConditionFloat",
+      "CompareOperator": "LessThanOrEqualTo",
+      "ComparisonValue": 45.0,
+      "Data": {
+        "MutagenObjectType": "FunctionConditionData",
+        "Function": "GetStage",
+        "ParameterOneRecord": "6531DE:BTInteriors_Project.esp",
+        "ParameterOneNumber": 23409118
+      }
+    }
+  ],
+  "LoadingScreenNif": "6754B7:BTInteriors_Project.esp",
+  "Transform": "198E6B:BTInteriors_Project.esp",
+  "Rotation": {
+    "Min": -180,
+    "Max": 180
+  },
+  "Zoom": {
+    "Min": -0.5,
+    "Max": 2.0
+  }
+}

@@ -1,5 +1,47 @@
 # Changelog
 
+# 8.2.0 (alpha)
+
+This is an alpha, a prerelease for testers. Behind the scenes, LitR is rebuilt: it is now maintained in git, through Modbench, a modding tool I develop. Every mod is installed as its author ships it, and each change LitR makes lives in a LitR patch, comitted in a git repo so I can easily trace exactly what I've done. My own mods are republished on Nexus with the changes the list used to make to them. Little of this shows in game, but it touches nearly every mod, so expect bugs, and report them.
+
+This update is not save safe: start a new game.
+
+- Added
+    * Faction Paintjobs, a generated patch that replaces Faction Paintjob Distributor
+    * LitR - Item Sorter, a generated patch that replaces the M8r Complex Item Sorter output
+    * True Nights - Crash Fix
+    * A Forest - True Grass Compatibility Patch
+- Updated
+    * Content Carnival 8.0.0 and Gameplay Patch Bodega 8.1.1 (Lunar Fallout Overhaul)
+    * Random Valuables Redux 2.9.0. Its Vault Girl bobbleheads now distribute from their own plugin
+    * Wearable Super Mutant Armor Redux 1.3.0
+    * Unique Creatures 3.4.0
+    * Unique NPCs 1.6.0
+    * Vault Boy and Girl Bobbleheads 2.5.0
+    * Instructions Not Included 1.2.0
+    * Feral Ghoul Expansion Pack - Legendary Bosses 3.2.0
+    * Backpacks of the Commonwealth 2.4.0
+    * Settler Built Settlements 1.2.0, with all 21 plans
+    * DECAY Redux 1.1.1, Dangerous Deathclaws 1.2.1, Immersive Legendary Mutations 1.1.1, South of the Sea - Fungal Forest 1.0.1, LitR - Less Loot 7.0.5
+    * Companion Weapon Proficiency 1.3
+    * The Creation Club content, to the versions the current Steam release ships, among them the Tesla Cannon and the Enclave Remnants
+- Removed
+    * The companion and NPC face mods: Charming Cito, Determined Desdemona, Grungy Gage, Immersive Danse, Kind Kasumi, Looney Longfellow, Money Mags, Nasty Nisha, Platinum Curie, Sexy Hancock, Sanctuary NPCs Overhaul and Azar's Ponytail Hairstyles. Preston keeps his younger face, which changes how the player meets him, and now wears a Minuteman outfit
+    * Faction Housing Overhaul and its Bobblehead Stand Fix: it is not compatible with the Previsibines Repair Pack
+    * Raider Overhaul - The Forged
+    * Capital Wasteland Brotherhood Outfits (the Scribe), Standalone Classic Vault Scientist and Grease Rat Garbing
+    * Art of War
+    * LitR - Clarity Tweaks
+    * Slocum Joe Corporate HQ Reception Ceiling Fixed: the Unofficial Fallout 4 Patch places the same ceiling piece
+    * Lucky 7 - Hardcore Start, which the list shipped disabled. It is an optional download in the README
+    * Whisky's Tunes' Copyright Free Version for streamers
+    * Harder VATS and Enhanced Color Correction, disabled for now
+    * The Steam Deck True Grass settings: set iMinGrassSize yourself, as [Recommended Tweaks](https://github.com/WhiskyTangoFawks/FO4-LifeInTheRuins/blob/main/docs/Recommended%20Tweaks.md) says
+    * FO4Edit is no longer installed with the list
+- Misc
+    * LitR's texture repacks are gone. Each texture mod is installed as its author ships it, and loads its own archives
+
+
 # 8.1.1
 
 This update brings replaces some of the engine level fixes with newer alternative, as well as a handful of new unique replacer weapons.

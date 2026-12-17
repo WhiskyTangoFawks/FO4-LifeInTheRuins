@@ -1,0 +1,49 @@
+{
+  "MutagenObjectType": "ArmorModification",
+  "FormKey": "000970:RaiderPAChopShop.esp",
+  "EditorID": "PA_Raider_Torso_Misc_JetPack",
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Jet Pack"
+  },
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Enables jet-assisted boost while jumping."
+  },
+  "Model": {
+    "File": "RaiderPAChopShop\\RaiderJetpack\\RaiderJetpack.nif",
+    "Data": "0x0400000004000000000000000200000001000000C598C881646473000024EAAA1CF4CEE2646473000024EAAA021D1B02646473000024EAAA0F2C2A00646473001CDB88C51F3749526267736D5BEB74CF"
+  },
+  "AttachPoint": "17DAA7:Fallout4.esm",
+  "TargetOmodKeywords": [
+    "184182:Fallout4.esm"
+  ],
+  "LooseMod": "000971:RaiderPAChopShop.esp",
+  "Properties": [
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Record": "125C84:Fallout4.esm",
+      "Value": 1,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Property": "Keywords",
+      "Record": "23842F:Fallout4.esm",
+      "Value": 1,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Weight",
+      "Value": 0.3,
+      "FunctionType": "MultAndAdd"
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Value",
+      "Value": 0.15,
+      "FunctionType": "MultAndAdd"
+    }
+  ]
+}

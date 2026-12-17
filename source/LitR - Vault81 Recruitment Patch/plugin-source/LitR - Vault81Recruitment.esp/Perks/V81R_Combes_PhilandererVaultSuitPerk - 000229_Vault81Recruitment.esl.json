@@ -1,0 +1,68 @@
+{
+  "FormKey": "000229:Vault81Recruitment.esl",
+  "VersionControl": 11380,
+  "EditorID": "V81R_Combes_PhilandererVaultSuitPerk",
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Philanderer Vault Suit Perk"
+  },
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Men now suffer +10% damage in combat, and are even easier to persuade in dialogue. They are also easier to pacify with the Intimidation perk."
+  },
+  "Level": 7,
+  "NumRanks": 3,
+  "Playable": true,
+  "Hidden": true,
+  "Sound": "1A762E:Fallout4.esm",
+  "NextPerk": "065E32:Fallout4.esm",
+  "Effects": [
+    {
+      "MutagenObjectType": "PerkEntryPointModifyValue",
+      "Conditions": [
+        {
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "WornHasKeyword",
+                "ParameterOneRecord": "00022A:Vault81Recruitment.esl",
+                "ParameterOneNumber": 16777770
+              }
+            },
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetIsID",
+                "ParameterOneRecord": "000007:Fallout4.esm",
+                "ParameterOneNumber": 7
+              }
+            }
+          ]
+        },
+        {
+          "RunOnTabIndex": 1,
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetIsSex"
+              }
+            }
+          ]
+        }
+      ],
+      "PerkEntryID": 1,
+      "EntryPoint": "ModCharismaChallengeChance",
+      "PerkConditionTabCount": 2,
+      "Modification": "Add",
+      "Value": 5.0
+    }
+  ]
+}

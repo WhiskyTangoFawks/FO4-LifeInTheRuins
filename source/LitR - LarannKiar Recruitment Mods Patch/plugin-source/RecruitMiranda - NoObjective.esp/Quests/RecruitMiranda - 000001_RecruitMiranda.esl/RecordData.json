@@ -1,0 +1,168 @@
+{
+  "FormKey": "000001:RecruitMiranda.esl",
+  "EditorID": "RecruitMiranda",
+  "VirtualMachineAdapter": {
+    "Scripts": [
+      {
+        "Name": "RecruitMiranda:Quest_Script",
+        "Properties": [
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Aggression",
+            "Object": "0002BC:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimArchetypeFriendly",
+            "Object": "03D290:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "AnimFaceArchetypeFriendly",
+            "Object": "0C866F:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Assistance",
+            "Object": "0002C1:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "Confidence",
+            "Object": "0002BD:Fallout4.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC03AcadiaFaction",
+            "Object": "00463D:DLCCoast.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "DLC03MirandaRef",
+            "Object": "00542D:DLCCoast.esm"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitMiranda",
+            "Object": "000001:RecruitMiranda.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitMiranda_RecruitState",
+            "Object": "000005:RecruitMiranda.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "RecruitMiranda_Register",
+            "Object": "000002:RecruitMiranda.esl"
+          },
+          {
+            "MutagenObjectType": "ScriptObjectProperty",
+            "Name": "WorkshopParent",
+            "Object": "02058E:Fallout4.esm"
+          }
+        ]
+      }
+    ],
+    "Script": {
+      "Name": ""
+    },
+    "Aliases": [
+      {
+        "Property": {
+          "Name": "",
+          "Object": "000001:RecruitMiranda.esl",
+          "Alias": 0
+        },
+        "Scripts": [
+          {
+            "Name": "DefaultAliasOnDeath",
+            "Properties": [
+              {
+                "MutagenObjectType": "ScriptIntProperty",
+                "Name": "StageToSet",
+                "Data": 15
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "AllowRepeatedStages",
+      "RunOnce"
+    ],
+    "Priority": 98,
+    "Type": "Misc"
+  },
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Index": 5,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Show Workshop assignment menu"
+        }
+      ]
+    },
+    {
+      "Index": 7,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Set Anim Face"
+        }
+      ]
+    },
+    {
+      "Index": 8,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Reset Anim Face"
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Recruited"
+        }
+      ]
+    },
+    {
+      "Index": 15,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Note": "Fail"
+        }
+      ]
+    }
+  ],
+  "Aliases": [
+    {
+      "MutagenObjectType": "QuestReferenceAlias",
+      "Name": "Miranda",
+      "Flags": [
+        "AllowReuseInQuest",
+        "AllowDead",
+        "AllowDisabled",
+        "AllowReserved",
+        "AllowDestroyed"
+      ],
+      "UniqueActor": "00463B:DLCCoast.esm",
+      "VoiceTypes": "Null"
+    }
+  ]
+}

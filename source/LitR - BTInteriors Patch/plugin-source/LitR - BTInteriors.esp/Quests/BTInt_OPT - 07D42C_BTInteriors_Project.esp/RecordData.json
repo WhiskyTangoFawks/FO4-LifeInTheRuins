@@ -1,0 +1,162 @@
+{
+  "FormKey": "07D42C:BTInteriors_Project.esp",
+  "EditorID": "BTInt_OPT",
+  "VirtualMachineAdapter": {
+    "Script": {
+      "Name": "Fragments:Quests:QF_BTInt_opt_0107D42C",
+      "Properties": [
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "BTInt_OPT",
+          "Object": "07D42C:BTInteriors_Project.esp"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "BTInt_Options_Holotape"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "BTInt_Options_Msg_01"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "BTInt_Options_Trig_Ref",
+          "Object": "082028:BTInteriors_Project.esp"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "MQ101",
+          "Object": "01ED86:Fallout4.esm"
+        },
+        {
+          "MutagenObjectType": "ScriptObjectProperty",
+          "Name": "MQ102",
+          "Object": "01CC2A:Fallout4.esm"
+        }
+      ]
+    },
+    "Fragments": [
+      {
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_BTInt_opt_0107D42C",
+        "FragmentName": "Fragment_Stage_0000_Item_00"
+      },
+      {
+        "Stage": 5,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_BTInt_opt_0107D42C",
+        "FragmentName": "Fragment_Stage_0005_Item_00"
+      },
+      {
+        "Stage": 10,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_BTInt_opt_0107D42C",
+        "FragmentName": "Fragment_Stage_0010_Item_00"
+      },
+      {
+        "Stage": 20,
+        "Unknown2": 1,
+        "ScriptName": "Fragments:Quests:QF_BTInt_opt_0107D42C",
+        "FragmentName": "Fragment_Stage_0020_Item_00"
+      }
+    ]
+  },
+  "Data": {
+    "Flags": [
+      "StartGameEnabled",
+      "AllowRepeatedStages",
+      "StartsEnabled"
+    ],
+    "Priority": 80
+  },
+  "UnusedConditions": [],
+  "Stages": [
+    {
+      "Flags": [
+        "RunOnStart"
+      ],
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "ParameterOneRecord": "01ED86:Fallout4.esm",
+                "ParameterOneNumber": 126342,
+                "ParameterTwoRecord": "0003E8:Fallout4.esm",
+                "ParameterTwoNumber": 1000
+              }
+            }
+          ],
+          "Note": "BTInt - Opt 0"
+        }
+      ]
+    },
+    {
+      "Index": 5,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "ParameterOneRecord": "01CC2A:Fallout4.esm",
+                "ParameterOneNumber": 117802,
+                "ParameterTwoRecord": "000002:Fallout4.esm",
+                "ParameterTwoNumber": 2
+              }
+            }
+          ],
+          "Note": "BTInt - Opt 5"
+        }
+      ]
+    },
+    {
+      "Index": 10,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [],
+          "Conditions": [
+            {
+              "MutagenObjectType": "ConditionFloat",
+              "ComparisonValue": 1.0,
+              "Data": {
+                "MutagenObjectType": "FunctionConditionData",
+                "Function": "GetStageDone",
+                "ParameterOneRecord": "01CC2A:Fallout4.esm",
+                "ParameterOneNumber": 117802,
+                "ParameterTwoRecord": "000004:Fallout4.esm",
+                "ParameterTwoNumber": 4
+              }
+            }
+          ],
+          "Note": "BTInt - Opt additem"
+        }
+      ]
+    },
+    {
+      "Index": 20,
+      "Unknown": 116,
+      "LogEntries": [
+        {
+          "Flags": [
+            "CompleteQuest"
+          ],
+          "Note": "BTInt - Opt end"
+        }
+      ]
+    }
+  ],
+  "Aliases": []
+}

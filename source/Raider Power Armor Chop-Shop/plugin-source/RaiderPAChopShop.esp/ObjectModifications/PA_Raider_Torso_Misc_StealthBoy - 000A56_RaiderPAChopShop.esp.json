@@ -1,0 +1,46 @@
+{
+  "MutagenObjectType": "ArmorModification",
+  "FormKey": "000A56:RaiderPAChopShop.esp",
+  "EditorID": "PA_Raider_Torso_Misc_StealthBoy",
+  "Name": {
+    "TargetLanguage": "English",
+    "Value": "Stealth Boy"
+  },
+  "Description": {
+    "TargetLanguage": "English",
+    "Value": "Activates stealth field while crouched."
+  },
+  "AttachPoint": "17DAA7:Fallout4.esm",
+  "TargetOmodKeywords": [
+    "078593:Fallout4.esm",
+    "18DFCE:Fallout4.esm"
+  ],
+  "LooseMod": "000A5A:RaiderPAChopShop.esp",
+  "Properties": [
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Record": "1C4BB4:Fallout4.esm",
+      "Value": 1,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFormLinkIntProperty<Armor+Property>",
+      "Property": "Keywords",
+      "Record": "238430:Fallout4.esm",
+      "Value": 1,
+      "FunctionType": "Add"
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Weight",
+      "Value": 0.1,
+      "FunctionType": "MultAndAdd"
+    },
+    {
+      "MutagenObjectType": "ObjectModFloatProperty<Armor+Property>",
+      "Property": "Value",
+      "Value": 0.25,
+      "FunctionType": "MultAndAdd"
+    }
+  ]
+}
