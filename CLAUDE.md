@@ -16,7 +16,7 @@ This folder is a Mod Organizer 2 portable instance for Fallout 4, and the modlis
 - When Modbench misbehaves, report it to the user- Modbench is still in alpha, and the user is the developer of it. Leave a bug a regular user would hit in place; fix by hand a state only Modbench's development left, such as a file an older build wrote wrong.
 - The repository is public. Never whitelist another author's mod files in `.gitignore`: that republishes their assets.
 - A new file at the instance root needs a `!/` line in `.gitignore`, or git ignores it, and an `Ignore` entry in `compiler_settings.json`, or Wabbajack ships it to players.
-- The Wabbajack CLI reads only `compiler_settings.json`, which names mods by folder name; `meta.ini` `WABBAJACK_*` flags count only when the file is absent. Renaming or removing a mod leaves its entry stale with no error: update the entry.
+- The Wabbajack CLI reads only `compiler_settings.json`, through `~/Games/FO4/LitR.compiler_settings`, which links to it. The file names mods by folder name; `meta.ini` `WABBAJACK_*` flags count only when the file is absent. Renaming or removing a mod leaves its entry stale with no error: update the entry.
 - Versions follow semver for saves: major breaks saves, minor keeps them but can need a step the changelog names, patch needs nothing.
 - Dogfooding progress is the checklist in `docs/dogfooding.md`. Resume at its first unchecked item that isn't blocked, and tick items and add blockers and new items as the work happens.
 - Commit a manifest that shows a Modbench bug once the bug is filed: what matters is that manifests and build files are correct.
